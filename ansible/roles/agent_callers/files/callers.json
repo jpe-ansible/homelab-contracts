@@ -10,6 +10,7 @@
     "hermes": {"trust_tier": "trusted", "consumer_class": "hermes"},
     "hermes-private": {"trust_tier": "trusted", "consumer_class": "hermes"},
     "donna": {"trust_tier": "trusted", "consumer_class": "hermes"},
+    "pepper": {"trust_tier": "trusted", "consumer_class": "interactive", "gateway_key": false},
     "opencode-untrusted": {"trust_tier": "untrusted", "consumer_class": "untrusted"},
     "claude-zai": {"trust_tier": "untrusted", "consumer_class": "untrusted"},
     "zcode": {"trust_tier": "untrusted", "consumer_class": "untrusted"},
