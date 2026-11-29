@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.80.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.79.3...v5.80.0) (2026-11-28)
+
+
+### Features
+
+* **agent_callers:** register pepper as a trusted caller ([#429](https://github.com/jpe-ansible/homelab-contracts/issues/429)) ([0bbec42](https://github.com/jpe-ansible/homelab-contracts/commit/0bbec4295e87669fa13e89a5e9f654f1e7f7519c))
+
 ## [5.79.3](https://github.com/jpe-ansible/homelab-contracts/compare/v5.79.2...v5.79.3) (2026-11-27)
 
 
