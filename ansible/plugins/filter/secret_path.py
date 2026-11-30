@@ -1,21 +1,26 @@
 DOCUMENTATION = r"""
 name: dryvist.homelab.secret_path
-short_description: Build a validated OpenBao path from named components
+short_description: Build a validated OpenBao path or field name from named components
 description:
   - Builds logical and KV v2 API paths from named OpenBao path components.
+  - Builds a leaf's field name from the same components plus C(kind), or
+    C(setting) for a config leaf, with I(form=field).
+  - Finds the zone from the arrangement's services list when the input has no
+    zone and I(services) is given.
   - Validates each caller-provided segment against the secrets arrangement
-    schema grammar.
+    schema grammar. C(kind) and C(setting) come from the schema's
+    C(secretKind) and C(configSetting) lists.
 options:
   _input:
     description:
       - Mapping containing the named parts of an ordinary secret, admin secret,
-        or config path.
+        or config path, and optionally C(kind) or C(setting).
     type: dict
     required: true
   form:
     description:
       - Selects the logical path, mount, mount-relative path, KV v2 data path,
-        or KV v2 metadata path.
+        KV v2 metadata path, or field name.
     type: str
     choices:
       - logical
@@ -23,7 +28,15 @@ options:
       - path
       - data
       - metadata
+      - field
     default: logical
+  services:
+    description:
+      - The arrangement's C(services) list. When the input has no zone, the
+        filter uses the one zone that declares the service and instance pair,
+        and fails when zero or several zones declare it.
+    type: list
+    elements: dict
 """
 
 EXAMPLES = r"""
@@ -55,12 +68,24 @@ EXAMPLES = r"""
       instance: main
   ansible.builtin.debug:
     msg: "{{ secret_parts | dryvist.homelab.secret_path(form='metadata') }}"
+
+- name: Read a field by its four words; the arrangement supplies the zone
+  vars:
+    credential:
+      service: example-app
+      instance: example-consumer
+      access: ro
+      kind: API_TOKEN
+  ansible.builtin.debug:
+    msg: >-
+      {{ credential | dryvist.homelab.secret_path(services=arrangement.services) }}
+      holds {{ credential | dryvist.homelab.secret_path(form='field') }}
 """
 
 RETURN = r"""
 _value:
   description:
-    - The validated path in the requested form.
+    - The validated path in the requested form, or the field name.
   type: str
   returned: always
   sample: int/example-app/main/ro
@@ -78,26 +103,63 @@ _RESERVED_ZONES = frozenset(
 )
 _ACCESS_VALUES = ("ro", "rw", "self")
 _SCOPE_VALUES = ("admin", "management", "owner", "root")
-_FORMS = ("logical", "mount", "path", "data", "metadata")
+# Must equal $defs.secretKind and $defs.configSetting in secrets-arrangement-v1.json;
+# tests/secret_path/test_contract.yml fails when they drift.
+_KIND_VALUES = (
+    "API_KEY", "API_TOKEN", "BOT_TOKEN", "APP_TOKEN", "USERNAME", "PASSWORD",
+    "PRIVATE_KEY", "CLIENT_ID", "CLIENT_SECRET", "SIGNING_SECRET", "WEBHOOK_URL",
+)
+_SETTING_VALUES = (
+    "URL", "HOSTNAME", "PORT", "PATH", "ACCOUNT_ID", "APP_ID", "ORG_ID", "PROJECT_ID",
+)
+_FORMS = ("logical", "mount", "path", "data", "metadata", "field")
 
 
-def secret_path(value: object, form: str = "logical") -> str:
-    """Build a validated OpenBao KV v2 path from its named components."""
+def _zone_from_services(value: Mapping, services: object) -> str:
+    """Find the one zone that declares this service and instance pair."""
+    if not isinstance(services, list):
+        raise AnsibleFilterError(
+            "zone is required unless services is the arrangement's services list"
+        )
+    zones = sorted(
+        {
+            entry.get("zone")
+            for entry in services
+            if isinstance(entry, Mapping)
+            and entry.get("service") == value.get("service")
+            and value.get("instance") in (entry.get("instances") or [])
+        }
+    )
+    if len(zones) != 1:
+        raise AnsibleFilterError(
+            f"zone: the arrangement declares {value.get('service')!r} instance "
+            f"{value.get('instance')!r} in {len(zones)} zones; exactly one is required"
+        )
+    return zones[0]
+
+
+def secret_path(value: object, form: str = "logical", services: object = None) -> str:
+    """Build a validated OpenBao KV v2 path, or its field name, from named components."""
     if not isinstance(value, Mapping):
         raise AnsibleFilterError("input must be a mapping of named path parts")
 
-    allowed_keys = {"zone", "service", "instance", "access", "scope", "config"}
+    allowed_keys = {
+        "zone", "service", "instance", "access", "scope", "config", "kind", "setting",
+    }
     for key in value:
         if not isinstance(key, str) or key not in allowed_keys:
             raise AnsibleFilterError(
                 f"unknown input key {key!r}: only zone, service, instance, "
-                "access, scope, and config are allowed"
+                "access, scope, config, kind, and setting are allowed"
             )
 
     if not isinstance(form, str) or form not in _FORMS:
         raise AnsibleFilterError(
-            "form must be one of logical, mount, path, data, or metadata"
+            "form must be one of logical, mount, path, data, metadata, or field"
         )
+
+    if "config" not in value and "zone" not in value and services is not None:
+        value = {**value, "zone": _zone_from_services(value, services)}
 
     if "config" in value:
         if value["config"] is not True:
@@ -107,14 +169,14 @@ def secret_path(value: object, form: str = "logical") -> str:
             (
                 key
                 for key in value
-                if key not in {"config", "service", "instance"}
+                if key not in {"config", "service", "instance", "setting"}
             ),
             None,
         )
         if extra_key is not None:
             raise AnsibleFilterError(
                 f"{extra_key!r} is not allowed when config is true; "
-                "config paths accept only config, service, and instance"
+                "config paths accept only config, service, instance, and setting"
             )
 
         for key in ("service", "instance"):
@@ -181,7 +243,19 @@ def secret_path(value: object, form: str = "logical") -> str:
                 "^[a-z0-9][a-z0-9-]*$"
             )
 
+    if mount != "config" and "setting" in value:
+        raise AnsibleFilterError("'setting' is allowed only when config is true")
+    word_key, words = ("setting", _SETTING_VALUES) if mount == "config" else ("kind", _KIND_VALUES)
+    if word_key in value and value[word_key] not in words:
+        raise AnsibleFilterError(f"{word_key} must be one of {', '.join(words)}.")
+
     path = "/".join(value[key] for key in parts)
+    if form == "field":
+        if word_key not in value:
+            raise AnsibleFilterError(f"{word_key} is required for the field form")
+        level = () if mount == "config" else (value.get("access") or value.get("scope"),)
+        segments = (value["service"], value["instance"], *level)
+        return "_".join(s.upper().replace("-", "_") for s in segments) + "_" + value[word_key]
     if form == "mount":
         return mount
     if form == "path":
