@@ -363,7 +363,12 @@ jobs:
           OPENBAO_APPROLE_APPROLE_ISSUER_ROLE_ID: issuer-role
           OPENBAO_APPROLE_APPROLE_ISSUER_SECRET_ID: issuer-secret
         # The flow-lock stand-in comes first on PATH, so the issuer path runs without the real CLI.
-        run: PATH="$PWD/tests/openbao_secrets/stub-bin:$PATH" ansible-playbook -i localhost, tests/openbao_secrets/read_path.yml
+        # The role calls dryvist.homelab.secret_path, so this checkout is linked in as that collection.
+        run: |
+          mkdir -p "$RUNNER_TEMP/collections/ansible_collections/dryvist"
+          ln -sfn "$PWD/ansible" "$RUNNER_TEMP/collections/ansible_collections/dryvist/homelab"
+          export ANSIBLE_COLLECTIONS_PATH="$RUNNER_TEMP/collections:${ANSIBLE_COLLECTIONS_PATH:-$HOME/.ansible/collections}"
+          PATH="$PWD/tests/openbao_secrets/stub-bin:$PATH" ansible-playbook -i localhost, tests/openbao_secrets/read_path.yml
       - name: Verify langfuse_project_keys planning, refusals, reuse and the single write
         env:
           ANSIBLE_ROLES_PATH: ansible/roles
