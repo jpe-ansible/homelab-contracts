@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.81.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.80.0...v5.81.0) (2026-11-30)
+
+
+### Features
+
+* **openbao_secrets:** resolve domain paths named by service through the arrangement ([#434](https://github.com/jpe-ansible/homelab-contracts/issues/434)) ([0f23ae2](https://github.com/jpe-ansible/homelab-contracts/commit/0f23ae2ef3619a2e27b3b03f8cb79454c072140c))
+* **secret_path:** derive field names and find the zone from the arrangement ([#432](https://github.com/jpe-ansible/homelab-contracts/issues/432)) ([01c43ca](https://github.com/jpe-ansible/homelab-contracts/commit/01c43cacbc8e5a10026ab039b6918eb0b208bfc1))
+
+
+### Bug Fixes
+
+* **ci:** link the checkout as dryvist.homelab for the read-path contract ([#436](https://github.com/jpe-ansible/homelab-contracts/issues/436)) ([20425b3](https://github.com/jpe-ansible/homelab-contracts/commit/20425b34c0b8e60b8ec91d671f77c0f8acb7ada9))
+* **secret_path:** derive a field name without a zone ([#435](https://github.com/jpe-ansible/homelab-contracts/issues/435)) ([5479926](https://github.com/jpe-ansible/homelab-contracts/commit/54799265396cb61cf67952d06b41fa48764e48ad))
+
 ## [5.80.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.79.3...v5.80.0) (2026-11-28)
 
 
