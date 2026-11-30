@@ -86,6 +86,17 @@
             ({'zone': 'int', 'service': 'example-app', 'instance': 'main', 'access': 'ro',
               'kind': 'API_KEY'} | secret_path) == 'int/example-app/main/ro'
 
+    - name: Derive a field name with no zone, since the name carries none
+      ansible.builtin.assert:
+        that:
+          - >-
+            ({'service': 'slack', 'instance': 'example-bot', 'access': 'rw', 'kind': 'BOT_TOKEN'}
+             | secret_path(form='field')) == 'SLACK_EXAMPLE_BOT_RW_BOT_TOKEN'
+          - >-
+            ({'service': 'slack', 'instance': 'pepper', 'scope': 'management',
+              'kind': 'CLIENT_SECRET'} | secret_path(form='field'))
+            == 'SLACK_PEPPER_MANAGEMENT_CLIENT_SECRET'
+
     - name: Find the zone from the arrangement's services list
       ansible.builtin.assert:
         that:
@@ -307,6 +318,14 @@
         secret_path_form: field
         expected_key: kind
         expected_rule: required for the field form
+      block: *reject_invalid_input
+      rescue: *check_rejection
+
+    - name: Reject a secret path with no zone and no services list
+      vars:
+        bad_input: {service: example-app, instance: main, access: ro}
+        expected_key: zone
+        expected_rule: required for secret paths
       block: *reject_invalid_input
       rescue: *check_rejection
 

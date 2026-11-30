@@ -198,12 +198,16 @@ def secret_path(value: object, form: str = "logical", services: object = None) -
                 "access and scope are both present; exactly one may be provided"
             )
 
-        for key in ("zone", "service", "instance"):
+        # A field name carries no zone, so only the path forms require one.
+        required = ("service", "instance") if form == "field" else ("zone", "service", "instance")
+        for key in required:
             if key not in value:
                 raise AnsibleFilterError(f"{key} is required for secret paths")
 
-        zone = value["zone"]
-        if not isinstance(zone, str) or _SEGMENT_PATTERN.fullmatch(zone) is None:
+        zone = value.get("zone")
+        if "zone" in value and (
+            not isinstance(zone, str) or _SEGMENT_PATTERN.fullmatch(zone) is None
+        ):
             raise AnsibleFilterError(
                 "zone must be a string matching the segment pattern "
                 "^[a-z0-9][a-z0-9-]*$"
@@ -231,7 +235,7 @@ def secret_path(value: object, form: str = "logical", services: object = None) -
             parts = ("zone", "service", "instance", "scope")
 
     for key in parts:
-        if key in {"access", "scope"}:
+        if key in {"access", "scope"} or key not in value:
             continue
         segment = value[key]
         if (
@@ -249,13 +253,13 @@ def secret_path(value: object, form: str = "logical", services: object = None) -
     if word_key in value and value[word_key] not in words:
         raise AnsibleFilterError(f"{word_key} must be one of {', '.join(words)}.")
 
-    path = "/".join(value[key] for key in parts)
     if form == "field":
         if word_key not in value:
             raise AnsibleFilterError(f"{word_key} is required for the field form")
         level = () if mount == "config" else (value.get("access") or value.get("scope"),)
         segments = (value["service"], value["instance"], *level)
         return "_".join(s.upper().replace("-", "_") for s in segments) + "_" + value[word_key]
+    path = "/".join(value[key] for key in parts)
     if form == "mount":
         return mount
     if form == "path":
