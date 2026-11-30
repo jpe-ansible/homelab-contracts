@@ -120,7 +120,11 @@ serving stack's own secrets, and vice versa.
 
 All readable path keys for a domain are merged flat into that domain's
 `bao_<domain>_secrets`, keyed by the field name, so a consumer default reads
-`bao_<domain>_secrets.<FIELD_NAME>`.
+`bao_<domain>_secrets.<FIELD_NAME>`. When two paths of a domain set one field to
+different values, the role fails the domain and names the field and both paths,
+never the values. Give each leaf its own domain (`credential_domain` reuses the
+login), or set `allow_field_override: true` on the domain when the later path
+is meant to win.
 
 ## Inputs (env)
 
