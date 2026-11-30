@@ -2,7 +2,7 @@
 # Turns each domain path given as {service, instance, access | scope | config} into a
 # {mount, path} entry, with the zone from the arrangement's services list. A caller may
 # supply openbao_secrets_arrangement_services; otherwise it is read once from the
-# published arrangement leaf with the publish AppRole. Writes
+# published arrangement leaf with the arrangement reader AppRole. Writes
 # openbao_secrets_domains_effective; openbao_secrets_domains itself is never changed.
 
 - name: Find the domain paths that name a service instead of a path
@@ -16,22 +16,22 @@
     - openbao_secrets_named_path_count | int > 0
     - openbao_secrets_arrangement_services | length == 0
   block:
-    - name: Require the publish AppRole that reads the arrangement
+    - name: Require the AppRole that reads the arrangement
       ansible.builtin.assert:
         that:
-          - openbao_secrets_publish_role_id | length > 0
-          - openbao_secrets_publish_secret_id | length > 0
+          - openbao_secrets_arrangement_role_id | length > 0
+          - openbao_secrets_arrangement_secret_id | length > 0
         fail_msg: >-
           A domain path names a service, so the arrangement must be read, and the
-          publish AppRole credentials are missing from the environment.
+          arrangement reader AppRole credentials are missing from the environment.
         quiet: true
 
     - name: Read the published arrangement
       community.hashi_vault.vault_kv2_get:
         url: "{{ hostvars['localhost'].openbao_secrets_active_addr }}"
         auth_method: approle
-        role_id: "{{ openbao_secrets_publish_role_id }}"
-        secret_id: "{{ openbao_secrets_publish_secret_id }}"
+        role_id: "{{ openbao_secrets_arrangement_role_id }}"
+        secret_id: "{{ openbao_secrets_arrangement_secret_id }}"
         engine_mount_point: "{{ openbao_secrets_arrangement_mount }}"
         path: "{{ openbao_secrets_arrangement_path }}"
         validate_certs: "{{ openbao_secrets_validate_certs }}"

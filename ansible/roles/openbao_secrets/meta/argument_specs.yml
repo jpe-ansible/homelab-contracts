@@ -34,7 +34,17 @@ argument_specs:
         description:
           - The arrangement's C(services) list, used to resolve paths that name a service.
           - When empty and a path names a service, the role reads it from the published
-            arrangement leaf with the publish AppRole.
+            arrangement leaf with the arrangement reader AppRole.
+      openbao_secrets_arrangement_role_id:
+        type: str
+        description:
+          - Role ID that reads the arrangement leaf. Defaults to C(SECRET_STORE_ARRANGEMENT_ROLE_ID),
+            then the runner's C(OPENBAO_APPROLE_SEMAPHORE_ROLE_ID).
+      openbao_secrets_arrangement_secret_id:
+        type: str
+        description:
+          - Secret ID that reads the arrangement leaf. Defaults to C(SECRET_STORE_ARRANGEMENT_SECRET_ID),
+            then the runner's C(OPENBAO_APPROLE_SEMAPHORE_SECRET_ID).
       openbao_secrets_arrangement_mount:
         type: str
         description: KV v2 mount of the published arrangement leaf.
