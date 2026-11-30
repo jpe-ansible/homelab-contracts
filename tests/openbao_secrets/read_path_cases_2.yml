@@ -193,3 +193,6 @@
         that:
           - case_outcome == 'failed'
         quiet: true
+
+- name: Run the named-path cases
+  ansible.builtin.import_tasks: read_path_cases_named.yml

@@ -1,0 +1,122 @@
+---
+# ---- paths named by service ------------------------------------------------------------
+# A path given as {service, instance, access} resolves its zone from the arrangement's
+# services list, read from the published leaf or supplied by the caller.
+
+- name: Seed the arrangement leaf and the zone leaf the named-path cases read
+  ansible.builtin.uri:
+    url: "{{ fake_addr }}/_test/seed"
+    method: POST
+    body_format: json
+    body:
+      path: "{{ item.path }}"
+      version: 1
+      data: "{{ item.data }}"
+    status_code: [200]
+  loop:
+    - path: config/data/openbao/arrangement
+      data:
+        source: test
+        document: >-
+          {{ {'services': [{'zone': 'ext-saas', 'service': 'example-chat', 'instances': ['example-bot']}]}
+             | to_json }}
+    - path: ext-saas/data/example-chat/example-bot/rw
+      data: {EXAMPLE_CHAT_EXAMPLE_BOT_RW_BOT_TOKEN: bot-value}
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Case 24 - a named path resolves through the published arrangement
+  block:
+    - name: Case 24 - read a domain whose path names a service
+      ansible.builtin.include_role:
+        name: openbao_secrets
+      vars:
+        openbao_secrets_publish_role_id: publisher
+        openbao_secrets_publish_secret_id: publisher-secret
+        openbao_secrets_domains:
+          - name: named
+            role_id_env: FAKE_READER_ROLE_ID
+            secret_id_env: FAKE_READER_SECRET_ID
+            paths:
+              - {service: example-chat, instance: example-bot, access: rw}
+
+    - name: Case 24 - assert the zone leaf was read
+      ansible.builtin.assert:
+        that:
+          - >-
+            hostvars['localhost'].openbao_secrets_by_domain.named
+            == {'EXAMPLE_CHAT_EXAMPLE_BOT_RW_BOT_TOKEN': 'bot-value'}
+        quiet: true
+
+- name: Case 25 - a caller-supplied services list needs no arrangement read
+  block:
+    - name: Case 25 - reset the request log
+      ansible.builtin.uri:
+        url: "{{ fake_addr }}/_test/log-reset"
+        method: POST
+        status_code: [200]
+
+    - name: Case 25 - read the named path with the services list supplied
+      ansible.builtin.include_role:
+        name: openbao_secrets
+      vars:
+        openbao_secrets_publish_role_id: ""
+        openbao_secrets_publish_secret_id: ""
+        openbao_secrets_arrangement_services:
+          - {zone: ext-saas, service: example-chat, instances: [example-bot]}
+        openbao_secrets_domains:
+          - name: supplied
+            role_id_env: FAKE_READER_ROLE_ID
+            secret_id_env: FAKE_READER_SECRET_ID
+            paths:
+              - {service: example-chat, instance: example-bot, access: rw, optional: true}
+
+    - name: Case 25 - read the request log
+      ansible.builtin.uri:
+        url: "{{ fake_addr }}/_test/state"
+        return_content: true
+      register: case25_state
+
+    - name: Case 25 - assert the leaf was read and the arrangement was not
+      ansible.builtin.assert:
+        that:
+          - >-
+            hostvars['localhost'].openbao_secrets_by_domain.supplied
+            == {'EXAMPLE_CHAT_EXAMPLE_BOT_RW_BOT_TOKEN': 'bot-value'}
+          - >-
+            case25_state.json.log | map(attribute='path')
+            | select('equalto', 'config/data/openbao/arrangement') | list | length == 0
+        quiet: true
+
+- name: Case 26 - a pair the arrangement does not declare fails the play
+  block:
+    - name: Case 26 - expect the read to fail
+      block:
+        - name: Case 26 - read a named path with no declared zone
+          ansible.builtin.include_role:
+            name: openbao_secrets
+          vars:
+            openbao_secrets_arrangement_services:
+              - {zone: ext-saas, service: example-chat, instances: [example-bot]}
+            openbao_secrets_domains:
+              - name: undeclared
+                role_id_env: FAKE_READER_ROLE_ID
+                secret_id_env: FAKE_READER_SECRET_ID
+                paths:
+                  - {service: example-chat, instance: nobody, access: rw}
+
+        - name: Case 26 - record an unexpected pass
+          ansible.builtin.set_fact:
+            case_outcome: passed
+      rescue:
+        - name: Case 26 - record the expected failure
+          ansible.builtin.set_fact:
+            case_outcome: failed
+            case26_msg: "{{ ansible_failed_result.msg | default('') }}"
+
+    - name: Case 26 - assert the play failed and named the zone rule
+      ansible.builtin.assert:
+        that:
+          - case_outcome == 'failed'
+          - "'exactly one is required' in case26_msg"
+        quiet: true

@@ -89,6 +89,14 @@ openbao_secrets_publish_secret_id: >-
   {{ lookup('env', 'SECRET_STORE_PUBLISH_SECRET_ID')
      | default(lookup('env', 'OPENBAO_APPROLE_ANSIBLE_SECRET_ID'), true) | default('', true) }}
 
+# --- Paths named by service (tasks/resolve_arrangement.yml) ---------------------
+# A domain path may name {service, instance, access | scope | config} instead of a
+# path. The zone comes from the arrangement's services list: supply it here, or the
+# role reads it once from this leaf with the publish AppRole above.
+openbao_secrets_arrangement_services: []
+openbao_secrets_arrangement_mount: config
+openbao_secrets_arrangement_path: openbao/arrangement
+
 # One entry per resource-domain identity this Ansible converge fetches for.
 # Each domain's role_id/secret_id come from its own env vars — sourced from
 # the operator's keychain-backed resolver on macOS, or a root-only systemd
