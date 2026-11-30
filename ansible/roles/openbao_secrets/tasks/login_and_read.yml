@@ -207,14 +207,12 @@
 
         - name: Merge the readable paths of {{ openbao_domain.name }}
           ansible.builtin.set_fact:
-            openbao_secrets_domain_merged: "{{ openbao_secrets_domain_merged | combine(item.secret) }}"
-          loop: "{{ openbao_secrets_domain_reads.results }}"
-          loop_control:
-            label: "{{ item.item.path if item.item is mapping else item.item }}"
-          when:
-            - not (openbao_secrets_domain_isolated | bool)
-            - item.secret is defined
-            - item.secret is mapping
+            openbao_secrets_domain_merged: >-
+              {{ openbao_secrets_domain_reads.results
+                 | selectattr('secret', 'defined')
+                 | selectattr('secret', 'mapping')
+                 | map(attribute='secret') | list | combine }}
+          when: not (openbao_secrets_domain_isolated | bool)
           no_log: true
 
         - name: Accumulate the result for {{ openbao_domain.name }}
