@@ -86,10 +86,6 @@ Set `BAO_ADDR` plus each domain's `<DOMAIN>_VAULT_ROLE_ID` / `_SECRET_ID`
 doppler run -- ansible-playbook playbooks/site.yml --tags openbao_secrets
 ```
 
-Any domain whose credentials aren't set simply falls back to env/SOPS for its
-consumer roles — see [Installation](#installation) for how the pre-fetch play
-publishes each domain's fact.
-
 ## Client failover
 
 Before fetching, the controller probes an ordered list of endpoints and pins the
