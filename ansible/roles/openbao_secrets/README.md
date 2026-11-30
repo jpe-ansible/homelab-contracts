@@ -86,10 +86,6 @@ Set `BAO_ADDR` plus each domain's `<DOMAIN>_VAULT_ROLE_ID` / `_SECRET_ID`
 doppler run -- ansible-playbook playbooks/site.yml --tags openbao_secrets
 ```
 
-Any domain whose credentials aren't set simply falls back to env/SOPS for its
-consumer roles — see [Installation](#installation) for how the pre-fetch play
-publishes each domain's fact.
-
 ## Client failover
 
 Before fetching, the controller probes an ordered list of endpoints and pins the
@@ -129,6 +125,7 @@ All readable path keys for a domain are merged flat into that domain's
 | `SECRET_STORE_ADDR` (fallback `BAO_ADDR`) | Store URL. Unset ⇒ skip everything. |
 | `SECRET_STORE_<DOMAIN>_ROLE_ID` / `_SECRET_ID` (then `OPENBAO_APPROLE_<DOMAIN>_*`, `<DOMAIN>_VAULT_*`) | That domain's own credentials. Unset ⇒ skip it. |
 | `SECRET_STORE_PUBLISH_ROLE_ID` / `_SECRET_ID` (fallback `OPENBAO_APPROLE_ANSIBLE_*`) | Identity for the one publish path. |
+| `SECRET_STORE_ARRANGEMENT_ROLE_ID` / `_SECRET_ID` (fallback `OPENBAO_APPROLE_SEMAPHORE_*`) | Reads the arrangement leaf when a path names a service. |
 | `SECRET_STORE_KV_MOUNT` | KV mount name; the role default applies when unset. |
 
 ## Read-path switches
