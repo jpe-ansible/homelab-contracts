@@ -151,6 +151,7 @@
           - name: order_check
             role_id_env: FAKE_READER_ROLE_ID
             secret_id_env: FAKE_READER_SECRET_ID
+            allow_field_override: true
             paths:
               - path: apps/order-first
                 enabled: true
@@ -160,6 +161,37 @@
       ansible.builtin.assert:
         that:
           - "hostvars['localhost'].openbao_secrets_by_domain.order_check == {'shared_key': 'from-second'}"
+        quiet: true
+
+- name: Case 4c - two paths setting one field to different values fail the domain
+  block:
+    - name: Case 4c - expect the read to fail
+      block:
+        - name: Case 4c - read the domain
+          ansible.builtin.include_role:
+            name: openbao_secrets
+          vars:
+            openbao_secrets_domains:
+              - name: collision_check
+                role_id_env: FAKE_READER_ROLE_ID
+                secret_id_env: FAKE_READER_SECRET_ID
+                paths:
+                  - apps/order-first
+                  - apps/order-second
+
+        - name: Case 4c - record an unexpected pass
+          ansible.builtin.set_fact:
+            case_outcome: passed
+      rescue:
+        - name: Case 4c - record the expected failure
+          ansible.builtin.set_fact:
+            case_outcome: failed
+
+    - name: Case 4c - assert the domain failed and published nothing
+      ansible.builtin.assert:
+        that:
+          - case_outcome == 'failed'
+          - "'collision_check' not in hostvars['localhost'].openbao_secrets_by_domain"
         quiet: true
 
 # ---- host-group scoping ------------------------------------------------------------------

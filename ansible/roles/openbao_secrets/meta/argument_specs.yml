@@ -26,6 +26,7 @@ argument_specs:
           - C(credential_domain) names another domain whose AppRole pair to use.
           - C(workstation_issuer_role) selects the flow-lock issuer login when the issuer pair is set.
           - C(required) makes a missing login fail the play, even for a domain listed as optional.
+          - Two paths that set one field to different values fail the domain. C(allow_field_override) lets the later path win instead.
       openbao_secrets_domain_groups:
         type: dict
         description: Maps a domain name to its consumer groups. A domain with no entry is always fetched.
