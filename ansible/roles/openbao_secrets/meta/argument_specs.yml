@@ -23,9 +23,24 @@ argument_specs:
         description:
           - One entry per domain. C(name) is required; C(paths) is a list of strings or mappings.
           - A path mapping takes C(path), and optionally C(mount), C(optional) and C(enabled).
+          - A path mapping may instead name C(service), C(instance) and one of C(access), C(scope) or
+            C(config), with no C(path). The role finds the zone in the arrangement's services list.
           - C(credential_domain) names another domain whose AppRole pair to use.
           - C(workstation_issuer_role) selects the flow-lock issuer login when the issuer pair is set.
           - C(required) makes a missing login fail the play, even for a domain listed as optional.
+      openbao_secrets_arrangement_services:
+        type: list
+        elements: dict
+        description:
+          - The arrangement's C(services) list, used to resolve paths that name a service.
+          - When empty and a path names a service, the role reads it from the published
+            arrangement leaf with the publish AppRole.
+      openbao_secrets_arrangement_mount:
+        type: str
+        description: KV v2 mount of the published arrangement leaf.
+      openbao_secrets_arrangement_path:
+        type: str
+        description: Path of the published arrangement leaf; its C(document) field holds the JSON.
       openbao_secrets_domain_groups:
         type: dict
         description: Maps a domain name to its consumer groups. A domain with no entry is always fetched.

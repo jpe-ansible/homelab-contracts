@@ -147,6 +147,9 @@ Each input defaults to the behaviour the role already had. `meta/argument_specs.
 | `openbao_secrets_alert_ntfy_url` | `""` | An isolated domain sends a best-effort ntfy page naming the domain and failure class. |
 
 A path is a string or a mapping with `path`, `mount`, `optional` and `enabled`. `enabled: false` skips it before any read.
+A mapping may instead name `service`, `instance` and one of `access`, `scope` or `config`. The role finds the zone in the
+arrangement's services list, from `openbao_secrets_arrangement_services` or read once from the published arrangement leaf
+with the publish AppRole, and builds the path with the `secret_path` filter.
 `tasks_from: assert_nonempty.yml` fails when a variable named in `openbao_secrets_required_vars` resolves empty.
 
 ## Generate-if-absent seeding (`tasks_from: seed_generated`)

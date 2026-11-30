@@ -9,6 +9,9 @@
   ansible.builtin.set_fact:
     openbao_secrets_domains_to_fetch: []
 
+- name: Resolve the paths that name a service
+  ansible.builtin.include_tasks: resolve_arrangement.yml
+
 - name: Keep each domain whose consumer groups are active, or that declares none
   ansible.builtin.set_fact:
     openbao_secrets_domains_to_fetch: >-
@@ -17,6 +20,6 @@
                        or (openbao_secrets_domain_groups.get(item.name, [])
                            | intersect(openbao_secrets_active_groups) | length > 0))
                    else []) }}
-  loop: "{{ openbao_secrets_domains }}"
+  loop: "{{ openbao_secrets_domains_effective }}"
   loop_control:
     label: "{{ item.name }}"
