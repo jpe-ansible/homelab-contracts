@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.81.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.81.1...v5.81.2) (2026-11-30)
+
+
+### Performance Improvements
+
+* **openbao_secrets:** replace per-path bookkeeping loops with filters ([#439](https://github.com/jpe-ansible/homelab-contracts/issues/439)) ([69f281e](https://github.com/jpe-ansible/homelab-contracts/commit/69f281e69540adce41fd2eead1beeb6bcee78a56))
+
 ## [5.81.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.81.0...v5.81.1) (2026-11-30)
 
 
