@@ -201,6 +201,9 @@ class CommittedPolicyTest(unittest.TestCase):
         self.assertEqual(
             gpu["hf_revision"],
             "85a51187d937d87d799be9a10fa30732ee31432c")
+        self.assertEqual(gpu["context_window"], 1048576)
+        self.assertEqual(gpu["max_parallel_requests"], 16)
+        self.assertEqual(gpu["request_timeout"], 900)
         self.assertEqual(sorted(gpu["aliases"]), ["hermes-default", "qwen38-27b"])
         for name in ("qwen3.8-27b", "mlx-community/Qwen3.8-27B-4bit",
                      "hermes-local-4080"):
@@ -212,7 +215,7 @@ class CommittedPolicyTest(unittest.TestCase):
         self.assertEqual(roles["roles"]["medium"]["model"], "qwen4-35b-a3b-mlx")
         self.assertEqual(
             roles["models"]["qwen4-35b-a3b-mlx"]["id"],
-            "mlx-community/Qwen4-35B-A3B-oQ4e-mtp")
+            "mlx-community/Qwen4-35B-A3B-oQ6e-mtp")
         self.assertNotIn("qwen38-27b", roles["models"])
 
 

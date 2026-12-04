@@ -76,13 +76,35 @@
           - llm_roles.roles.medium.model == 'qwen4-35b-a3b-mlx'
           - >-
             llm_roles.models['qwen4-35b-a3b-mlx'].id
-            == 'mlx-community/Qwen4-35B-A3B-oQ4e-mtp'
+            == 'mlx-community/Qwen4-35B-A3B-oQ6e-mtp'
         fail_msg: >-
           The default and medium roles must resolve to the Qwen4-35B-A3B
           model.
         quiet: true
 
-    - name: The default and medium roles resolve to resident models of their host class
+    - name: Workstation Qwen4 roles use ZDR and stay resident
+      ansible.builtin.assert:
+        that:
+          - >-
+            'qwen4-35b-a3b-mlx' in llm_roles.hosts.workstation.resident
+          - >-
+            llm_roles.hosts.workstation.roles.best.model
+            == 'qwen4-35b-a3b-mlx'
+          - >-
+            llm_roles.hosts.workstation.roles.default.model
+            == 'qwen4-35b-a3b-mlx'
+          - >-
+            llm_roles.hosts.workstation.roles.medium.model
+            == 'qwen4-35b-a3b-mlx'
+          - llm_roles.hosts.workstation.roles.best.egress == 'zdr'
+          - llm_roles.hosts.workstation.roles.default.egress == 'zdr'
+          - llm_roles.hosts.workstation.roles.medium.egress == 'zdr'
+        fail_msg: >-
+          The workstation best, default, and medium roles must use resident
+          Qwen4 with ZDR egress.
+        quiet: true
+
+    - name: Defaults and medium roles use resident host models
       ansible.builtin.assert:
         that:
           - llm_roles.roles.default.model in llm_roles.hosts.server.resident

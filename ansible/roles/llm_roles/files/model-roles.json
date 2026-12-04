@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "models": {
-    "qwen4-35b-a3b-mlx": { "id": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp" },
+    "qwen4-35b-a3b-mlx": { "id": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp" },
     "mimo-9b": { "id": "mlx-community/MiMo-V2.6-Distill-Qwen-9B-OptiQ-4bit" },
     "qwen35-9b": { "id": "mlx-community/Qwen3.5-9B-OptiQ-4bit" },
     "inkling-2-mini": { "id": "mlx-community/Inkling-2-Mini-4bit" },
@@ -35,12 +35,12 @@
   },
   "hosts": {
     "workstation": {
-      "resident": ["inkling-2-mini", "gemma-4-12b", "qwen3-asr-1-7b", "ming-3-0-tts"],
+      "resident": ["qwen4-35b-a3b-mlx", "gemma-4-12b", "qwen3-asr-1-7b", "ming-3-0-tts"],
       "swap": [],
       "roles": {
-        "best": { "model": "inkling-2-mini", "egress": "zdr" },
-        "default": { "model": "inkling-2-mini", "egress": "zdr" },
-        "medium": { "model": "inkling-2-mini", "egress": "zdr" },
+        "best": { "model": "qwen4-35b-a3b-mlx", "egress": "zdr" },
+        "default": { "model": "qwen4-35b-a3b-mlx", "egress": "zdr" },
+        "medium": { "model": "qwen4-35b-a3b-mlx", "egress": "zdr" },
         "coding": { "model": "inkling-2-mini", "egress": "zdr" },
         "long": { "model": "inkling-2-mini", "egress": "zdr" },
         "standard": { "model": "inkling-2-mini", "egress": "zdr" },
