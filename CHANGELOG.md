@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.82.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.81.2...v5.82.0) (2026-12-04)
+
+
+### Features
+
+* **ci:** reusable model-literal scan workflow ([#444](https://github.com/jpe-ansible/homelab-contracts/issues/444)) ([63699d3](https://github.com/jpe-ansible/homelab-contracts/commit/63699d3801cdfde4e3f9a4de6c8375f0f0cd7222))
+
+
+### Bug Fixes
+
+* **ci:** never flag lane names in the model-literal scan ([#446](https://github.com/jpe-ansible/homelab-contracts/issues/446)) ([1697ae7](https://github.com/jpe-ansible/homelab-contracts/commit/1697ae747b9c3ba31393baaee23a1160e10e5be3))
+
 ## [5.81.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.81.1...v5.81.2) (2026-11-30)
 
 
