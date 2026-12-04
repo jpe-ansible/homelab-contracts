@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.83.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.82.0...v5.83.0) (2026-12-04)
+
+
+### Features
+
+* **model-policy:** record retired Qwen3.8 and Inkling builds ([#441](https://github.com/jpe-ansible/homelab-contracts/issues/441)) ([6c8c1c3](https://github.com/jpe-ansible/homelab-contracts/commit/6c8c1c33e01844afc315321275f06677500b67b8))
+
 ## [5.82.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.81.2...v5.82.0) (2026-12-04)
 
 
