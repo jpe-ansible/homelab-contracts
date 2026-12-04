@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.84.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.83.0...v5.84.0) (2026-12-04)
+
+
+### Features
+
+* **agent:** zcode run j-9bcdb9ab067d05a2 ([537ff16](https://github.com/jpe-ansible/homelab-contracts/commit/537ff166dec724c8302f33b4eca5d5c35667fdee))
+* **ci:** add a shared model-id retype scanner ([#442](https://github.com/jpe-ansible/homelab-contracts/issues/442)) ([537ff16](https://github.com/jpe-ansible/homelab-contracts/commit/537ff166dec724c8302f33b4eca5d5c35667fdee))
+
 ## [5.83.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.82.0...v5.83.0) (2026-12-04)
 
 
