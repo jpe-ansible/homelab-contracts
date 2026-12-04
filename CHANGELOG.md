@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.85.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.85.1...v5.85.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **llm-model-catalog:** move the model policy as_of date to 2026-12-04 ([#453](https://github.com/jpe-ansible/homelab-contracts/issues/453)) ([cd11fb1](https://github.com/jpe-ansible/homelab-contracts/commit/cd11fb1d5208dfa2d272fbc0a821d9d4f787f5d2))
+
 ## [5.85.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.85.0...v5.85.1) (2026-12-04)
 
 
