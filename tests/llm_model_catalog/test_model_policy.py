@@ -174,6 +174,47 @@ class CommittedPolicyTest(unittest.TestCase):
                            .read_text())
         validate_policy(policy, catalog, roles)
 
+    def test_qwen4_artifacts_are_admitted_with_the_sourced_upstream(self):
+        policy = json.loads((ROOT / FILES / "model-policy.json").read_text())
+        records = {entry["id"]: entry for entry in policy["models"]}
+        for model_id in ("unsloth/Qwen4-35B-A3B-GGUF",
+                         "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
+                         "mlx-community/Qwen4-35B-A3B-oQ4e-mtp"):
+            with self.subTest(model_id=model_id):
+                record = records[model_id]
+                self.assertEqual(record["upstream_id"], "Qwen/Qwen4-35B-A3B")
+                self.assertEqual(record["upstream_created"], "2026-12-03")
+                self.assertEqual(
+                    record["dossier"],
+                    "ansible/roles/llm_model_catalog/files/dossiers/"
+                    "Qwen-Qwen4-35B-A3B.md")
+                self.assertNotIn("lifecycle_state", record)
+
+    def test_qwen4_is_the_default_and_medium_model_and_qwen38_leaves(self):
+        catalog = json.loads((ROOT / FILES / "model-catalog.json").read_text())
+        rows = {row["name"]: row for row in catalog["llm_model_catalog_models"]}
+        gpu = rows["qwen4-35b-a3b"]
+        self.assertEqual(gpu["hf_repo"], "unsloth/Qwen4-35B-A3B-GGUF")
+        self.assertEqual(
+            gpu["gguf"],
+            "UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf")
+        self.assertEqual(
+            gpu["hf_revision"],
+            "85a51187d937d87d799be9a10fa30732ee31432c")
+        self.assertEqual(sorted(gpu["aliases"]), ["hermes-default", "qwen38-27b"])
+        for name in ("qwen3.8-27b", "mlx-community/Qwen3.8-27B-4bit",
+                     "hermes-local-4080"):
+            with self.subTest(name=name):
+                self.assertNotIn(name, rows)
+        roles = json.loads((ROOT / "ansible/roles/llm_roles/files/model-roles.json")
+                           .read_text())
+        self.assertEqual(roles["roles"]["default"]["model"], "qwen4-35b-a3b-mlx")
+        self.assertEqual(roles["roles"]["medium"]["model"], "qwen4-35b-a3b-mlx")
+        self.assertEqual(
+            roles["models"]["qwen4-35b-a3b-mlx"]["id"],
+            "mlx-community/Qwen4-35B-A3B-oQ4e-mtp")
+        self.assertNotIn("qwen38-27b", roles["models"])
+
 
 class NegativeFixtureTest(unittest.TestCase):
     """Out-of-age fixtures stay outside the committed policy data.

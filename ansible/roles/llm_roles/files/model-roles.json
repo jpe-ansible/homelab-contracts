@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "models": {
-    "qwen38-27b": { "id": "mlx-community/Qwen3.8-27B-4bit", "dense": true },
+    "qwen4-35b-a3b-mlx": { "id": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp" },
     "mimo-9b": { "id": "mlx-community/MiMo-V2.6-Distill-Qwen-9B-OptiQ-4bit" },
     "qwen35-9b": { "id": "mlx-community/Qwen3.5-9B-OptiQ-4bit" },
     "inkling-2-mini": { "id": "mlx-community/Inkling-2-Mini-4bit" },
@@ -15,12 +15,13 @@
     "stage0_systemone_laya": { "id": "convaiinnovations/laya-typed-decisions" }
   },
   "roles": {
-    "best": { "model": "qwen38-27b", "egress": "zdr" },
-    "default": { "model": "qwen38-27b", "egress": "zdr" },
-    "coding": { "model": "qwen38-27b", "egress": "zdr" },
-    "long": { "model": "qwen38-27b", "egress": "zdr" },
-    "standard": { "model": "qwen38-27b", "egress": "zdr" },
-    "critical": { "model": "qwen38-27b", "egress": "zdr" },
+    "best": { "model": "qwen4-35b-a3b-mlx", "egress": "zdr" },
+    "default": { "model": "qwen4-35b-a3b-mlx", "egress": "zdr" },
+    "medium": { "model": "qwen4-35b-a3b-mlx", "egress": "zdr" },
+    "coding": { "model": "qwen4-35b-a3b-mlx", "egress": "zdr" },
+    "long": { "model": "qwen4-35b-a3b-mlx", "egress": "zdr" },
+    "standard": { "model": "qwen4-35b-a3b-mlx", "egress": "zdr" },
+    "critical": { "model": "qwen4-35b-a3b-mlx", "egress": "zdr" },
     "fast": { "model": "mimo-9b", "egress": "zdr" },
     "cheap": { "model": "mimo-9b", "egress": "zdr" },
     "small": { "model": "mimo-9b", "egress": "estate" },
@@ -39,6 +40,7 @@
       "roles": {
         "best": { "model": "inkling-2-mini", "egress": "zdr" },
         "default": { "model": "inkling-2-mini", "egress": "zdr" },
+        "medium": { "model": "inkling-2-mini", "egress": "zdr" },
         "coding": { "model": "inkling-2-mini", "egress": "zdr" },
         "long": { "model": "inkling-2-mini", "egress": "zdr" },
         "standard": { "model": "inkling-2-mini", "egress": "zdr" },
@@ -55,7 +57,7 @@
       }
     },
     "server": {
-      "resident": ["qwen38-27b", "mimo-9b"],
+      "resident": ["qwen4-35b-a3b-mlx", "mimo-9b"],
       "swap": ["unlimited-ocr"],
       "roles": {
         "ocr": { "model": "unlimited-ocr", "egress": "none" }
