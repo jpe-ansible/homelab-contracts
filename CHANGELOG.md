@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.85.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.84.0...v5.85.0) (2026-12-04)
+
+
+### Features
+
+* **llm-model-catalog:** make Qwen4-35B-A3B the default model and drop Qwen3.8 entries ([c5fa31b](https://github.com/jpe-ansible/homelab-contracts/commit/c5fa31b53ada63e5d25ed779d48e4bdcc0984656))
+* **llm-model-catalog:** make Qwen4-35B-A3B the default model and drop Qwen3.8 entries ([#449](https://github.com/jpe-ansible/homelab-contracts/issues/449)) ([c3e0324](https://github.com/jpe-ansible/homelab-contracts/commit/c3e03246a999e6abee7fca236d1a0aac8937b130))
+
 ## [5.84.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.83.0...v5.84.0) (2026-12-04)
 
 
