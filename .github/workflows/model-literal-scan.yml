@@ -1,0 +1,50 @@
+name: model literal scan
+
+'on':
+  workflow_call:
+    inputs:
+      exempt_globs:
+        description: Newline-separated repository paths exempt from scanning
+        required: false
+        type: string
+        default: ''
+      contracts_ref:
+        description: homelab-contracts ref; defaults to the resolved reusable workflow ref.
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: scan model literals
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.15"
+      - name: Sparse-checkout the model catalog, policy and scanner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: jpe-ansible/homelab-contracts
+          ref: ${{ inputs.contracts_ref || job.workflow_sha }}
+          path: .homelab-contracts
+          persist-credentials: false
+          sparse-checkout: |
+            ansible/roles/llm_model_catalog/files/model-catalog.json
+            ansible/roles/llm_model_catalog/files/model-policy.json
+            .github/scripts/model-literal-scan.py
+          sparse-checkout-cone-mode: false
+      - name: Scan the caller repository
+        env:
+          EXEMPT_GLOBS: ${{ inputs.exempt_globs }}
+        run: >-
+          python3 .homelab-contracts/.github/scripts/model-literal-scan.py
+          --catalog .homelab-contracts/ansible/roles/llm_model_catalog/files/model-catalog.json
+          --policy .homelab-contracts/ansible/roles/llm_model_catalog/files/model-policy.json
+          --exempt-globs "$EXEMPT_GLOBS"
