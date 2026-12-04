@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.85.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.85.0...v5.85.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **llm-roles:** route the workstation host and the GPU catalog entry to Qwen4-35B-A3B ([#451](https://github.com/jpe-ansible/homelab-contracts/issues/451)) ([f38c6f8](https://github.com/jpe-ansible/homelab-contracts/commit/f38c6f8cab2a905d9025d61d3a2e14155cc10f32))
+
 ## [5.85.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.84.0...v5.85.0) (2026-12-04)
 
 
