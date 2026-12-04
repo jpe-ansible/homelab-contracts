@@ -39,6 +39,7 @@ jobs:
           sparse-checkout: |
             ansible/roles/llm_model_catalog/files/model-catalog.json
             ansible/roles/llm_model_catalog/files/model-policy.json
+            ansible/roles/llm_roles/files/lanes.json
             .github/scripts/model-literal-scan.py
           sparse-checkout-cone-mode: false
       - name: Scan the caller repository
@@ -48,4 +49,5 @@ jobs:
           python3 .homelab-contracts/.github/scripts/model-literal-scan.py
           --catalog .homelab-contracts/ansible/roles/llm_model_catalog/files/model-catalog.json
           --policy .homelab-contracts/ansible/roles/llm_model_catalog/files/model-policy.json
+          --lanes .homelab-contracts/ansible/roles/llm_roles/files/lanes.json
           --exempt-globs "$EXEMPT_GLOBS"

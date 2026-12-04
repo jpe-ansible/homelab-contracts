@@ -36,7 +36,7 @@ class ModelLiteralScanTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
-    def run_scan(self, exempt_globs: str = "") -> subprocess.CompletedProcess[str]:
+    def run_scan(self, exempt_globs: str = "", *extra: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [
                 sys.executable,
@@ -49,6 +49,7 @@ class ModelLiteralScanTest(unittest.TestCase):
                 str(self.policy),
                 "--exempt-globs",
                 exempt_globs,
+                *extra,
             ],
             check=False,
             capture_output=True,
@@ -72,6 +73,16 @@ class ModelLiteralScanTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "")
+
+    def test_lane_vocabulary_alias_is_not_a_finding(self) -> None:
+        lanes = Path(self.temp.name) / "lanes.json"
+        lanes.write_text(json.dumps({"vocabulary": ["alias-model"]}), encoding="utf-8")
+        (self.root / "settings.yml").write_text("lane: alias-model\nmodel: sample-model\n", encoding="utf-8")
+
+        result = self.run_scan("", "--lanes", str(lanes))
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "settings.yml:2: literal sample-model\n")
 
     def test_clean_tree_passes(self) -> None:
         (self.root / "settings.yml").write_text("model: selected-at-runtime\n", encoding="utf-8")

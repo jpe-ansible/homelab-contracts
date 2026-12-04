@@ -35,7 +35,7 @@ def identifier(value: Any, path: Path, field: str) -> str:
     return value
 
 
-def load_identifiers(catalog_path: Path, policy_path: Path) -> set[str]:
+def load_identifiers(catalog_path: Path, policy_path: Path, lanes_path: Path | None = None) -> set[str]:
     catalog = read_json(catalog_path)
     policy = read_json(policy_path)
     result: set[str] = set()
@@ -56,6 +56,13 @@ def load_identifiers(catalog_path: Path, policy_path: Path) -> set[str]:
             raise ValueError(f"{policy_path}: model entries must be JSON objects")
         result.add(identifier(item.get("id"), policy_path, "id"))
         result.add(identifier(item.get("upstream_id"), policy_path, "upstream_id"))
+
+    if lanes_path is not None:
+        # Lane and role names (judge, embeddings, ...) are what consumers are meant to write.
+        vocabulary = read_json(lanes_path)
+        if not isinstance(vocabulary, dict) or not isinstance(vocabulary.get("vocabulary"), list):
+            raise ValueError(f"{lanes_path}: vocabulary must be a JSON array")
+        result -= set(vocabulary["vocabulary"])
 
     if not result:
         raise ValueError("catalog and policy contain no model identifiers")
@@ -96,13 +103,14 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="caller repository root")
     parser.add_argument("--catalog", required=True, type=Path, help="model-catalog.json path")
     parser.add_argument("--policy", required=True, type=Path, help="model-policy.json path")
+    parser.add_argument("--lanes", type=Path, help="lanes.json path; its vocabulary is never a finding")
     parser.add_argument("--exempt-globs", default="", help="newline-separated paths to exempt")
     args = parser.parse_args()
 
     try:
         if not args.root.is_dir():
             raise ValueError(f"repository root is not a directory: {args.root}")
-        model_ids = load_identifiers(args.catalog, args.policy)
+        model_ids = load_identifiers(args.catalog, args.policy, args.lanes)
         patterns = [line.strip() for line in args.exempt_globs.splitlines() if line.strip()]
         findings = scan(args.root, model_ids, patterns)
     except (OSError, ValueError) as exc:
