@@ -81,13 +81,19 @@
       "id": "unsloth/Qwen3.8-27B-GGUF",
       "upstream_id": "Qwen/Qwen3.8-27B",
       "upstream_created": "2026-08-05",
-      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md"
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md",
+      "lifecycle_state": "retired",
+      "rollback_only": true,
+      "superseded_by": "qwen4-35b-a3b"
     },
     {
       "id": "nvidia/Qwen3.8-27B-NVFP4",
       "upstream_id": "Qwen/Qwen3.8-27B",
       "upstream_created": "2026-08-05",
-      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md"
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md",
+      "lifecycle_state": "retired",
+      "rollback_only": true,
+      "superseded_by": "qwen4-35b-a3b"
     },
     {
       "id": "nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF",
@@ -99,7 +105,10 @@
       "id": "mlx-community/Qwen3.8-27B-4bit",
       "upstream_id": "Qwen/Qwen3.8-27B",
       "upstream_created": "2026-08-05",
-      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md"
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md",
+      "lifecycle_state": "retired",
+      "rollback_only": true,
+      "superseded_by": "qwen4-35b-a3b"
     },
     {
       "id": "mlx-community/MiMo-V2.6-Distill-Qwen-9B-OptiQ-4bit",
@@ -213,7 +222,10 @@
       "id": "mlx-community/Inkling-2-Mini-4bit",
       "upstream_id": "thinkingmachines/Inkling-2-Mini",
       "upstream_created": "2026-11-17",
-      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/thinkingmachines-Inkling-2-Mini.md"
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/thinkingmachines-Inkling-2-Mini.md",
+      "lifecycle_state": "retired",
+      "rollback_only": true,
+      "superseded_by": "qwen4-35b-a3b"
     }
   ],
   "exempt_hosted": [
