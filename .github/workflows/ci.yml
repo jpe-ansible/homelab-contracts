@@ -12,6 +12,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  model-literal-scan:
+    name: reject hard-coded model literals
+    uses: ./.github/workflows/model-literal-scan.yml
+    with:
+      exempt_globs: |
+        ansible/roles/llm_model_catalog/files/model-catalog.json
+        ansible/roles/llm_model_catalog/files/model-policy.json
+        ansible/roles/llm_model_catalog/files/dossiers/**
+        schemas/**
+        tests/fixtures/**
+        tests/**/fixtures/**
+        ansible/roles/llm_roles/files/lanes.json
+        ansible/roles/llm_roles/files/model-roles.json
+        tests/llm_model_catalog/stage0_contract.yml
+        tests/llm_model_catalog/test_contract.yml
+        tests/llm_model_catalog/test_model_policy.py
+        tests/llm_roles/test_contract.yml
+        CHANGELOG.md
+
+  test-model-literal-scan:
+    name: unittest model literal scanner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.15"
+      - name: Run model literal scanner tests
+        run: python3 -m unittest discover -s tests -p 'test_model_literal_scan.py'
+
   validate-schema:
     name: validate examples against schemas
     runs-on: ubuntu-latest
