@@ -48,6 +48,12 @@ local routes in their own rendered-configuration tests. The generic `embed`
 role remains unbound until its consumer sends embedding tasks to the embedding
 endpoint rather than chat completions.
 
+Split GGUFs are the one exception to the single-`gguf`-file convention:
+`gguf` pins the first shard (`-00001-of-NNNNN`). The runtime is given that
+first shard and loads the sibling shards itself, so the catalog declares one
+artifact identity per entry and the pinned `hf_revision` covers every shard
+the runtime loads.
+
 Checksums are never stored here: the sha256 for a download is read from
 HuggingFace's own LFS blob metadata at run time, pinned against the exact
 `hf_revision` each entry declares — never a hand-copied literal that could

@@ -69,6 +69,41 @@
           - llm_roles.roles.judge.egress == 'zdr'
           - llm_roles.hosts.workstation.roles.judge.egress == 'zdr'
 
+    - name: The default and medium roles resolve to Qwen4-35B-A3B
+      ansible.builtin.assert:
+        that:
+          - llm_roles.roles.default.model == 'qwen4-35b-a3b-mlx'
+          - llm_roles.roles.medium.model == 'qwen4-35b-a3b-mlx'
+          - >-
+            llm_roles.models['qwen4-35b-a3b-mlx'].id
+            == 'mlx-community/Qwen4-35B-A3B-oQ4e-mtp'
+        fail_msg: >-
+          The default and medium roles must resolve to the Qwen4-35B-A3B
+          model.
+        quiet: true
+
+    - name: The default and medium roles resolve to resident models of their host class
+      ansible.builtin.assert:
+        that:
+          - llm_roles.roles.default.model in llm_roles.hosts.server.resident
+          - >-
+            llm_roles.hosts.workstation.roles.medium.model
+            in llm_roles.hosts.workstation.resident
+        fail_msg: >-
+          A default or medium role must name a model that its host class
+          keeps resident.
+        quiet: true
+
+    - name: The retired Qwen3.8 build leaves the role map
+      ansible.builtin.assert:
+        that:
+          - ('Qwen3.8' not in (llm_roles | to_json))
+          - ('qwen38-27b' not in (llm_roles | to_json))
+        fail_msg: >-
+          The retired Qwen3.8 build must leave the role map; no role, host
+          resident set, or host role override may name it.
+        quiet: true
+
     - name: The embedding role stays unbound until consumers route task types
       ansible.builtin.assert:
         that: llm_roles.roles.embed.model is none
