@@ -155,6 +155,24 @@ class CommittedPolicyTest(unittest.TestCase):
         self.assertEqual(model["upstream_id"], "Qwen/Qwen3.8-27B")
         self.assertEqual(model["upstream_created"], "2026-08-05")
 
+    def test_retired_builds_are_rollback_only(self):
+        policy = json.loads((ROOT / FILES / "model-policy.json").read_text())
+        retired = {entry["id"]: entry for entry in policy["models"]
+                   if entry.get("status") == "retired-rollback-only"}
+        self.assertEqual(sorted(retired), [
+            "mlx-community/Inkling-2-Mini-4bit",
+            "mlx-community/Qwen3.8-27B-4bit",
+            "nvidia/Qwen3.8-27B-NVFP4",
+            "unsloth/Qwen3.8-27B-GGUF",
+        ])
+        for model_id, entry in retired.items():
+            with self.subTest(model_id=model_id):
+                self.assertEqual(entry["reason"],
+                                 "superseded by Qwen/Qwen4-35B-A3B; "
+                                 "do not use for new work")
+                self.assertEqual(entry["retired_on"], "2026-12-04")
+                self.assertEqual(entry["superseded_by"], "Qwen/Qwen4-35B-A3B")
+
     def test_4080_small_lane_points_at_the_admitted_baseline(self):
         catalog = json.loads((ROOT / FILES / "model-catalog.json").read_text())
         rows = {row["name"]: row for row in catalog["llm_model_catalog_models"]}

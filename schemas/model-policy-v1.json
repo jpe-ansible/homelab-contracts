@@ -71,6 +71,25 @@
           "dossier": {
             "type": "string",
             "pattern": "^ansible/roles/llm_model_catalog/files/dossiers/[A-Za-z0-9_-]+\\.md$"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "retired-rollback-only",
+              "denied"
+            ],
+            "default": "active"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "retired_on": {
+            "$ref": "#/$defs/date"
+          },
+          "superseded_by": {
+            "type": "string",
+            "minLength": 1
           }
         }
       }

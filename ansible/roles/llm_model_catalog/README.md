@@ -59,6 +59,12 @@ drift from what HuggingFace actually publishes.
 and hosted-provider exemptions. CI measures upstream age against the current
 UTC date and requires `as_of` to be within the preceding 30 days.
 
+An admitted model record can carry an optional retirement status. The status
+`retired-rollback-only` keeps the build admitted solely as a rollback target
+and records `retired_on` with the `superseded_by` successor; an absent status
+means `active`, and a later change sets `denied` once the rollback window
+closes.
+
 Global roles, host role overrides, and host resident and swap selections use
 the same eligibility checks. The single
 [dossier field contract](../../../../tests/llm_model_catalog/dossier-fields.json)

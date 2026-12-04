@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "as_of": "2026-11-22",
+  "as_of": "2026-12-04",
   "max_age_days": 365,
   "deny": [
     {
@@ -81,13 +81,21 @@
       "id": "unsloth/Qwen3.8-27B-GGUF",
       "upstream_id": "Qwen/Qwen3.8-27B",
       "upstream_created": "2026-08-05",
-      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md"
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md",
+      "status": "retired-rollback-only",
+      "reason": "superseded by Qwen/Qwen4-35B-A3B; do not use for new work",
+      "retired_on": "2026-12-04",
+      "superseded_by": "Qwen/Qwen4-35B-A3B"
     },
     {
       "id": "nvidia/Qwen3.8-27B-NVFP4",
       "upstream_id": "Qwen/Qwen3.8-27B",
       "upstream_created": "2026-08-05",
-      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md"
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md",
+      "status": "retired-rollback-only",
+      "reason": "superseded by Qwen/Qwen4-35B-A3B; do not use for new work",
+      "retired_on": "2026-12-04",
+      "superseded_by": "Qwen/Qwen4-35B-A3B"
     },
     {
       "id": "nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF",
@@ -99,7 +107,11 @@
       "id": "mlx-community/Qwen3.8-27B-4bit",
       "upstream_id": "Qwen/Qwen3.8-27B",
       "upstream_created": "2026-08-05",
-      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md"
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md",
+      "status": "retired-rollback-only",
+      "reason": "superseded by Qwen/Qwen4-35B-A3B; do not use for new work",
+      "retired_on": "2026-12-04",
+      "superseded_by": "Qwen/Qwen4-35B-A3B"
     },
     {
       "id": "mlx-community/MiMo-V2.6-Distill-Qwen-9B-OptiQ-4bit",
@@ -213,7 +225,11 @@
       "id": "mlx-community/Inkling-2-Mini-4bit",
       "upstream_id": "thinkingmachines/Inkling-2-Mini",
       "upstream_created": "2026-11-17",
-      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/thinkingmachines-Inkling-2-Mini.md"
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/thinkingmachines-Inkling-2-Mini.md",
+      "status": "retired-rollback-only",
+      "reason": "superseded by Qwen/Qwen4-35B-A3B; do not use for new work",
+      "retired_on": "2026-12-04",
+      "superseded_by": "Qwen/Qwen4-35B-A3B"
     }
   ],
   "exempt_hosted": [
