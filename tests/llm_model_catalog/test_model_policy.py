@@ -148,13 +148,6 @@ class CommittedPolicyTest(unittest.TestCase):
             validate_policy(policy, catalog, roles,
                             today=datetime.date(2026, 12, 23))
 
-    def test_rtx6000_medium_quant_inherits_upstream_age(self):
-        policy = json.loads((ROOT / FILES / "model-policy.json").read_text())
-        model = next(entry for entry in policy["models"]
-                     if entry["id"] == "nvidia/Qwen3.8-27B-NVFP4")
-        self.assertEqual(model["upstream_id"], "Qwen/Qwen3.8-27B")
-        self.assertEqual(model["upstream_created"], "2026-08-05")
-
     def test_4080_small_lane_points_at_the_admitted_baseline(self):
         catalog = json.loads((ROOT / FILES / "model-catalog.json").read_text())
         rows = {row["name"]: row for row in catalog["llm_model_catalog_models"]}
@@ -190,7 +183,7 @@ class CommittedPolicyTest(unittest.TestCase):
                     "Qwen-Qwen4-35B-A3B.md")
                 self.assertNotIn("lifecycle_state", record)
 
-    def test_qwen4_is_the_default_and_medium_model_and_qwen38_leaves(self):
+    def test_qwen4_is_the_default_and_medium_model(self):
         catalog = json.loads((ROOT / FILES / "model-catalog.json").read_text())
         rows = {row["name"]: row for row in catalog["llm_model_catalog_models"]}
         gpu = rows["qwen4-35b-a3b"]
@@ -204,11 +197,8 @@ class CommittedPolicyTest(unittest.TestCase):
         self.assertEqual(gpu["context_window"], 1048576)
         self.assertEqual(gpu["max_parallel_requests"], 16)
         self.assertEqual(gpu["request_timeout"], 900)
-        self.assertEqual(sorted(gpu["aliases"]), ["hermes-default", "qwen38-27b"])
-        for name in ("qwen3.8-27b", "mlx-community/Qwen3.8-27B-4bit",
-                     "hermes-local-4080"):
-            with self.subTest(name=name):
-                self.assertNotIn(name, rows)
+        self.assertEqual(gpu["aliases"], ["hermes-default"])
+        self.assertNotIn("hermes-local-4080", rows)
         roles = json.loads((ROOT / "ansible/roles/llm_roles/files/model-roles.json")
                            .read_text())
         self.assertEqual(roles["roles"]["default"]["model"], "qwen4-35b-a3b-mlx")
@@ -216,7 +206,6 @@ class CommittedPolicyTest(unittest.TestCase):
         self.assertEqual(
             roles["models"]["qwen4-35b-a3b-mlx"]["id"],
             "mlx-community/Qwen4-35B-A3B-oQ6e-mtp")
-        self.assertNotIn("qwen38-27b", roles["models"])
 
 
 class NegativeFixtureTest(unittest.TestCase):

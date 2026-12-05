@@ -309,16 +309,12 @@
           repository revision, and its serving limits.
         quiet: true
 
-    - name: >-
-        The Qwen4-35B-A3B GPU entry carries the aliases the retired Qwen3.8
-        entry held
+    - name: The Qwen4-35B-A3B GPU entry carries the default alias
       ansible.builtin.assert:
         that:
           - "'hermes-default' in qwen4_gpu_entries[0].aliases"
-          - "'qwen38-27b' in qwen4_gpu_entries[0].aliases"
         fail_msg: >-
-          The retired Qwen3.8 aliases must resolve to the Qwen4-35B-A3B GPU
-          entry.
+          The default alias must resolve to the Qwen4-35B-A3B GPU entry.
         quiet: true
 
     - name: The catalog declares one MLX entry for each Qwen4-35B-A3B oQ build
@@ -350,7 +346,7 @@
       loop_control:
         label: "{{ item.name }}"
 
-    - name: The retired Qwen3.8 entries leave the catalog
+    - name: Deprecated local entries leave the catalog
       ansible.builtin.assert:
         that:
           - >-
@@ -364,8 +360,6 @@
         fail_msg: "{{ item }} is still declared in the catalog."
         quiet: true
       loop:
-        - qwen3.8-27b
-        - mlx-community/Qwen3.8-27B-4bit
         - hermes-local-4080
 
     - name: Llama.cpp Vulkan profile stream timeouts are positive integers

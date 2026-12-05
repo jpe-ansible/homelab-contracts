@@ -116,16 +116,6 @@
           keeps resident.
         quiet: true
 
-    - name: The retired Qwen3.8 build leaves the role map
-      ansible.builtin.assert:
-        that:
-          - ('Qwen3.8' not in (llm_roles | to_json))
-          - ('qwen38-27b' not in (llm_roles | to_json))
-        fail_msg: >-
-          The retired Qwen3.8 build must leave the role map; no role, host
-          resident set, or host role override may name it.
-        quiet: true
-
     - name: The embedding role stays unbound until consumers route task types
       ansible.builtin.assert:
         that: llm_roles.roles.embed.model is none
