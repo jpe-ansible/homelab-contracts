@@ -10,6 +10,7 @@
   },
   "customManagers": [
     {
+      "description": "Track the Cribl version shipped with the cribl_edge role.",
       "customType": "regex",
       "managerFilePatterns": ["/ansible/roles/cribl_edge/files/cribl\\.json$/"],
       "matchStrings": ["\"version\": \"(?<currentValue>[^\"]+)\""],
