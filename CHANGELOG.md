@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.86.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.85.3...v5.86.0) (2026-12-05)
+
+
+### Features
+
+* **llm-model-catalog:** register the fusion complexity router ([#460](https://github.com/jpe-ansible/homelab-contracts/issues/460)) ([92179c4](https://github.com/jpe-ansible/homelab-contracts/commit/92179c435f831d836ddeaefb1f7f07819ff6d7e2))
+
 ## [5.85.3](https://github.com/jpe-ansible/homelab-contracts/compare/v5.85.2...v5.85.3) (2026-12-04)
 
 
