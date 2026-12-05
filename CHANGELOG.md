@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.87.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.86.0...v5.87.0) (2026-12-05)
+
+
+### Features
+
+* **llm-model-catalog:** add the stream-1-mini cleanup model ([#462](https://github.com/jpe-ansible/homelab-contracts/issues/462)) ([69c8f6a](https://github.com/jpe-ansible/homelab-contracts/commit/69c8f6a0cf4ee5562ce287d6d43da1a964bac589))
+
 ## [5.86.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.85.3...v5.86.0) (2026-12-05)
 
 
