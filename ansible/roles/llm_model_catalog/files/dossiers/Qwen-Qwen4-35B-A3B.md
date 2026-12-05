@@ -31,10 +31,9 @@ status: started
 - Official versus third-party evidence: upstream metadata, license, and card
   are publisher evidence. The GGUF and MLX conversion evidence below is
   third-party artifact evidence from the artifact publishers.
-- Lane rationale: Qwen4-35B-A3B replaces the retired Qwen3.8-27B builds as the
-  router's default and medium model. No fallback build remains, so the GPU
-  artifact and the two MLX artifacts are admitted together and the MLX 4-bit
-  build is the one bound to a router role.
+- Lane rationale: No fallback build remains, so the GPU artifact and the two
+  MLX artifacts are admitted together and the MLX 4-bit build is the one bound
+  to a router role.
 - Role-assigned artifacts: `mlx-community/Qwen4-35B-A3B-oQ4e-mtp`.
 
 ## 2. Artifact evidence
@@ -179,9 +178,8 @@ dryvist/ansible-proxmox-ai#3146:
 
 ## 5. Trial status
 
-- Dated promotion decision: 2026-12-04 — Qwen4-35B-A3B replaces the retired
-  Qwen3.8-27B builds as the router's default and medium model; no fallback
-  build remains.
+- Dated promotion decision: 2026-12-04 — Qwen4-35B-A3B is the router's default
+  and medium model; no fallback build remains.
 - Predeclared acceptance criteria: UNVERIFIED.
 - Unresolved fields: MLX runtime qualification and throughput on the target
   Apple Silicon hosts, the served context window, and matched task-level
