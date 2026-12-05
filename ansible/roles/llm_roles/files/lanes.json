@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "description": "Router lane vocabulary. The one source for every lane and legacy alias name; consumers read this file and never copy the list.",
-  "vocabulary": ["auto", "light", "standard", "critical", "long", "embed", "rerank", "ocr", "classify", "judge", "small", "fast", "cheap", "medium", "default", "large", "best", "coding", "recorder", "recorder-medium", "embeddings", "goal-judge", "hermes-default", "review-local", "review-oss", "review-private", "subagent"],
-  "pending": ["rerank", "ocr", "classify", "recorder-medium"],
+  "vocabulary": ["auto", "light", "standard", "critical", "long", "embed", "rerank", "ocr", "classify", "judge", "small", "fast", "cheap", "medium", "default", "large", "best", "coding", "recorder", "recorder-medium", "embeddings", "goal-judge", "hermes-default", "review-local", "review-oss", "review-private", "subagent", "fusion"],
+  "pending": ["rerank", "ocr", "classify", "recorder-medium", "fusion"],
   "harness_aliases": ["auto", "light", "standard", "critical", "long", "small", "medium"]
 }
