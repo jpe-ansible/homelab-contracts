@@ -345,6 +345,10 @@
       "reason": "hosted provider"
     },
     {
+      "id": "fusion",
+      "reason": "hosted provider"
+    },
+    {
       "id": "qwen4-max-preview",
       "reason": "hosted provider"
     },
