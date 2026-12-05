@@ -52,7 +52,7 @@ jobs:
         with:
           python-version: "3.15"
       - name: Install check-jsonschema
-        run: pip install 'check-jsonschema==0.39.0'
+        run: pip install 'check-jsonschema==0.40.0'
       - name: Validate ansible_inventory example against schema
         run: check-jsonschema --schemafile schemas/ansible-inventory-v1.json examples/ansible_inventory.json
       - name: Validate ownership fixtures, including a local router key class

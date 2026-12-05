@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.15'
       - name: Install check-jsonschema
-        run: pip install 'check-jsonschema==0.39.0'
+        run: pip install 'check-jsonschema==0.40.0'
       - name: Validate the shared model policy schema
         run: >-
           check-jsonschema --schemafile schemas/model-policy-v1.json
