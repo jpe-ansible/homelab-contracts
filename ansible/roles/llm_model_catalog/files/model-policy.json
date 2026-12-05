@@ -210,6 +210,12 @@
       "dossier": "ansible/roles/llm_model_catalog/files/dossiers/inclusionAI-Ming-3-0-tts-0-5B.md"
     },
     {
+      "id": "whisperstream/stream-1-mini",
+      "upstream_id": "whisperstream/stream-1-mini",
+      "upstream_created": "2026-10-19",
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/whisperstream-stream-1-mini.md"
+    },
+    {
       "id": "mlx-community/Inkling-2-Mini-4bit",
       "upstream_id": "thinkingmachines/Inkling-2-Mini",
       "upstream_created": "2026-11-17",

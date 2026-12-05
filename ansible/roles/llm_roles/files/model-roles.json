@@ -8,6 +8,7 @@
     "gemma-4-12b": { "id": "mlx-community/gemma-4-12B-it-4bit" },
     "qwen3-asr-1-7b": { "id": "mlx-community/Qwen3-ASR-1.7B-8bit" },
     "ming-3-0-tts": { "id": "mlx-community/Ming-3.0-tts-0.5B-8bit" },
+    "stream-1-mini": { "id": "whisperstream/stream-1-mini" },
     "unlimited-ocr": { "id": "mlx-community/Unlimited-OCR-bf16" },
     "glm-ocr": { "id": "ggml-org/GLM-OCR-GGUF" },
     "stage0_embedding": { "id": "nativ-community/embeddinggemma-2-mxfp8" },
@@ -35,7 +36,7 @@
   },
   "hosts": {
     "workstation": {
-      "resident": ["qwen4-35b-a3b-mlx", "gemma-4-12b", "qwen3-asr-1-7b", "ming-3-0-tts"],
+      "resident": ["qwen4-35b-a3b-mlx", "gemma-4-12b", "qwen3-asr-1-7b", "ming-3-0-tts", "stream-1-mini"],
       "swap": [],
       "roles": {
         "best": { "model": "qwen4-35b-a3b-mlx", "egress": "zdr" },
@@ -53,7 +54,8 @@
         "inkling-2-mini": { "model": "inkling-2-mini", "egress": "estate" },
         "gemma-4-12b": { "model": "gemma-4-12b", "egress": "estate" },
         "qwen3-asr-1-7b": { "model": "qwen3-asr-1-7b", "egress": "estate" },
-        "ming-3-0-tts": { "model": "ming-3-0-tts", "egress": "estate" }
+        "ming-3-0-tts": { "model": "ming-3-0-tts", "egress": "estate" },
+        "stream-1-mini": { "model": "stream-1-mini", "egress": "estate" }
       }
     },
     "server": {
