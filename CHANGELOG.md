@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.88.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.87.0...v5.88.0) (2026-12-06)
+
+
+### Features
+
+* **ci:** start the pull request fixer by label or Run workflow ([#468](https://github.com/jpe-ansible/homelab-contracts/issues/468)) ([54c977d](https://github.com/jpe-ansible/homelab-contracts/commit/54c977d8d7067b7aba07a8c7041626f5083ca1ac))
+
 ## [5.87.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.86.0...v5.87.0) (2026-12-05)
 
 
