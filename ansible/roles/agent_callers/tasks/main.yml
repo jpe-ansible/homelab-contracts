@@ -18,21 +18,21 @@
     name: _agent_app_logins_source
 
 # One row per app login: each app's own agents, then every app_logins caller
-# the app does not opt out. Consumers loop over agent_app_logins and derive
+# the app does not opt out. Consumers loop over agent_callers_app_logins and derive
 # nothing themselves, so every repo names a login the same way.
 - name: Publish the app login registry and its callers
-  ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — contract fact
-    agent_app_logins_registry: "{{ _agent_app_logins_source.apps }}"
-    agent_app_login_caller_ids: >-
+  ansible.builtin.set_fact:
+    agent_callers_app_logins_registry: "{{ _agent_app_logins_source.apps }}"
+    agent_callers_app_login_caller_ids: >-
       {{ agent_callers_registry | dict2items
          | selectattr('value.app_logins', 'defined')
          | selectattr('value.app_logins', 'sameas', true)
          | map(attribute='key') | list }}
 
 - name: Publish the app login rows
-  ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — contract fact
-    agent_app_logins: >-
-      {%- set _callers = agent_app_login_caller_ids -%}
+  ansible.builtin.set_fact:
+    agent_callers_app_logins: >-
+      {%- set _callers = agent_callers_app_login_caller_ids -%}
       {%- set _rows = [] -%}
       {%- for _app, _spec in _agent_app_logins_source.apps.items() -%}
       {%- set _opt_out = _spec.caller_opt_out | default([]) -%}
@@ -92,7 +92,7 @@
     quiet: true
     that: item.credential in _agent_app_logins_source.credentials
     fail_msg: App login {{ item.tier }} has an undeclared credential kind.
-  loop: "{{ agent_app_logins }}"
+  loop: "{{ agent_callers_app_logins }}"
   loop_control:
     label: "{{ item.tier }}"
 
@@ -101,9 +101,9 @@
     quiet: true
     that: >-
       (item.value.caller_opt_out | default([]))
-      | reject('in', agent_app_login_caller_ids) | list | length == 0
+      | reject('in', agent_callers_app_login_caller_ids) | list | length == 0
     fail_msg: App {{ item.key }} opts out a caller that has no app_logins.
-  loop: "{{ agent_app_logins_registry | dict2items }}"
+  loop: "{{ agent_callers_app_logins_registry | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
 
@@ -111,6 +111,6 @@
   ansible.builtin.assert:
     quiet: true
     that: >-
-      agent_app_logins | map(attribute='tier') | unique | list | length
-      == agent_app_logins | length
+      agent_callers_app_logins | map(attribute='tier') | unique | list | length
+      == agent_callers_app_logins | length
     fail_msg: Two app logins resolve to one tier name.

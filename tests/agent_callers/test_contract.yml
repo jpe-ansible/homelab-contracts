@@ -103,12 +103,12 @@
       ansible.builtin.assert:
         quiet: true
         that:
-          - agent_app_login_caller_ids == ['duet']
+          - agent_callers_app_login_caller_ids == ['duet']
           - >-
-            (agent_app_logins | selectattr('caller') | map(attribute='tier') | list)
+            (agent_callers_app_logins | selectattr('caller') | map(attribute='tier') | list)
             == ['vikunja-duet', 'zammad-duet']
-          - "'semaphore-duet' not in (agent_app_logins | map(attribute='tier') | list)"
-          - "'youtrack-duet' not in (agent_app_logins | map(attribute='tier') | list)"
+          - "'semaphore-duet' not in (agent_callers_app_logins | map(attribute='tier') | list)"
+          - "'youtrack-duet' not in (agent_callers_app_logins | map(attribute='tier') | list)"
         fail_msg: >-
           Duet must get a login in Vikunja and Zammad, and none in YouTrack or
           Semaphore, which opt it out.
@@ -116,7 +116,7 @@
     - name: App login names follow from the app, agent and credential kind
       vars:
         _by_tier: >-
-          {{ dict(agent_app_logins | map(attribute='tier') | zip(agent_app_logins)) }}
+          {{ dict(agent_callers_app_logins | map(attribute='tier') | zip(agent_callers_app_logins)) }}
       ansible.builtin.assert:
         quiet: true
         that:

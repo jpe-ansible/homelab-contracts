@@ -29,7 +29,7 @@ caller with `app_logins: true` gets its own login in every one of those apps
 automatically, so a new app_logins caller needs no per-app change anywhere. An
 app turns a caller off by naming it in `caller_opt_out`.
 
-The role publishes `agent_app_logins`, one row per login. Every repo loops
+The role publishes `agent_callers_app_logins`, one row per login. Every repo loops
 over these rows and derives no names of its own:
 
 | Field | Example | Meaning |
@@ -43,4 +43,4 @@ over these rows and derives no names of its own:
 | `secret_field` | `vikunja_agent_duet_password` | The field the store generates, empty when the app mints it. |
 | `token_field` | `VIKUNJA_AGENT_DUET_TOKEN` | The field the token is published under; `agent_token_fields` keeps an older name. |
 
-`agent_app_login_caller_ids` lists the app_logins callers.
+`agent_callers_app_login_caller_ids` lists the app_logins callers.
