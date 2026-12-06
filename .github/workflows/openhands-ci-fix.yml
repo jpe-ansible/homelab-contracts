@@ -4,12 +4,28 @@ on:
   workflow_run:
     workflows: ["CI Gate"]
     types: [completed]
+  pull_request_target:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to fix
+        type: number
+        required: true
+      time_limit_minutes:
+        description: Agent time limit in minutes (0 uses the default)
+        type: number
+        default: 0
+      model:
+        description: Router role the agent uses
+        type: string
+        default: review-local
 
 permissions: {}
 
 jobs:
   ci-fix:
-    if: vars.AI_AGENT_CI_FIX_ENABLED == 'true' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository
+    if: github.event_name == 'workflow_run' && vars.AI_AGENT_CI_FIX_ENABLED == 'true' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository
     permissions:
       actions: read
       contents: write
@@ -28,3 +44,23 @@ jobs:
     secrets:
       LLM_ROUTER_BASE_URL: ${{ secrets.LLM_ROUTER_BASE_URL }}
       OPENBAO_ADDR: ${{ secrets.OPENBAO_ADDR }}
+
+  pr-fix:
+    # The label path runs only for a branch of this repository.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request_target' && github.event.label.name == 'openhands:fix' &&
+      github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+    uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v2
+    with:
+      pr: ${{ github.event.pull_request.number || inputs.pr }}
+      manual: true
+      time_limit_minutes: ${{ inputs.time_limit_minutes || 0 }}
+      model: ${{ inputs.model || 'review-local' }}
+    secrets:
+      GH_APP_CLAUDE_BOT_ID: ${{ secrets.GH_APP_CLAUDE_BOT_ID }}
+      GH_APP_CLAUDE_BOT_PRIVATE_KEY: ${{ secrets.GH_APP_CLAUDE_BOT_PRIVATE_KEY }}
+      LLM_ROUTER_BASE_URL: ${{ secrets.LLM_ROUTER_BASE_URL }}
+      LLM_ROUTER_API_KEY: ${{ secrets.LLM_ROUTER_API_KEY }}
