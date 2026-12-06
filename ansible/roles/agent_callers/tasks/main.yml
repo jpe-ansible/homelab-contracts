@@ -21,7 +21,7 @@
 # the app does not opt out. Consumers loop over agent_app_logins and derive
 # nothing themselves, so every repo names a login the same way.
 - name: Publish the app login registry and its callers
-  ansible.builtin.set_fact:
+  ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — contract fact
     agent_app_logins_registry: "{{ _agent_app_logins_source.apps }}"
     agent_app_login_caller_ids: >-
       {{ agent_callers_registry | dict2items
@@ -30,7 +30,7 @@
          | map(attribute='key') | list }}
 
 - name: Publish the app login rows
-  ansible.builtin.set_fact:
+  ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — contract fact
     agent_app_logins: >-
       {%- set _callers = agent_app_login_caller_ids -%}
       {%- set _rows = [] -%}
