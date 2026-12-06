@@ -56,9 +56,9 @@ jobs:
       id-token: write
     uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v2
     with:
-      pr: ${{ github.event.pull_request.number || inputs.pr }}
+      pr: ${{ github.event.pull_request.number || fromJSON(inputs.pr || '0') }}
       manual: true
-      time_limit_minutes: ${{ inputs.time_limit_minutes || 0 }}
+      time_limit_minutes: ${{ fromJSON(inputs.time_limit_minutes || '0') }}
       model: ${{ inputs.model || 'review-local' }}
     secrets:
       GH_APP_CLAUDE_BOT_ID: ${{ secrets.GH_APP_CLAUDE_BOT_ID }}
