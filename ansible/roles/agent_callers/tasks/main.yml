@@ -51,7 +51,7 @@
             'login_path': (_tier ~ '-login') if _credential == 'password' else '',
             'secret_field': (_stem ~ '_password') if _credential == 'password'
                             else ((_stem ~ '_api_token') if _credential == 'generated' else ''),
-            'token_field': (_stem | upper) ~ '_TOKEN',
+            'token_field': (_spec.agent_token_fields | default({})).get(_agent, (_stem | upper) ~ '_TOKEN'),
           }) -%}
       {%- endfor -%}
       {%- endfor -%}

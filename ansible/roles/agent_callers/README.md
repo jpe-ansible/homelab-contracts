@@ -41,6 +41,6 @@ over these rows and derives no names of its own:
 | `credential` | `password` | How the secret is made. |
 | `login_path` | `vikunja-duet-login` | The leaf holding the password, empty unless `credential` is `password`. |
 | `secret_field` | `vikunja_agent_duet_password` | The field the store generates, empty when the app mints it. |
-| `token_field` | `VIKUNJA_AGENT_DUET_TOKEN` | The field the token is published under. |
+| `token_field` | `VIKUNJA_AGENT_DUET_TOKEN` | The field the token is published under; `agent_token_fields` keeps an older name. |
 
 `agent_app_login_caller_ids` lists the app_logins callers.

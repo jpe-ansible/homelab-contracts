@@ -33,6 +33,12 @@
             "propertyNames": { "$ref": "#/$defs/name" },
             "additionalProperties": { "$ref": "#/$defs/credential" }
           },
+          "agent_token_fields": {
+            "type": "object",
+            "description": "Published token field names that predate the <APP>_AGENT_<AGENT>_TOKEN convention.",
+            "propertyNames": { "$ref": "#/$defs/name" },
+            "additionalProperties": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+          },
           "caller_opt_out": {
             "type": "array",
             "uniqueItems": true,

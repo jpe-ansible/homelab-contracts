@@ -14,11 +14,14 @@
     "zammad": {
       "credential": "generated",
       "agents": ["write", "clerk"],
-      "agent_credentials": {"clerk": "minted"}
+      "agent_credentials": {"clerk": "minted"},
+      "agent_token_fields": {"clerk": "ZAMMAD_CLERK_TOKEN"}
     },
     "youtrack": {
       "credential": "minted",
-      "agents": ["write"]
+      "agents": ["write"],
+      "caller_opt_out": ["duet"],
+      "opt_out_reason": "The youtrack collection can mint tokens only for existing users; it cannot create a Hub user or grant it project roles yet."
     },
     "semaphore": {
       "credential": "minted",

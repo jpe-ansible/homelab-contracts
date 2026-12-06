@@ -106,11 +106,12 @@
           - agent_app_login_caller_ids == ['duet']
           - >-
             (agent_app_logins | selectattr('caller') | map(attribute='tier') | list)
-            == ['vikunja-duet', 'zammad-duet', 'youtrack-duet']
+            == ['vikunja-duet', 'zammad-duet']
           - "'semaphore-duet' not in (agent_app_logins | map(attribute='tier') | list)"
+          - "'youtrack-duet' not in (agent_app_logins | map(attribute='tier') | list)"
         fail_msg: >-
-          Duet must get a login in Vikunja, Zammad and YouTrack, and none in
-          Semaphore, which opts it out.
+          Duet must get a login in Vikunja and Zammad, and none in YouTrack or
+          Semaphore, which opt it out.
 
     - name: App login names follow from the app, agent and credential kind
       vars:
@@ -127,6 +128,8 @@
           - _by_tier['zammad-clerk'].credential == 'minted'
           - _by_tier['zammad-clerk'].secret_field == ''
           - _by_tier['zammad-duet'].credential == 'generated'
-          - _by_tier['youtrack-duet'].login_path == ''
+          - _by_tier['youtrack-write'].login_path == ''
+          - _by_tier['zammad-clerk'].token_field == 'ZAMMAD_CLERK_TOKEN'
+          - _by_tier['zammad-write'].token_field == 'ZAMMAD_AGENT_WRITE_TOKEN'
           - not _by_tier['vikunja-hermes'].caller
         fail_msg: An app login's leaf, login leaf or field names drifted from the convention.
