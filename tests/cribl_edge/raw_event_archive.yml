@@ -33,12 +33,14 @@
     cribl_edge_gpu_detail: false
     cribl_edge_node_exporter_scrape_enabled: false
     cribl_edge_raw_archive_enabled: true
-    # Set here for the enabled case; the archive inputs are read from the role
-    # defaults below.
+    # Set here for the enabled case, pinned literally: reading a key of the
+    # role's namespaced defaults file templates the whole namespace and fails
+    # on ansible-core 2.18. The play below proves the role default still
+    # derives exactly this list from the port map.
     cribl_edge_raw_archive_active: true
-    # Same derivation as the role default, from the port map the role derives.
-    cribl_edge_syslog_ports: "{{ cribl_edge_syslog_port_mappings.values() | list }}"
-    cribl_edge_raw_archive_inputs: "{{ cribl_edge_role_defaults.cribl_edge_raw_archive_inputs }}"
+    cribl_edge_raw_archive_inputs:
+      - in_syslog_5515
+      - in_syslog_5514
     cribl_edge_raw_archive_bucket: "test-archive-bucket"
     cribl_edge_raw_archive_endpoint: "https://s3.example.test"
     cribl_edge_raw_archive_region: "us-east-1"
@@ -46,11 +48,6 @@
     cribl_edge_raw_archive_secret_access_key: "test-secret-access-key"
     cribl_edge_raw_archive_prefix: "cribl-edge"
   tasks:
-    - name: Load the role defaults under a namespace
-      ansible.builtin.include_vars:
-        file: "{{ role_dir }}/defaults/main/main.yml"
-        name: cribl_edge_role_defaults
-
     - name: Render the archive-enabled outputs and inputs
       ansible.builtin.set_fact:
         outputs_on: >-
@@ -136,3 +133,30 @@
           - "'passthru' not in inputs_off_text"
           - inputs_off.inputs.in_syslog_5515.connections | length == 1
           - inputs_off.inputs.in_syslog_5514.connections | length == 1
+
+# The render play pins its inputs literally. This play proves the role default
+# still derives exactly that list: it loads the role's defaults into the play
+# scope with a public include_role, whose check task is skipped by disabling
+# the archive, and compares the resolved default against the pinned list. The
+# port map below stops the default's derivation before the tofu-sourced
+# routing default.
+- name: Check the role default archive inputs against the pinned list
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    cribl_edge_syslog_port_mappings:
+      unifi: 5515
+      os: 5514
+    cribl_edge_raw_archive_enabled: false
+  tasks:
+    - name: Load the cribl_edge role defaults into the play
+      ansible.builtin.include_role:
+        name: cribl_edge
+        public: true
+        tasks_from: raw_archive_check.yml
+
+    - name: Assert the role default derives the pinned archive inputs
+      ansible.builtin.assert:
+        that:
+          - cribl_edge_raw_archive_inputs == ['in_syslog_5515', 'in_syslog_5514']
