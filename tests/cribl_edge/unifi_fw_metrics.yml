@@ -18,6 +18,7 @@
     cribl_edge_unifi_ids_enabled: true
     cribl_edge_unifi_ids_pack: cc-edge-internal-unifi-ids
     cribl_edge_unifi_fw_metrics_enabled: true
+    cribl_edge_raw_archive_active: false
     cribl_edge_stream_s2s_metrics_host: 192.0.2.15
     cribl_edge_stream_s2s_metrics_port: 10080
     cribl_edge_langfuse_public_key: ""

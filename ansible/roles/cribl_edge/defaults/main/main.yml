@@ -257,3 +257,25 @@ cribl_edge_stream_s2s_metrics_host: >-
   | mandatory('PROXMOX_SUBDOMAIN environment variable is required (Doppler)') }}
 cribl_edge_stream_s2s_metrics_port: >-
   {{ hostvars['localhost']['tofu_data']['constants']['service_ports']['cribl_s2s_metrics'] }}
+
+# Raw event archive: a full-fidelity copy of each listed syslog input's events,
+# written to an S3-compatible bucket before any sampling, suppression or routing.
+# It is a second connection on the input, using the built-in passthru pipeline,
+# and its output drops (never blocks) on backpressure so the Splunk connection
+# on the same input is never held. Renders only when enabled and every value
+# below is set; tasks/raw_archive_check.yml fails the play otherwise.
+cribl_edge_raw_archive_enabled: false
+cribl_edge_raw_archive_bucket: ""
+cribl_edge_raw_archive_endpoint: ""
+cribl_edge_raw_archive_region: "us-east-1"
+cribl_edge_raw_archive_access_key_id: ""
+cribl_edge_raw_archive_secret_access_key: ""
+cribl_edge_raw_archive_prefix: "cribl-edge"
+# Input ids that get the archive connection: every syslog input the role renders.
+cribl_edge_raw_archive_inputs: "{{ cribl_edge_syslog_ports | map('string') | map('regex_replace', '^', 'in_syslog_') | list }}"
+cribl_edge_raw_archive_active: >-
+  {{ cribl_edge_raw_archive_enabled | bool
+  and (cribl_edge_raw_archive_bucket | length > 0)
+  and (cribl_edge_raw_archive_endpoint | length > 0)
+  and (cribl_edge_raw_archive_access_key_id | length > 0)
+  and (cribl_edge_raw_archive_secret_access_key | length > 0) }}

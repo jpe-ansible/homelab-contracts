@@ -215,3 +215,30 @@ outputs:
     pqCompress: none
 {% endif %}
 {% endif %}
+{% if cribl_edge_raw_archive_active | bool %}
+
+  # Raw event archive: S3-compatible bucket, NDJSON gzip, one object per hour
+  # and input. Drops on backpressure and on a full disk so the Splunk leg of
+  # the same input is never held (see cribl_edge_raw_archive_* in defaults).
+  raw_event_archive:
+    id: raw_event_archive
+    type: s3
+    disabled: false
+    bucket: "{{ cribl_edge_raw_archive_bucket }}"
+    region: "{{ cribl_edge_raw_archive_region }}"
+    endpoint: "{{ cribl_edge_raw_archive_endpoint }}"
+    signatureVersion: v4
+    awsAuthenticationMethod: manual
+    awsApiKey: "{{ cribl_edge_raw_archive_access_key_id }}"
+    awsSecretKey: "{{ cribl_edge_raw_archive_secret_access_key }}"
+    rejectUnauthorized: true
+    destPath: "{{ cribl_edge_raw_archive_prefix }}"
+    format: json
+    compress: gzip
+    partitionExpr: "C.Time.strftime(_time ? _time : Date.now()/1000, '%Y/%m/%d/%H') + '/' + __inputId.replace(/:/g, '_')"
+    maxFileSizeMB: 32
+    maxFileOpenTimeSec: 300
+    maxFileIdleTimeSec: 30
+    onBackpressure: drop
+    onDiskFullBackpressure: drop
+{% endif %}
