@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.89.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.88.0...v5.89.0) (2026-12-07)
+
+
+### Features
+
+* **agent_callers:** give app_logins callers a login in every agent-login app ([#467](https://github.com/jpe-ansible/homelab-contracts/issues/467)) ([7a52861](https://github.com/jpe-ansible/homelab-contracts/commit/7a52861db43fbdd3bdeb19344c0ad11b1ef23d1c))
+
 ## [5.88.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.87.0...v5.88.0) (2026-12-06)
 
 
