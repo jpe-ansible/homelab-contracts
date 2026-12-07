@@ -148,6 +148,41 @@ functions:
             'os'
 {% endif %}
 
+{% if 'proxy' in cribl_edge_syslog_routing and cribl_edge_traefik_success_sample_rate | int > 1 %}
+  # Traefik access lines: one in N 2xx/3xx lines is kept (N is
+  # cribl_edge_traefik_success_sample_rate). Every 4xx/5xx and non-access line
+  # passes unsampled. Runs after sourcetype refinement, so the sourcetype
+  # filter sees traefik:syslog.
+  - id: sampling
+    filter: "sourcetype === 'traefik:syslog'"
+    disabled: false
+    conf:
+      rules:
+        - filter: '/"[A-Z]+ [^"]* HTTP\/[0-9.]+" [23][0-9]{2} /.test(_raw)'
+          rate: {{ cribl_edge_traefik_success_sample_rate }}
+
+{% endif %}
+{% if cribl_edge_firewall_suppress_period_sec | int > 0 %}
+  # UniFi firewall rule-log lines: identical flows (rule tag, SRC, DST, PROTO,
+  # DPT) collapse to one line per suppress period; the next kept line for a key
+  # carries suppressCount. Lines without a rule tag (IPS/CEF) are never
+  # suppressed.
+  - id: suppress
+    filter: >-
+      sourcetype === 'ubiquiti:firewall' && /{{ cribl_edge_unifi_fw_rule_tag_regex }}/.test(_raw)
+    disabled: false
+    conf:
+      allow: 1
+      suppressPeriodSec: {{ cribl_edge_firewall_suppress_period_sec }}
+      dropEventsMode: true
+      maxCacheSize: {{ cribl_edge_firewall_suppress_max_cache }}
+      cacheIdleTimeoutPeriods: 2
+      numEventsIdleTimeoutTrigger: 10000
+      keyExpr: >-
+        `${(/{{ cribl_edge_unifi_fw_rule_tag_regex }}/.exec(_raw) || [])[0]}|${(/\bSRC=(\S+)/.exec(_raw) || [])[1]}|${(/\bDST=(\S+)/.exec(_raw) || [])[1]}|${(/\bPROTO=(\S+)/.exec(_raw) || [])[1]}|${(/\bDPT=(\d+)/.exec(_raw) || [])[1]}`
+
+{% endif %}
+
   - id: eval
     filter: "true"
     disabled: false

@@ -210,6 +210,20 @@ cribl_edge_unifi_ids_enabled: >-
 # address and port are configured; Splunk and optional IDS legs stay separate.
 cribl_edge_unifi_fw_metrics_enabled: true
 
+# UniFi firewall rule tag, as a JS regex BODY without slashes (raw, not
+# escaped for Jinja). Matches a rule tag such as [LAN_IN-A-2000]. Rendered by
+# the syslog suppress function and the unifi_fw_metrics drop filter; tune HERE
+# only.
+cribl_edge_unifi_fw_rule_tag_regex: '\[[A-Z0-9_.-]+-(?:[ADR]-\d+|\d+-[ADR])\]'
+# Traefik access-line sampling: keep 1 in N 2xx/3xx lines. 1 keeps all lines,
+# and the sampling function is not rendered.
+cribl_edge_traefik_success_sample_rate: 10
+# Firewall flow suppression: seconds an identical flow is held after one line is
+# kept. 0 disables suppression, and the suppress function is not rendered.
+cribl_edge_firewall_suppress_period_sec: 300
+# Maximum distinct flow keys the suppress function caches before evicting idle ones.
+cribl_edge_firewall_suppress_max_cache: 50000
+
 # =============================================================================
 # GPU metrics (System Metrics source). Default is `disabled` — Cribl's own
 # shipped default for this group — so this role change is a no-op on every
