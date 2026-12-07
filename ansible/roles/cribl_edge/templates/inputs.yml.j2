@@ -46,6 +46,13 @@ inputs:
       - output: cribl_stream_s2s_metrics
         pipeline: unifi_fw_metrics
 {% endif %}
+{% if cribl_edge_raw_archive_active | bool and ('in_syslog_' ~ port) in cribl_edge_raw_archive_inputs %}
+      # Full-fidelity archive leg: passthru keeps the event exactly as the input
+      # produced it. Its output drops on backpressure, so the legs above are
+      # never held.
+      - output: raw_event_archive
+        pipeline: passthru
+{% endif %}
     host: "0.0.0.0"
     tcpPort: {{ port }}
     udpPort: {{ port }}

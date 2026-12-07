@@ -1,0 +1,133 @@
+---
+# Contract for the raw event archive: enabled renders one S3 output and a
+# passthru archive connection on every listed syslog input; disabled renders no
+# archive text at all; an enabled archive with an empty secret fails the play.
+- name: Render cribl_edge raw event archive
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    role_dir: "{{ playbook_dir }}/../../ansible/roles/cribl_edge"
+    cribl_edge_syslog_port_mappings:
+      unifi: 5515
+      os: 5514
+    cribl_edge_syslog_routing:
+      unifi:
+        index: firewall
+      os:
+        index: os
+    cribl_edge_hec_namespace: ""
+    cribl_edge_hec_url: "https://splunk.example.test"
+    cribl_edge_hec_token: "test-hec-token"
+    cribl_edge_hec_input_port: 8088
+    cribl_edge_hec_input_token: ""
+    cribl_edge_os_host_routing: {}
+    cribl_edge_unifi_ids_enabled: false
+    cribl_edge_unifi_fw_metrics_enabled: false
+    cribl_edge_stream_s2s_metrics_host: ""
+    cribl_edge_stream_s2s_metrics_port: ""
+    cribl_edge_langfuse_public_key: ""
+    cribl_edge_phoenix_api_key: ""
+    cribl_edge_gpu_mode: disabled
+    cribl_edge_gpu_per_gpu: true
+    cribl_edge_gpu_detail: false
+    cribl_edge_node_exporter_scrape_enabled: false
+    cribl_edge_raw_archive_enabled: true
+    # Derived from the enabled flag and the values in the role defaults; the
+    # test loads no defaults, so the derived result is set here.
+    cribl_edge_raw_archive_active: true
+    # Same derivation as the role default, from the port map the role derives.
+    cribl_edge_syslog_ports: "{{ cribl_edge_syslog_port_mappings.values() | list }}"
+    cribl_edge_raw_archive_inputs: "{{ cribl_edge_syslog_ports | map('string') | map('regex_replace', '^', 'in_syslog_') | list }}"
+    cribl_edge_raw_archive_bucket: "test-archive-bucket"
+    cribl_edge_raw_archive_endpoint: "https://s3.example.test"
+    cribl_edge_raw_archive_region: "us-east-1"
+    cribl_edge_raw_archive_access_key_id: "test-access-key-id"
+    cribl_edge_raw_archive_secret_access_key: "test-secret-access-key"
+    cribl_edge_raw_archive_prefix: "cribl-edge"
+  tasks:
+    - name: Render the archive-enabled outputs and inputs
+      ansible.builtin.set_fact:
+        outputs_on: >-
+          {{ lookup('ansible.builtin.template',
+          role_dir ~ '/templates/outputs.yml.j2') | from_yaml }}
+        inputs_on: >-
+          {{ lookup('ansible.builtin.template',
+          role_dir ~ '/templates/inputs.yml.j2') | from_yaml }}
+      no_log: true
+
+    - name: Render the archive-disabled outputs and inputs as text
+      ansible.builtin.set_fact:
+        outputs_off_text: >-
+          {{ lookup('ansible.builtin.template',
+          role_dir ~ '/templates/outputs.yml.j2') }}
+        inputs_off_text: >-
+          {{ lookup('ansible.builtin.template',
+          role_dir ~ '/templates/inputs.yml.j2') }}
+      vars:
+        cribl_edge_raw_archive_enabled: false
+        cribl_edge_raw_archive_active: false
+      no_log: true
+
+    - name: Render the archive-disabled inputs as data
+      ansible.builtin.set_fact:
+        inputs_off: >-
+          {{ inputs_off_text | from_yaml }}
+      no_log: true
+
+    - name: Run the archive check with an empty secret key, which must fail
+      block:
+        - name: Include the archive check with an empty secret key
+          ansible.builtin.include_tasks: "{{ role_dir }}/tasks/raw_archive_check.yml"
+          vars:
+            cribl_edge_raw_archive_secret_access_key: ""
+        - name: Record that the check accepted an empty secret key
+          ansible.builtin.set_fact:
+            empty_key_accepted: true
+      rescue:
+        - name: Record that the check failed as expected
+          ansible.builtin.set_fact:
+            empty_key_rejected: true
+
+    - name: Assert the raw event archive contract
+      ansible.builtin.assert:
+        that:
+          - outputs_on.outputs.raw_event_archive.type == 's3'
+          - outputs_on.outputs.raw_event_archive.bucket == 'test-archive-bucket'
+          - outputs_on.outputs.raw_event_archive.region == 'us-east-1'
+          - outputs_on.outputs.raw_event_archive.endpoint == 'https://s3.example.test'
+          - outputs_on.outputs.raw_event_archive.signatureVersion == 'v4'
+          - outputs_on.outputs.raw_event_archive.awsAuthenticationMethod == 'manual'
+          - outputs_on.outputs.raw_event_archive.awsApiKey == 'test-access-key-id'
+          - outputs_on.outputs.raw_event_archive.awsSecretKey == 'test-secret-access-key'
+          - outputs_on.outputs.raw_event_archive.destPath == 'cribl-edge'
+          - outputs_on.outputs.raw_event_archive.format == 'json'
+          - outputs_on.outputs.raw_event_archive.compress == 'gzip'
+          - outputs_on.outputs.raw_event_archive.onBackpressure == 'drop'
+          - outputs_on.outputs.raw_event_archive.onDiskFullBackpressure == 'drop'
+          - outputs_on.outputs.raw_event_archive.maxFileSizeMB == 32
+          - outputs_on.outputs.raw_event_archive.maxFileOpenTimeSec == 300
+          - outputs_on.outputs.raw_event_archive.maxFileIdleTimeSec == 30
+          - >-
+            inputs_on.inputs.in_syslog_5515.connections | length == 2
+          - >-
+            inputs_on.inputs.in_syslog_5515.connections[1].output == 'raw_event_archive'
+          - >-
+            inputs_on.inputs.in_syslog_5515.connections[1].pipeline == 'passthru'
+          - >-
+            inputs_on.inputs.in_syslog_5514.connections | length == 2
+          - >-
+            inputs_on.inputs.in_syslog_5514.connections[1].output == 'raw_event_archive'
+          - >-
+            inputs_on.inputs.in_syslog_5514.connections[1].pipeline == 'passthru'
+          - empty_key_rejected | default(false) | bool
+          - empty_key_accepted is not defined
+
+    - name: Assert the archive-disabled render has no archive text
+      ansible.builtin.assert:
+        that:
+          - "'raw_event_archive' not in outputs_off_text"
+          - "'raw_event_archive' not in inputs_off_text"
+          - "'passthru' not in inputs_off_text"
+          - inputs_off.inputs.in_syslog_5515.connections | length == 1
+          - inputs_off.inputs.in_syslog_5514.connections | length == 1

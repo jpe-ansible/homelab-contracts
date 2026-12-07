@@ -141,6 +141,9 @@
     - "{{ cribl_edge_install_dir }}/local/edge/pipelines/node_exporter_hwmon"
     - "{{ cribl_edge_install_dir }}/local/edge/pipelines/unifi_fw_metrics"
 
+- name: Check the raw event archive values before rendering its output
+  ansible.builtin.include_tasks: raw_archive_check.yml
+
 - name: Deploy Cribl Edge outputs configuration
   ansible.builtin.template:
     src: outputs.yml.j2

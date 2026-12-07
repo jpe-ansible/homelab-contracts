@@ -1,0 +1,13 @@
+---
+# Fails the play when the raw event archive is enabled without every value it
+# needs. The values are secrets, so the task output is suppressed.
+- name: Require every raw event archive value when the archive is enabled
+  ansible.builtin.assert:
+    that:
+      - cribl_edge_raw_archive_bucket | length > 0
+      - cribl_edge_raw_archive_endpoint | length > 0
+      - cribl_edge_raw_archive_access_key_id | length > 0
+      - cribl_edge_raw_archive_secret_access_key | length > 0
+    fail_msg: "cribl_edge_raw_archive_enabled is true but the bucket, endpoint or a key value is empty"
+  when: cribl_edge_raw_archive_enabled | bool
+  no_log: true
