@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.90.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.89.1...v5.90.0) (2026-12-07)
+
+
+### Features
+
+* **openbao_secrets:** fail a domain when two paths set one field to different values ([#431](https://github.com/jpe-ansible/homelab-contracts/issues/431)) ([ae9f713](https://github.com/jpe-ansible/homelab-contracts/commit/ae9f71339dbe64743bc94ea82190c4f4a015a2d8))
+
 ## [5.89.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.89.0...v5.89.1) (2026-12-07)
 
 
