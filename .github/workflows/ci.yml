@@ -214,6 +214,18 @@ jobs:
             echo "bad-restricted-type.json unexpectedly validated" >&2
             exit 1
           fi
+      - name: Negative - a grant with both a path and a service must fail the secrets arrangement schema
+        run: |
+          if check-jsonschema --schemafile schemas/secrets-arrangement-v1.json tests/secrets_arrangement/fixtures/bad-named-grant-mixed.json; then
+            echo "bad-named-grant-mixed.json unexpectedly validated" >&2
+            exit 1
+          fi
+      - name: Negative - a named grant with an access word outside ro, rw, self, + must fail the secrets arrangement schema
+        run: |
+          if check-jsonschema --schemafile schemas/secrets-arrangement-v1.json tests/secrets_arrangement/fixtures/bad-named-grant-access.json; then
+            echo "bad-named-grant-access.json unexpectedly validated" >&2
+            exit 1
+          fi
       - name: Negative - a dense model with concurrency above 1 must fail the schema
         run: |
           if check-jsonschema --schemafile schemas/model-roles-v1.json tests/llm_roles/bad-dense-concurrency.json; then
