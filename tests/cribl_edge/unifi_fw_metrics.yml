@@ -26,6 +26,7 @@
     cribl_edge_gpu_per_gpu: true
     cribl_edge_gpu_detail: false
     cribl_edge_node_exporter_scrape_enabled: false
+    cribl_edge_unifi_fw_rule_tag_regex: "{{ (lookup('ansible.builtin.file', role_dir ~ '/defaults/main/main.yml') | from_yaml).cribl_edge_unifi_fw_rule_tag_regex }}"
     expected_drop_filter: >-
       !/\[[A-Z0-9_.-]+-(?:[ADR]-\d+|\d+-[ADR])\]/.test(_raw)
     expected_rule: >-

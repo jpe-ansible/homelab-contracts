@@ -16,11 +16,15 @@
     cribl_edge_hardware_match: "ZFS|SMART"
     cribl_edge_os_host_routing:
       os_proxmox: '^pve(\d+|-[a-z0-9]+)$'
+    cribl_edge_unifi_fw_rule_tag_regex: "{{ (lookup('ansible.builtin.file', role_dir ~ '/defaults/main/main.yml') | from_yaml).cribl_edge_unifi_fw_rule_tag_regex }}"
+    cribl_edge_traefik_success_sample_rate: 10
+    cribl_edge_firewall_suppress_period_sec: 300
+    cribl_edge_firewall_suppress_max_cache: 50000
     expected_sampling_rule_filter: '/"[A-Z]+ [^"]* HTTP\/[0-9.]+" [23][0-9]{2} /.test(_raw)'
     expected_suppress_filter: >-
       sourcetype === 'ubiquiti:firewall' && /\[[A-Z0-9_.-]+-(?:[ADR]-\d+|\d+-[ADR])\]/.test(_raw)
     expected_suppress_key: >-
-      `${(/\[([A-Z0-9_.-]+-(?:[ADR]-\d+|\d+-[ADR]))\]/.exec(_raw) || [])[1]}|${(/\bSRC=(\S+)/.exec(_raw) || [])[1]}|${(/\bDST=(\S+)/.exec(_raw) || [])[1]}|${(/\bPROTO=(\S+)/.exec(_raw) || [])[1]}|${(/\bDPT=(\d+)/.exec(_raw) || [])[1]}`
+      `${(/\[[A-Z0-9_.-]+-(?:[ADR]-\d+|\d+-[ADR])\]/.exec(_raw) || [])[0]}|${(/\bSRC=(\S+)/.exec(_raw) || [])[1]}|${(/\bDST=(\S+)/.exec(_raw) || [])[1]}|${(/\bPROTO=(\S+)/.exec(_raw) || [])[1]}|${(/\bDPT=(\d+)/.exec(_raw) || [])[1]}`
   tasks:
     - name: Render the syslog pipeline
       ansible.builtin.set_fact:
@@ -79,3 +83,47 @@
           - pipeline_proxy.functions[-1].conf.remove == ['log_host', 'timestamp_iso']
           - pipeline.functions[-2].id == 'suppress'
           - pipeline.functions | selectattr('id', 'equalto', 'sampling') | list | length == 0
+    - name: Render the proxy-routed pipeline with sampling disabled
+      ansible.builtin.set_fact:
+        pipeline_no_sampling: >-
+          {{ lookup('ansible.builtin.template', role_dir ~
+             '/templates/pipelines/syslog/conf.yml.j2') | from_yaml }}
+      vars:
+        cribl_edge_syslog_routing:
+          linux:
+            high: 517
+            index: os
+            sourcetype: syslog
+          proxy:
+            high: 514
+            index: proxy
+            sourcetype: haproxy
+        cribl_edge_traefik_success_sample_rate: 1
+    - name: Assert rate 1 removes only the sampling function
+      ansible.builtin.assert:
+        that:
+          - pipeline_no_sampling.functions | selectattr('id', 'equalto', 'sampling') | list | length == 0
+          - pipeline_no_sampling.functions[-2].id == 'suppress'
+          - pipeline_no_sampling.functions[-1].id == 'eval'
+    - name: Render the proxy-routed pipeline with suppression disabled
+      ansible.builtin.set_fact:
+        pipeline_no_suppress: >-
+          {{ lookup('ansible.builtin.template', role_dir ~
+             '/templates/pipelines/syslog/conf.yml.j2') | from_yaml }}
+      vars:
+        cribl_edge_syslog_routing:
+          linux:
+            high: 517
+            index: os
+            sourcetype: syslog
+          proxy:
+            high: 514
+            index: proxy
+            sourcetype: haproxy
+        cribl_edge_firewall_suppress_period_sec: 0
+    - name: Assert period 0 removes only the suppress function
+      ansible.builtin.assert:
+        that:
+          - pipeline_no_suppress.functions | selectattr('id', 'equalto', 'suppress') | list | length == 0
+          - pipeline_no_suppress.functions[-2].id == 'sampling'
+          - pipeline_no_suppress.functions[-1].id == 'eval'
