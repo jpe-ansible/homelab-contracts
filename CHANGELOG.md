@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.91.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.90.0...v5.91.0) (2026-12-07)
+
+
+### Features
+
+* **cribl_edge:** sample Traefik 2xx/3xx lines and collapse repeated firewall flows in the syslog pipeline ([#475](https://github.com/jpe-ansible/homelab-contracts/issues/475)) ([3a4cb00](https://github.com/jpe-ansible/homelab-contracts/commit/3a4cb0013834dc0d69bf76f610cefee564a001d1))
+
 ## [5.90.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.89.1...v5.90.0) (2026-12-07)
 
 
