@@ -25,6 +25,7 @@
     agent_callers_app_logins_registry: "{{ _agent_app_logins_source.apps }}"
     agent_callers_app_login_caller_ids: >-
       {{ agent_callers_registry | dict2items
+         | selectattr('value.app_logins', 'defined')
          | selectattr('value.app_logins', 'sameas', true)
          | map(attribute='key') | list }}
 
