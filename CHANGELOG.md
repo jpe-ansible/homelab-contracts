@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.92.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.91.0...v5.92.0) (2026-12-07)
+
+
+### Features
+
+* **cribl_edge:** archive syslog inputs to an S3-compatible bucket ([#477](https://github.com/jpe-ansible/homelab-contracts/issues/477)) ([a9212d5](https://github.com/jpe-ansible/homelab-contracts/commit/a9212d5356361341c5ea1330f95628429f401fb9))
+* **schemas:** add the FREE_RESPONSE_CHANNELS setting word ([#481](https://github.com/jpe-ansible/homelab-contracts/issues/481)) ([d93b94c](https://github.com/jpe-ansible/homelab-contracts/commit/d93b94c1e48564bbe755192d0ef15ea14cf6e71b))
+* **schemas:** allow arrangement grants that name a service instance ([#479](https://github.com/jpe-ansible/homelab-contracts/issues/479)) ([75960c2](https://github.com/jpe-ansible/homelab-contracts/commit/75960c2f80aa5d46846f020586bf858e94a373f5))
+
 ## [5.91.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.90.0...v5.91.0) (2026-12-07)
 
 
