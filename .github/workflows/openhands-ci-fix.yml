@@ -54,7 +54,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@feat/forward-old-fixers
+    uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@main
     with:
       pr: ${{ github.event.pull_request.number || fromJSON(inputs.pr || '0') }}
       manual: true
