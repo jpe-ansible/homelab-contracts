@@ -215,9 +215,17 @@ cribl_edge_unifi_fw_metrics_enabled: true
 # the syslog suppress function and the unifi_fw_metrics drop filter; tune HERE
 # only.
 cribl_edge_unifi_fw_rule_tag_regex: '\[[A-Z0-9_.-]+-(?:[ADR]-\d+|\d+-[ADR])\]'
-# Traefik access-line sampling: keep 1 in N 2xx/3xx lines. 1 keeps all lines,
-# and the sampling function is not rendered.
-cribl_edge_traefik_success_sample_rate: 10
+# Traefik access-line aggregation: seconds per window. Successful (2xx/3xx) access
+# lines in each window become one summary event per group. 0 disables it; every
+# line then passes raw and the aggregation function is not rendered.
+cribl_edge_traefik_success_aggregate_window_sec: 60
+# Fields the Traefik summary events are grouped by.
+cribl_edge_traefik_success_aggregate_groupbys: [index, host, router, method, status]
+# Sourcetype assigned to the Traefik summary events.
+cribl_edge_traefik_summary_sourcetype: "traefik:summary"
+# Successful access lines matching this are never aggregated and stay raw. JS regex
+# BODY without slashes (raw, not escaped for Jinja). Empty means no exclusions.
+cribl_edge_traefik_keep_raw_regex: ""
 # Firewall flow suppression: seconds an identical flow is held after one line is
 # kept. 0 disables suppression, and the suppress function is not rendered.
 cribl_edge_firewall_suppress_period_sec: 300
