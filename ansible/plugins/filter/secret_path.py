@@ -111,6 +111,7 @@ _KIND_VALUES = (
 )
 _SETTING_VALUES = (
     "URL", "HOSTNAME", "PORT", "PATH", "ACCOUNT_ID", "APP_ID", "ORG_ID", "PROJECT_ID",
+    "FREE_RESPONSE_CHANNELS",
 )
 _FORMS = ("logical", "mount", "path", "data", "metadata", "field")
 

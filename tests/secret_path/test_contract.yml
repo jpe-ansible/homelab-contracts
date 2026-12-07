@@ -83,6 +83,12 @@
             ({'config': true, 'service': 'example-app', 'instance': 'main', 'setting': 'URL'}
              | secret_path(form='field')) == 'EXAMPLE_APP_MAIN_URL'
           - >-
+            (({'config': true, 'service': 'slack', 'instance': 'example', 'setting': 'FREE_RESPONSE_CHANNELS'}
+              | secret_path(form='field'),
+              {'config': true, 'service': 'slack', 'instance': 'example', 'setting': 'FREE_RESPONSE_CHANNELS'}
+              | secret_path))
+            == ('SLACK_EXAMPLE_FREE_RESPONSE_CHANNELS', 'config/slack/example')
+          - >-
             ({'zone': 'int', 'service': 'example-app', 'instance': 'main', 'access': 'ro',
               'kind': 'API_KEY'} | secret_path) == 'int/example-app/main/ro'
 
