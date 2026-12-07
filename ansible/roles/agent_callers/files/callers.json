@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Harness gateway identities, trust tiers, and consumer classes; consumers read this file, and deployment JSON may override trust_tier per id.",
+  "description": "Harness gateway identities, trust tiers, and consumer classes; consumers read this file, and deployment JSON may override trust_tier per id. A caller with app_logins true gets its own login in every app listed in app_logins.json.",
   "tiers": ["trusted", "public", "untrusted"],
   "default_tier": "untrusted",
   "callers": {
@@ -17,6 +17,7 @@
     "openhands": {"trust_tier": "untrusted", "consumer_class": "untrusted"},
     "sandbox-agent": {"trust_tier": "public", "consumer_class": "batch", "gateway_key": false},
     "antigravity-cli": {"trust_tier": "trusted", "consumer_class": "interactive"},
-    "litellm-local-workstation": {"trust_tier": "public", "consumer_class": "interactive", "gateway_key": false}
+    "litellm-local-workstation": {"trust_tier": "public", "consumer_class": "interactive", "gateway_key": false},
+    "duet": {"trust_tier": "trusted", "consumer_class": "interactive", "gateway_key": false, "app_logins": true}
   }
 }

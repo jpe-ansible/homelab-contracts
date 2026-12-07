@@ -98,3 +98,38 @@
         - {example-public: {trust_tier: public, consumer_class: batch, gateway_key: "false"}}
       loop_control:
         loop_var: _fixture_registry
+
+    - name: Every app_logins caller gets a login in each app that does not opt it out
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - agent_callers_app_login_caller_ids == ['duet']
+          - >-
+            (agent_callers_app_logins | selectattr('caller') | map(attribute='tier') | list)
+            == ['vikunja-duet', 'zammad-duet']
+          - "'semaphore-duet' not in (agent_callers_app_logins | map(attribute='tier') | list)"
+          - "'youtrack-duet' not in (agent_callers_app_logins | map(attribute='tier') | list)"
+        fail_msg: >-
+          Duet must get a login in Vikunja and Zammad, and none in YouTrack or
+          Semaphore, which opt it out.
+
+    - name: App login names follow from the app, agent and credential kind
+      vars:
+        _by_tier: >-
+          {{ dict(agent_callers_app_logins | map(attribute='tier') | zip(agent_callers_app_logins)) }}
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _by_tier['vikunja-duet'].credential == 'password'
+          - _by_tier['vikunja-duet'].login_path == 'vikunja-duet-login'
+          - _by_tier['vikunja-duet'].secret_field == 'vikunja_agent_duet_password'
+          - _by_tier['vikunja-duet'].token_field == 'VIKUNJA_AGENT_DUET_TOKEN'
+          - _by_tier['zammad-write'].secret_field == 'zammad_agent_write_api_token'
+          - _by_tier['zammad-clerk'].credential == 'minted'
+          - _by_tier['zammad-clerk'].secret_field == ''
+          - _by_tier['zammad-duet'].credential == 'generated'
+          - _by_tier['youtrack-write'].login_path == ''
+          - _by_tier['zammad-clerk'].token_field == 'ZAMMAD_CLERK_TOKEN'
+          - _by_tier['zammad-write'].token_field == 'ZAMMAD_AGENT_WRITE_TOKEN'
+          - not _by_tier['vikunja-hermes'].caller
+        fail_msg: An app login's leaf, login leaf or field names drifted from the convention.

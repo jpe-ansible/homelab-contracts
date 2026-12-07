@@ -154,6 +154,16 @@ jobs:
             echo "A string gateway_key unexpectedly validated" >&2
             exit 1
           fi
+      - name: Validate the app login registry against its schema
+        run: check-jsonschema --schemafile schemas/app-logins-v1.json ansible/roles/agent_callers/files/app_logins.json
+      - name: Negative - an unknown credential kind must fail the app login schema
+        run: |
+          jq '.apps.vikunja.credential = "shared"' ansible/roles/agent_callers/files/app_logins.json \
+            > "$RUNNER_TEMP/app-logins-bad-credential.json"
+          if check-jsonschema --schemafile schemas/app-logins-v1.json "$RUNNER_TEMP/app-logins-bad-credential.json"; then
+            echo "An unknown credential kind unexpectedly validated" >&2
+            exit 1
+          fi
       - name: Validate the secrets_arrangement example against its schema
         run: check-jsonschema --schemafile schemas/secrets-arrangement-v1.json examples/secrets_arrangement.json
       - name: Negative - an access word outside the vocabulary must fail the secrets arrangement schema

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "description": "Apps that hand out one login per agent, and how each makes its secret. Each app's agents get a login; so does every caller in callers.json with app_logins true, unless the app lists that caller in caller_opt_out. The store leaf, login leaf and field names all follow from the app and agent names, so no consumer spells them.",
+  "credentials": {
+    "password": "The store generates <app>_agent_<agent>_password on the <app>-<agent>-login leaf; the app's converge logs in with it and publishes the token on <app>-<agent>.",
+    "generated": "The store generates <app>_agent_<agent>_api_token on the <app>-<agent> leaf and the app's converge installs it.",
+    "minted": "The app's converge mints the token and publishes it on the <app>-<agent> leaf; the store generates nothing."
+  },
+  "apps": {
+    "vikunja": {
+      "credential": "password",
+      "agents": ["read", "write", "clerk", "workstation", "hermes", "pepper", "untrusted", "machines", "jobs", "inbox", "acceptance", "triage", "nightly", "windows", "openhands"]
+    },
+    "zammad": {
+      "credential": "generated",
+      "agents": ["write", "clerk"],
+      "agent_credentials": {"clerk": "minted"},
+      "agent_token_fields": {"clerk": "ZAMMAD_CLERK_TOKEN"}
+    },
+    "youtrack": {
+      "credential": "minted",
+      "agents": ["write"],
+      "caller_opt_out": ["duet"],
+      "opt_out_reason": "The youtrack collection can mint tokens only for existing users; it cannot create a Hub user or grant it project roles yet."
+    },
+    "semaphore": {
+      "credential": "minted",
+      "agents": ["write"],
+      "caller_opt_out": ["duet"],
+      "opt_out_reason": "iac-platform mints the only Semaphore token and has no per-caller adapter yet."
+    }
+  }
+}
