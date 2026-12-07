@@ -33,12 +33,12 @@
     cribl_edge_gpu_detail: false
     cribl_edge_node_exporter_scrape_enabled: false
     cribl_edge_raw_archive_enabled: true
-    # Derived from the enabled flag and the values in the role defaults; the
-    # test loads no defaults, so the derived result is set here.
+    # Set here for the enabled case; the archive inputs are read from the role
+    # defaults below.
     cribl_edge_raw_archive_active: true
     # Same derivation as the role default, from the port map the role derives.
     cribl_edge_syslog_ports: "{{ cribl_edge_syslog_port_mappings.values() | list }}"
-    cribl_edge_raw_archive_inputs: "{{ cribl_edge_syslog_ports | map('string') | map('regex_replace', '^', 'in_syslog_') | list }}"
+    cribl_edge_raw_archive_inputs: "{{ cribl_edge_role_defaults.cribl_edge_raw_archive_inputs }}"
     cribl_edge_raw_archive_bucket: "test-archive-bucket"
     cribl_edge_raw_archive_endpoint: "https://s3.example.test"
     cribl_edge_raw_archive_region: "us-east-1"
@@ -46,6 +46,11 @@
     cribl_edge_raw_archive_secret_access_key: "test-secret-access-key"
     cribl_edge_raw_archive_prefix: "cribl-edge"
   tasks:
+    - name: Load the role defaults under a namespace
+      ansible.builtin.include_vars:
+        file: "{{ role_dir }}/defaults/main/main.yml"
+        name: cribl_edge_role_defaults
+
     - name: Render the archive-enabled outputs and inputs
       ansible.builtin.set_fact:
         outputs_on: >-
