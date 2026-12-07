@@ -114,13 +114,11 @@ identities (Claude/codex-style agents), not the serving stack itself; keeping
 them separate means an agent's credentials can never be used to read the
 serving stack's own secrets, and vice versa.
 
-All readable path keys for a domain are merged flat into that domain's
-`bao_<domain>_secrets`, keyed by the field name, so a consumer default reads
-`bao_<domain>_secrets.<FIELD_NAME>`. When two paths of a domain set one field to
-different values, the role fails the domain and names the field and both paths,
-never the values. Give each leaf its own domain (`credential_domain` reuses the
-login), or set `allow_field_override: true` on the domain when the later path
-is meant to win.
+All readable path keys for a domain are merged flat into
+`bao_<domain>_secrets`, keyed by field name. Two paths setting one field to
+different values fail the domain and name both paths, never the values. Give
+each leaf its own domain (`credential_domain` reuses the login), or set
+`allow_field_override: true` when the later path should win.
 
 ## Inputs (env)
 

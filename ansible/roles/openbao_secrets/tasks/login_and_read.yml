@@ -207,7 +207,7 @@
 
         # A flat merge lets a later leaf silently replace an earlier one's field, so a
         # read-only consumer could end up holding a write key. Only names reach the message.
-        - name: Find fields that two paths of {{ openbao_domain.name }} set to different values
+        - name: Find domain field collisions — {{ openbao_domain.name }}
           ansible.builtin.set_fact:
             openbao_secrets_domain_collisions: >-
               {%- set seen = {} -%}
