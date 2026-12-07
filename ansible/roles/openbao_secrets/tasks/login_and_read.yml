@@ -205,6 +205,40 @@
             - openbao_secrets_domain_read_failures | length > 0
             - not (openbao_secrets_domain_all_optional | bool and openbao_secrets_isolate_optional_read_failures | bool)
 
+        # A flat merge lets a later leaf silently replace an earlier one's field, so a
+        # read-only consumer could end up holding a write key. Only names reach the message.
+        - name: Find domain field collisions — {{ openbao_domain.name }}
+          ansible.builtin.set_fact:
+            openbao_secrets_domain_collisions: >-
+              {%- set seen = {} -%}
+              {%- set out = [] -%}
+              {%- for read in openbao_secrets_domain_reads.results
+                    if read.secret is defined and read.secret is mapping -%}
+                {%- set path = read.item.path if read.item is mapping else read.item -%}
+                {%- for key, value in read.secret.items() -%}
+                  {%- if key not in seen -%}
+                    {%- set _ = seen.update({key: {'value': value, 'path': path}}) -%}
+                  {%- elif seen[key].value != value -%}
+                    {%- set _ = out.append(key ~ ' (' ~ seen[key].path ~ ' and ' ~ path ~ ')') -%}
+                  {%- endif -%}
+                {%- endfor -%}
+              {%- endfor -%}
+              {{ out }}
+          when: not (openbao_secrets_domain_isolated | bool)
+          no_log: true
+
+        - name: Fail on a field collision in {{ openbao_domain.name }}
+          ansible.builtin.fail:
+            msg: >-
+              {{ openbao_domain.name }}: field(s) {{ openbao_secrets_domain_collisions | join(', ') }}
+              hold different values in two paths, and the later path would silently win.
+              Give each leaf its own domain (credential_domain reuses this domain's login),
+              or set allow_field_override on the domain when the override is intended.
+          when:
+            - not (openbao_secrets_domain_isolated | bool)
+            - openbao_secrets_domain_collisions | default([]) | length > 0
+            - not (openbao_domain.allow_field_override | default(false) | bool)
+
         - name: Merge the readable paths of {{ openbao_domain.name }}
           ansible.builtin.set_fact:
             openbao_secrets_domain_merged: >-
