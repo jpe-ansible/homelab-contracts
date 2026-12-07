@@ -5,6 +5,118 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.89.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.88.0...v5.89.0) (2026-12-07)
+
+
+### Features
+
+* **agent_callers:** give app_logins callers a login in every agent-login app ([#467](https://github.com/jpe-ansible/homelab-contracts/issues/467)) ([7a52861](https://github.com/jpe-ansible/homelab-contracts/commit/7a52861db43fbdd3bdeb19344c0ad11b1ef23d1c))
+
+## [5.88.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.87.0...v5.88.0) (2026-12-06)
+
+
+### Features
+
+* **ci:** start the pull request fixer by label or Run workflow ([#468](https://github.com/jpe-ansible/homelab-contracts/issues/468)) ([54c977d](https://github.com/jpe-ansible/homelab-contracts/commit/54c977d8d7067b7aba07a8c7041626f5083ca1ac))
+
+## [5.87.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.86.0...v5.87.0) (2026-12-05)
+
+
+### Features
+
+* **llm-model-catalog:** add the stream-1-mini cleanup model ([#462](https://github.com/jpe-ansible/homelab-contracts/issues/462)) ([69c8f6a](https://github.com/jpe-ansible/homelab-contracts/commit/69c8f6a0cf4ee5562ce287d6d43da1a964bac589))
+
+## [5.86.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.85.3...v5.86.0) (2026-12-05)
+
+
+### Features
+
+* **llm-model-catalog:** register the fusion complexity router ([#460](https://github.com/jpe-ansible/homelab-contracts/issues/460)) ([92179c4](https://github.com/jpe-ansible/homelab-contracts/commit/92179c435f831d836ddeaefb1f7f07819ff6d7e2))
+
+## [5.85.3](https://github.com/jpe-ansible/homelab-contracts/compare/v5.85.2...v5.85.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* **openbao_secrets:** report the writer token's observed identity on mismatch ([#455](https://github.com/jpe-ansible/homelab-contracts/issues/455)) ([0a825f4](https://github.com/jpe-ansible/homelab-contracts/commit/0a825f448d18a5b9526d7c5be3e8545fcb46c263))
+
+## [5.85.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.85.1...v5.85.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **llm-model-catalog:** move the model policy as_of date to 2026-12-04 ([#453](https://github.com/jpe-ansible/homelab-contracts/issues/453)) ([cd11fb1](https://github.com/jpe-ansible/homelab-contracts/commit/cd11fb1d5208dfa2d272fbc0a821d9d4f787f5d2))
+
+## [5.85.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.85.0...v5.85.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **llm-roles:** route the workstation host and the GPU catalog entry to Qwen4-35B-A3B ([#451](https://github.com/jpe-ansible/homelab-contracts/issues/451)) ([f38c6f8](https://github.com/jpe-ansible/homelab-contracts/commit/f38c6f8cab2a905d9025d61d3a2e14155cc10f32))
+
+## [5.85.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.84.0...v5.85.0) (2026-12-04)
+
+
+### Features
+
+* **llm-model-catalog:** make Qwen4-35B-A3B the default model and drop Qwen3.8 entries ([c5fa31b](https://github.com/jpe-ansible/homelab-contracts/commit/c5fa31b53ada63e5d25ed779d48e4bdcc0984656))
+* **llm-model-catalog:** make Qwen4-35B-A3B the default model and drop Qwen3.8 entries ([#449](https://github.com/jpe-ansible/homelab-contracts/issues/449)) ([c3e0324](https://github.com/jpe-ansible/homelab-contracts/commit/c3e03246a999e6abee7fca236d1a0aac8937b130))
+
+## [5.84.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.83.0...v5.84.0) (2026-12-04)
+
+
+### Features
+
+* **agent:** zcode run j-9bcdb9ab067d05a2 ([537ff16](https://github.com/jpe-ansible/homelab-contracts/commit/537ff166dec724c8302f33b4eca5d5c35667fdee))
+* **ci:** add a shared model-id retype scanner ([#442](https://github.com/jpe-ansible/homelab-contracts/issues/442)) ([537ff16](https://github.com/jpe-ansible/homelab-contracts/commit/537ff166dec724c8302f33b4eca5d5c35667fdee))
+
+## [5.83.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.82.0...v5.83.0) (2026-12-04)
+
+
+### Features
+
+* **model-policy:** record retired Qwen3.8 and Inkling builds ([#441](https://github.com/jpe-ansible/homelab-contracts/issues/441)) ([6c8c1c3](https://github.com/jpe-ansible/homelab-contracts/commit/6c8c1c33e01844afc315321275f06677500b67b8))
+
+## [5.82.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.81.2...v5.82.0) (2026-12-04)
+
+
+### Features
+
+* **ci:** reusable model-literal scan workflow ([#444](https://github.com/jpe-ansible/homelab-contracts/issues/444)) ([63699d3](https://github.com/jpe-ansible/homelab-contracts/commit/63699d3801cdfde4e3f9a4de6c8375f0f0cd7222))
+
+
+### Bug Fixes
+
+* **ci:** never flag lane names in the model-literal scan ([#446](https://github.com/jpe-ansible/homelab-contracts/issues/446)) ([1697ae7](https://github.com/jpe-ansible/homelab-contracts/commit/1697ae747b9c3ba31393baaee23a1160e10e5be3))
+
+## [5.81.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.81.1...v5.81.2) (2026-11-30)
+
+
+### Performance Improvements
+
+* **openbao_secrets:** replace per-path bookkeeping loops with filters ([#439](https://github.com/jpe-ansible/homelab-contracts/issues/439)) ([69f281e](https://github.com/jpe-ansible/homelab-contracts/commit/69f281e69540adce41fd2eead1beeb6bcee78a56))
+
+## [5.81.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.81.0...v5.81.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **openbao_secrets:** read the arrangement with the runner's AppRole ([#437](https://github.com/jpe-ansible/homelab-contracts/issues/437)) ([b1cf3a6](https://github.com/jpe-ansible/homelab-contracts/commit/b1cf3a600f20f93603070a1ac3e1e6bfb9ad083d))
+
+## [5.81.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.80.0...v5.81.0) (2026-11-30)
+
+
+### Features
+
+* **openbao_secrets:** resolve domain paths named by service through the arrangement ([#434](https://github.com/jpe-ansible/homelab-contracts/issues/434)) ([0f23ae2](https://github.com/jpe-ansible/homelab-contracts/commit/0f23ae2ef3619a2e27b3b03f8cb79454c072140c))
+* **secret_path:** derive field names and find the zone from the arrangement ([#432](https://github.com/jpe-ansible/homelab-contracts/issues/432)) ([01c43ca](https://github.com/jpe-ansible/homelab-contracts/commit/01c43cacbc8e5a10026ab039b6918eb0b208bfc1))
+
+
+### Bug Fixes
+
+* **ci:** link the checkout as dryvist.homelab for the read-path contract ([#436](https://github.com/jpe-ansible/homelab-contracts/issues/436)) ([20425b3](https://github.com/jpe-ansible/homelab-contracts/commit/20425b34c0b8e60b8ec91d671f77c0f8acb7ada9))
+* **secret_path:** derive a field name without a zone ([#435](https://github.com/jpe-ansible/homelab-contracts/issues/435)) ([5479926](https://github.com/jpe-ansible/homelab-contracts/commit/54799265396cb61cf67952d06b41fa48764e48ad))
+
 ## [5.80.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.79.3...v5.80.0) (2026-11-28)
 
 

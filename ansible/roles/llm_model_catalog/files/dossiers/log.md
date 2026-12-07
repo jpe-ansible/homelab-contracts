@@ -1,5 +1,12 @@
 # Dossier log
 
+## 2026-12-04
+
+* **Creation**: Added the Qwen4-35B-A3B dossier and its three policy records
+  (unsloth UD-Q6_K_XL GGUF split and the MLX oQ6e/oQ4e builds), with Hub
+  identity, revision-matched artifact bytes and digests, dated llama.cpp
+  benchmark results, and the promotion decision.
+
 ## 2026-11-13
 
 * **Creation**: Added the Nemotron 3.5 Transcribe dossier and its policy record,

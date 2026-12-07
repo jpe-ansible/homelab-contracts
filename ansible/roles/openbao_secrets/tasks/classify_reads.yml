@@ -7,28 +7,33 @@
 #   transport_or_api_error  anything else
 # Decisions use the registered results only. A bare msg is not visible to a per-item
 # failed_when on ansible-core 2.21, which is why this is a separate pass.
+# Filters, not per-path loops: every looped item costs a task round trip on every converge.
 
-- name: Reset the read-failure list for {{ openbao_domain.name }}
+- name: Find the optional paths that are not seeded for {{ openbao_domain.name }}
   ansible.builtin.set_fact:
-    openbao_secrets_domain_read_failures: []
+    openbao_secrets_domain_optional_missing: >-
+      {%- set candidates = openbao_secrets_domain_reads.results
+          | selectattr('msg', 'defined')
+          | selectattr('msg', 'search', '^Invalid or missing path')
+          | selectattr('item', 'mapping') | list -%}
+      {{ candidates
+         | zip(candidates | map(attribute='item.optional', default=false) | map('bool'))
+         | selectattr('1', 'equalto', true) | map('first') | list }}
   no_log: true
 
 - name: List each read that failed for {{ openbao_domain.name }}
   ansible.builtin.set_fact:
     openbao_secrets_domain_read_failures: >-
-      {{ openbao_secrets_domain_read_failures
-         + [{'path': (item.item.path if item.item is mapping else item.item),
-             'class': ('not_found' if (item.msg is search('^Invalid or missing path'))
-                       else ('permission_denied' if (item.msg is search('Forbidden|[Pp]ermission'))
-                             else 'transport_or_api_error'))}] }}
-  loop: "{{ openbao_secrets_domain_reads.results }}"
-  loop_control:
-    label: "{{ item.item.path if item.item is mapping else item.item }}"
-  when:
-    - item.msg is defined
-    - >-
-      not (item.item is mapping and (item.item.optional | default(false) | bool)
-           and (item.msg is search('^Invalid or missing path')))
+      {%- set classified = namespace(reads=[]) -%}
+      {%- for read in openbao_secrets_domain_reads.results | selectattr('msg', 'defined')
+            | reject('in', openbao_secrets_domain_optional_missing) -%}
+      {%- set _ = classified.reads.append({
+            'path': (read.item.path if read.item is mapping else read.item),
+            'class': ('not_found' if (read.msg is search('^Invalid or missing path'))
+                      else ('permission_denied' if (read.msg is search('Forbidden|[Pp]ermission'))
+                            else 'transport_or_api_error'))}) -%}
+      {%- endfor -%}
+      {{ classified.reads }}
   no_log: true
 
 - name: Warn about optional paths that are not seeded for {{ openbao_domain.name }}
@@ -36,11 +41,6 @@
     msg: >-
       OpenBao path '{{ item.item.get('mount', openbao_secrets_kv_mount) }}/{{ item.item.path }}'
       is optional and was not found. Skipping it; fields from it are absent.
-  loop: "{{ openbao_secrets_domain_reads.results }}"
+  loop: "{{ openbao_secrets_domain_optional_missing }}"
   loop_control:
-    label: "{{ item.item.path if item.item is mapping else item.item }}"
-  when:
-    - item.msg is defined
-    - item.item is mapping
-    - item.item.optional | default(false) | bool
-    - item.msg is search('^Invalid or missing path')
+    label: "{{ item.item.path }}"

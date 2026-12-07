@@ -24,7 +24,11 @@
             "type": "string",
             "enum": ["interactive", "hermes", "ci", "batch", "untrusted"]
           },
-          "gateway_key": { "type": "boolean" }
+          "gateway_key": { "type": "boolean" },
+          "app_logins": {
+            "type": "boolean",
+            "description": "true gives the caller its own login in every app in app_logins.json that does not opt it out."
+          }
         }
       }
     }

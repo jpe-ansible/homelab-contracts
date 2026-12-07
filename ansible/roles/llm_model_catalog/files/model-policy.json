@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "as_of": "2026-11-22",
+  "as_of": "2026-12-04",
   "max_age_days": 365,
   "deny": [
     {
@@ -78,28 +78,28 @@
       "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-6-35B-A3B.md"
     },
     {
-      "id": "unsloth/Qwen3.8-27B-GGUF",
-      "upstream_id": "Qwen/Qwen3.8-27B",
-      "upstream_created": "2026-08-05",
-      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md"
-    },
-    {
-      "id": "nvidia/Qwen3.8-27B-NVFP4",
-      "upstream_id": "Qwen/Qwen3.8-27B",
-      "upstream_created": "2026-08-05",
-      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md"
-    },
-    {
       "id": "nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF",
       "upstream_id": "nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-BF16",
       "upstream_created": "2026-10-09",
       "dossier": "ansible/roles/llm_model_catalog/files/dossiers/nvidia-NVIDIA-Nemotron-3-5-Bolt-74B-A9B-BF16.md"
     },
     {
-      "id": "mlx-community/Qwen3.8-27B-4bit",
-      "upstream_id": "Qwen/Qwen3.8-27B",
-      "upstream_created": "2026-08-05",
-      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-8-27B.md"
+      "id": "unsloth/Qwen4-35B-A3B-GGUF",
+      "upstream_id": "Qwen/Qwen4-35B-A3B",
+      "upstream_created": "2026-12-03",
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen4-35B-A3B.md"
+    },
+    {
+      "id": "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
+      "upstream_id": "Qwen/Qwen4-35B-A3B",
+      "upstream_created": "2026-12-03",
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen4-35B-A3B.md"
+    },
+    {
+      "id": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
+      "upstream_id": "Qwen/Qwen4-35B-A3B",
+      "upstream_created": "2026-12-03",
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen4-35B-A3B.md"
     },
     {
       "id": "mlx-community/MiMo-V2.6-Distill-Qwen-9B-OptiQ-4bit",
@@ -210,10 +210,19 @@
       "dossier": "ansible/roles/llm_model_catalog/files/dossiers/inclusionAI-Ming-3-0-tts-0-5B.md"
     },
     {
+      "id": "whisperstream/stream-1-mini",
+      "upstream_id": "whisperstream/stream-1-mini",
+      "upstream_created": "2026-10-19",
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/whisperstream-stream-1-mini.md"
+    },
+    {
       "id": "mlx-community/Inkling-2-Mini-4bit",
       "upstream_id": "thinkingmachines/Inkling-2-Mini",
       "upstream_created": "2026-11-17",
-      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/thinkingmachines-Inkling-2-Mini.md"
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/thinkingmachines-Inkling-2-Mini.md",
+      "lifecycle_state": "retired",
+      "rollback_only": true,
+      "superseded_by": "qwen4-35b-a3b"
     }
   ],
   "exempt_hosted": [
@@ -342,6 +351,10 @@
       "reason": "hosted provider"
     },
     {
+      "id": "fusion",
+      "reason": "hosted provider"
+    },
+    {
       "id": "qwen4-max-preview",
       "reason": "hosted provider"
     },
@@ -411,14 +424,6 @@
     },
     {
       "id": "go-beam-free",
-      "reason": "hosted provider"
-    },
-    {
-      "id": "go-qwen3.8-max",
-      "reason": "hosted provider"
-    },
-    {
-      "id": "go-qwen3.8-flash",
       "reason": "hosted provider"
     },
     {

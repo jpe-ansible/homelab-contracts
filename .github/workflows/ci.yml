@@ -12,6 +12,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  model-literal-scan:
+    name: reject hard-coded model literals
+    uses: ./.github/workflows/model-literal-scan.yml
+    with:
+      exempt_globs: |
+        ansible/roles/llm_model_catalog/files/model-catalog.json
+        ansible/roles/llm_model_catalog/files/model-policy.json
+        ansible/roles/llm_model_catalog/files/dossiers/**
+        schemas/**
+        tests/fixtures/**
+        tests/**/fixtures/**
+        ansible/roles/llm_roles/files/lanes.json
+        ansible/roles/llm_roles/files/model-roles.json
+        tests/llm_model_catalog/stage0_contract.yml
+        tests/llm_model_catalog/test_contract.yml
+        tests/llm_model_catalog/test_model_policy.py
+        tests/llm_roles/test_contract.yml
+        CHANGELOG.md
+
+  test-model-literal-scan:
+    name: unittest model literal scanner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.15"
+      - name: Run model literal scanner tests
+        run: python3 -m unittest discover -s tests -p 'test_model_literal_scan.py'
+
   validate-schema:
     name: validate examples against schemas
     runs-on: ubuntu-latest
@@ -21,7 +52,7 @@ jobs:
         with:
           python-version: "3.15"
       - name: Install check-jsonschema
-        run: pip install 'check-jsonschema==0.39.0'
+        run: pip install 'check-jsonschema==0.40.0'
       - name: Validate ansible_inventory example against schema
         run: check-jsonschema --schemafile schemas/ansible-inventory-v1.json examples/ansible_inventory.json
       - name: Validate ownership fixtures, including a local router key class
@@ -121,6 +152,16 @@ jobs:
             > "$RUNNER_TEMP/callers-gateway-key-string.json"
           if check-jsonschema --schemafile schemas/callers-v1.json "$RUNNER_TEMP/callers-gateway-key-string.json"; then
             echo "A string gateway_key unexpectedly validated" >&2
+            exit 1
+          fi
+      - name: Validate the app login registry against its schema
+        run: check-jsonschema --schemafile schemas/app-logins-v1.json ansible/roles/agent_callers/files/app_logins.json
+      - name: Negative - an unknown credential kind must fail the app login schema
+        run: |
+          jq '.apps.vikunja.credential = "shared"' ansible/roles/agent_callers/files/app_logins.json \
+            > "$RUNNER_TEMP/app-logins-bad-credential.json"
+          if check-jsonschema --schemafile schemas/app-logins-v1.json "$RUNNER_TEMP/app-logins-bad-credential.json"; then
+            echo "An unknown credential kind unexpectedly validated" >&2
             exit 1
           fi
       - name: Validate the secrets_arrangement example against its schema
@@ -363,7 +404,12 @@ jobs:
           OPENBAO_APPROLE_APPROLE_ISSUER_ROLE_ID: issuer-role
           OPENBAO_APPROLE_APPROLE_ISSUER_SECRET_ID: issuer-secret
         # The flow-lock stand-in comes first on PATH, so the issuer path runs without the real CLI.
-        run: PATH="$PWD/tests/openbao_secrets/stub-bin:$PATH" ansible-playbook -i localhost, tests/openbao_secrets/read_path.yml
+        # The role calls dryvist.homelab.secret_path, so this checkout is linked in as that collection.
+        run: |
+          mkdir -p "$RUNNER_TEMP/collections/ansible_collections/dryvist"
+          ln -sfn "$PWD/ansible" "$RUNNER_TEMP/collections/ansible_collections/dryvist/homelab"
+          export ANSIBLE_COLLECTIONS_PATH="$RUNNER_TEMP/collections:${ANSIBLE_COLLECTIONS_PATH:-$HOME/.ansible/collections}"
+          PATH="$PWD/tests/openbao_secrets/stub-bin:$PATH" ansible-playbook -i localhost, tests/openbao_secrets/read_path.yml
       - name: Verify langfuse_project_keys planning, refusals, reuse and the single write
         env:
           ANSIBLE_ROLES_PATH: ansible/roles

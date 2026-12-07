@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dryvist/homelab-contracts/schemas/app-logins-v1.json",
+  "title": "dryvist per-agent app login registry contract",
+  "description": "schema_version 1. Shape of ansible/roles/agent_callers/files/app_logins.json. Cross-file rules (opt-outs name app_logins callers, tiers are unique) are asserted by tests/agent_callers/test_contract.yml.",
+  "type": "object",
+  "required": ["schema_version", "description", "credentials", "apps"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "description": { "type": "string" },
+    "credentials": {
+      "type": "object",
+      "propertyNames": { "enum": ["password", "generated", "minted"] },
+      "additionalProperties": { "type": "string" }
+    },
+    "apps": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["credential", "agents"],
+        "additionalProperties": false,
+        "properties": {
+          "credential": { "$ref": "#/$defs/credential" },
+          "agents": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/name" }
+          },
+          "agent_credentials": {
+            "type": "object",
+            "propertyNames": { "$ref": "#/$defs/name" },
+            "additionalProperties": { "$ref": "#/$defs/credential" }
+          },
+          "agent_token_fields": {
+            "type": "object",
+            "description": "Published token field names that predate the <APP>_AGENT_<AGENT>_TOKEN convention.",
+            "propertyNames": { "$ref": "#/$defs/name" },
+            "additionalProperties": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+          },
+          "caller_opt_out": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/name" }
+          },
+          "opt_out_reason": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "credential": { "enum": ["password", "generated", "minted"] }
+  }
+}

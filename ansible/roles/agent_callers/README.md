@@ -20,3 +20,27 @@ for `trusted` treats `public` like any other non-trusted tier.
 `gateway_key` defaults to `true`; `false` means the caller holds no agentgateway
 key, so the consumer seeds no gateway-key secret leaf for it and gives it no
 gateway routes or memory bank. Every public-tier caller must set it to `false`.
+
+## App logins
+
+`files/app_logins.json` lists the apps that hand out one login per agent, and
+how each makes the secret behind it (`password`, `generated` or `minted`). A
+caller with `app_logins: true` gets its own login in every one of those apps
+automatically, so a new app_logins caller needs no per-app change anywhere. An
+app turns a caller off by naming it in `caller_opt_out`.
+
+The role publishes `agent_callers_app_logins`, one row per login. Every repo loops
+over these rows and derives no names of its own:
+
+| Field | Example | Meaning |
+| --- | --- | --- |
+| `app` | `vikunja` | The app the login belongs to. |
+| `agent` | `duet` | The agent or caller that holds it. |
+| `caller` | `true` | True when it comes from an app_logins caller rather than the app's own list. |
+| `tier` | `vikunja-duet` | The agent-tier leaf that holds the token. |
+| `credential` | `password` | How the secret is made. |
+| `login_path` | `vikunja-duet-login` | The leaf holding the password, empty unless `credential` is `password`. |
+| `secret_field` | `vikunja_agent_duet_password` | The field the store generates, empty when the app mints it. |
+| `token_field` | `VIKUNJA_AGENT_DUET_TOKEN` | The field the token is published under; `agent_token_fields` keeps an older name. |
+
+`agent_callers_app_login_caller_ids` lists the app_logins callers.

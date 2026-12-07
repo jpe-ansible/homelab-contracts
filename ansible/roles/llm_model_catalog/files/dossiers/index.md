@@ -78,7 +78,9 @@ without role assignments. Shared defaults cannot supply model-specific scores.
 * [Qwen3.5-9B](Qwen-Qwen3-5-9B.md) - Catalog artifact evidence.
 * [Qwen3.6-27B](Qwen-Qwen3-6-27B.md) - Catalog artifact evidence.
 * [Qwen3.6-35B-A3B](Qwen-Qwen3-6-35B-A3B.md) - Catalog artifact evidence.
-* [Qwen3.8-27B](Qwen-Qwen3-8-27B.md) - Catalog artifact evidence.
+* [Qwen4-35B-A3B](Qwen-Qwen4-35B-A3B.md)
+  Catalog artifact evidence (unsloth UD-Q6_K_XL GGUF split, MLX oQ6e and
+  oQ4e builds).
 * [MiMo V2.6 Distill Qwen 9B](XiaomiMiMo-MiMo-V2-6-Distill-Qwen-9B.md)
   Catalog artifact evidence (MLX 4-bit and bartowski Q4_K_M GGUF builds).
 * [Unlimited OCR](baidu-Unlimited-OCR.md) - Catalog artifact evidence.

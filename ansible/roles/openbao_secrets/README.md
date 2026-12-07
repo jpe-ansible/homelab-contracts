@@ -86,10 +86,6 @@ Set `BAO_ADDR` plus each domain's `<DOMAIN>_VAULT_ROLE_ID` / `_SECRET_ID`
 doppler run -- ansible-playbook playbooks/site.yml --tags openbao_secrets
 ```
 
-Any domain whose credentials aren't set simply falls back to env/SOPS for its
-consumer roles — see [Installation](#installation) for how the pre-fetch play
-publishes each domain's fact.
-
 ## Client failover
 
 Before fetching, the controller probes an ordered list of endpoints and pins the
@@ -133,6 +129,7 @@ is meant to win.
 | `SECRET_STORE_ADDR` (fallback `BAO_ADDR`) | Store URL. Unset ⇒ skip everything. |
 | `SECRET_STORE_<DOMAIN>_ROLE_ID` / `_SECRET_ID` (then `OPENBAO_APPROLE_<DOMAIN>_*`, `<DOMAIN>_VAULT_*`) | That domain's own credentials. Unset ⇒ skip it. |
 | `SECRET_STORE_PUBLISH_ROLE_ID` / `_SECRET_ID` (fallback `OPENBAO_APPROLE_ANSIBLE_*`) | Identity for the one publish path. |
+| `SECRET_STORE_ARRANGEMENT_ROLE_ID` / `_SECRET_ID` (fallback `OPENBAO_APPROLE_SEMAPHORE_*`) | Reads the arrangement leaf when a path names a service. |
 | `SECRET_STORE_KV_MOUNT` | KV mount name; the role default applies when unset. |
 
 ## Read-path switches
@@ -151,6 +148,9 @@ Each input defaults to the behaviour the role already had. `meta/argument_specs.
 | `openbao_secrets_alert_ntfy_url` | `""` | An isolated domain sends a best-effort ntfy page naming the domain and failure class. |
 
 A path is a string or a mapping with `path`, `mount`, `optional` and `enabled`. `enabled: false` skips it before any read.
+A mapping may instead name `service`, `instance` and one of `access`, `scope` or `config`. The role finds the zone in the
+arrangement's services list, from `openbao_secrets_arrangement_services` or read once from the published arrangement leaf
+with the publish AppRole, and builds the path with the `secret_path` filter.
 `tasks_from: assert_nonempty.yml` fails when a variable named in `openbao_secrets_required_vars` resolves empty.
 
 ## Generate-if-absent seeding (`tasks_from: seed_generated`)

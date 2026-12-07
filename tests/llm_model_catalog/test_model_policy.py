@@ -148,13 +148,6 @@ class CommittedPolicyTest(unittest.TestCase):
             validate_policy(policy, catalog, roles,
                             today=datetime.date(2026, 12, 23))
 
-    def test_rtx6000_medium_quant_inherits_upstream_age(self):
-        policy = json.loads((ROOT / FILES / "model-policy.json").read_text())
-        model = next(entry for entry in policy["models"]
-                     if entry["id"] == "nvidia/Qwen3.8-27B-NVFP4")
-        self.assertEqual(model["upstream_id"], "Qwen/Qwen3.8-27B")
-        self.assertEqual(model["upstream_created"], "2026-08-05")
-
     def test_4080_small_lane_points_at_the_admitted_baseline(self):
         catalog = json.loads((ROOT / FILES / "model-catalog.json").read_text())
         rows = {row["name"]: row for row in catalog["llm_model_catalog_models"]}
@@ -173,6 +166,46 @@ class CommittedPolicyTest(unittest.TestCase):
         roles = json.loads((ROOT / "ansible/roles/llm_roles/files/model-roles.json")
                            .read_text())
         validate_policy(policy, catalog, roles)
+
+    def test_qwen4_artifacts_are_admitted_with_the_sourced_upstream(self):
+        policy = json.loads((ROOT / FILES / "model-policy.json").read_text())
+        records = {entry["id"]: entry for entry in policy["models"]}
+        for model_id in ("unsloth/Qwen4-35B-A3B-GGUF",
+                         "mlx-community/Qwen4-35B-A3B-oQ6e-mtp",
+                         "mlx-community/Qwen4-35B-A3B-oQ4e-mtp"):
+            with self.subTest(model_id=model_id):
+                record = records[model_id]
+                self.assertEqual(record["upstream_id"], "Qwen/Qwen4-35B-A3B")
+                self.assertEqual(record["upstream_created"], "2026-12-03")
+                self.assertEqual(
+                    record["dossier"],
+                    "ansible/roles/llm_model_catalog/files/dossiers/"
+                    "Qwen-Qwen4-35B-A3B.md")
+                self.assertNotIn("lifecycle_state", record)
+
+    def test_qwen4_is_the_default_and_medium_model(self):
+        catalog = json.loads((ROOT / FILES / "model-catalog.json").read_text())
+        rows = {row["name"]: row for row in catalog["llm_model_catalog_models"]}
+        gpu = rows["qwen4-35b-a3b"]
+        self.assertEqual(gpu["hf_repo"], "unsloth/Qwen4-35B-A3B-GGUF")
+        self.assertEqual(
+            gpu["gguf"],
+            "UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf")
+        self.assertEqual(
+            gpu["hf_revision"],
+            "85a51187d937d87d799be9a10fa30732ee31432c")
+        self.assertEqual(gpu["context_window"], 1048576)
+        self.assertEqual(gpu["max_parallel_requests"], 16)
+        self.assertEqual(gpu["request_timeout"], 900)
+        self.assertEqual(gpu["aliases"], ["hermes-default"])
+        self.assertNotIn("hermes-local-4080", rows)
+        roles = json.loads((ROOT / "ansible/roles/llm_roles/files/model-roles.json")
+                           .read_text())
+        self.assertEqual(roles["roles"]["default"]["model"], "qwen4-35b-a3b-mlx")
+        self.assertEqual(roles["roles"]["medium"]["model"], "qwen4-35b-a3b-mlx")
+        self.assertEqual(
+            roles["models"]["qwen4-35b-a3b-mlx"]["id"],
+            "mlx-community/Qwen4-35B-A3B-oQ6e-mtp")
 
 
 class NegativeFixtureTest(unittest.TestCase):

@@ -12,6 +12,50 @@
     agent_callers_default_tier: "{{ _agent_callers_source.default_tier }}"
     agent_callers_registry: "{{ _agent_callers_source.callers }}"
 
+- name: Load the app login registry
+  ansible.builtin.include_vars:
+    file: "{{ role_path }}/files/app_logins.json"
+    name: _agent_app_logins_source
+
+# One row per app login: each app's own agents, then every app_logins caller
+# the app does not opt out. Consumers loop over agent_callers_app_logins and derive
+# nothing themselves, so every repo names a login the same way.
+- name: Publish the app login registry and its callers
+  ansible.builtin.set_fact:
+    agent_callers_app_logins_registry: "{{ _agent_app_logins_source.apps }}"
+    agent_callers_app_login_caller_ids: >-
+      {{ agent_callers_registry | dict2items
+         | selectattr('value.app_logins', 'sameas', true)
+         | map(attribute='key') | list }}
+
+- name: Publish the app login rows
+  ansible.builtin.set_fact:
+    agent_callers_app_logins: >-
+      {%- set _callers = agent_callers_app_login_caller_ids -%}
+      {%- set _rows = [] -%}
+      {%- for _app, _spec in _agent_app_logins_source.apps.items() -%}
+      {%- set _opt_out = _spec.caller_opt_out | default([]) -%}
+      {%- set _agents = _spec.agents
+            + (_callers | reject('in', _opt_out) | reject('in', _spec.agents) | list) -%}
+      {%- for _agent in _agents -%}
+      {%- set _credential = (_spec.agent_credentials | default({})).get(_agent, _spec.credential) -%}
+      {%- set _tier = _app ~ '-' ~ _agent -%}
+      {%- set _stem = _app ~ '_agent_' ~ (_agent | replace('-', '_')) -%}
+      {%- set _ = _rows.append({
+            'app': _app,
+            'agent': _agent,
+            'caller': _agent in _callers and _agent not in _spec.agents,
+            'tier': _tier,
+            'credential': _credential,
+            'login_path': (_tier ~ '-login') if _credential == 'password' else '',
+            'secret_field': (_stem ~ '_password') if _credential == 'password'
+                            else ((_stem ~ '_api_token') if _credential == 'generated' else ''),
+            'token_field': (_spec.agent_token_fields | default({})).get(_agent, (_stem | upper) ~ '_TOKEN'),
+          }) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ _rows }}
+
 - name: Assert the caller registry schema version
   ansible.builtin.assert:
     quiet: true
@@ -35,3 +79,37 @@
 
 - name: Assert every public caller disables the gateway key
   ansible.builtin.include_tasks: assert_public_callers.yml
+
+- name: Assert the app login registry schema version
+  ansible.builtin.assert:
+    quiet: true
+    that: (_agent_app_logins_source.schema_version | int) == 1
+    fail_msg: The app login registry schema version must be 1.
+
+- name: Assert every app login names a declared credential kind
+  ansible.builtin.assert:
+    quiet: true
+    that: item.credential in _agent_app_logins_source.credentials
+    fail_msg: App login {{ item.tier }} has an undeclared credential kind.
+  loop: "{{ agent_callers_app_logins }}"
+  loop_control:
+    label: "{{ item.tier }}"
+
+- name: Assert every opted-out caller is an app_logins caller
+  ansible.builtin.assert:
+    quiet: true
+    that: >-
+      (item.value.caller_opt_out | default([]))
+      | reject('in', agent_callers_app_login_caller_ids) | list | length == 0
+    fail_msg: App {{ item.key }} opts out a caller that has no app_logins.
+  loop: "{{ agent_callers_app_logins_registry | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Assert app login tiers are unique
+  ansible.builtin.assert:
+    quiet: true
+    that: >-
+      agent_callers_app_logins | map(attribute='tier') | unique | list | length
+      == agent_callers_app_logins | length
+    fail_msg: Two app logins resolve to one tier name.

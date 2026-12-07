@@ -9,6 +9,9 @@ name: CI Gate
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+  # A green gate on main moves the floating major tag to that commit.
+  push:
+    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -31,8 +34,11 @@ jobs:
       # validation (startup_failure).
       actions: write
     uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1
+    secrets:
+      GH_ACTION_RELEASE_PLEASE_PRIVATE_KEY: ${{ secrets.GH_ACTION_RELEASE_PLEASE_PRIVATE_KEY }}
     with:
       profile: ansible
+      major_tag_follows_main: true
       # Keep the two contract checks in the shared Merge Gate's repo-tests job.
       test_command: |
         set -euo pipefail

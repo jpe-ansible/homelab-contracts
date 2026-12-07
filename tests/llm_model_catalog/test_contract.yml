@@ -42,7 +42,9 @@
         - opencode/cat-jam-free
         - opencode/muse-spark-1.3-contributor
 
-    - name: Qwen4 Max Preview has one row with only its identity and serving limits
+    - name: >-
+        Qwen4 Max Preview has one row with only its identity and serving
+        limits
       ansible.builtin.assert:
         that:
           - >-
@@ -62,16 +64,21 @@
               | selectattr('name', 'equalto', 'qwen4-max-preview')
               | first).keys() | sort) ==
             ['context_window', 'max_output_tokens', 'name']
-        fail_msg: qwen4-max-preview must contain only its identity and serving limits.
+        fail_msg: >-
+          qwen4-max-preview must contain only its identity and serving limits.
         quiet: true
 
-    - name: Every entry has a name, complete optional artifacts, and valid numeric limits
+    - name: >-
+        Every entry has a name, complete optional artifacts, and valid numeric
+        limits
       ansible.builtin.assert:
         that:
           - item.name is defined and item.name | length > 0
           - (item.hf_repo is defined) == (item.gguf is defined)
           - (item.hf_repo is defined) == (item.hf_revision is defined)
-          - item.hf_revision is not defined or item.hf_revision is match('^[0-9a-f]{7,40}$')
+          - >-
+            item.hf_revision is not defined or
+            item.hf_revision is match('^[0-9a-f]{7,40}$')
           - item.sha256 is not defined
           - item.checksum is not defined
           - >-
@@ -152,7 +159,9 @@
             item.profiles.mlx.decode_tokens_per_second is not defined or
             (item.profiles.mlx.decode_tokens_per_second is number and
              item.profiles.mlx.decode_tokens_per_second > 0)
-      loop: "{{ llm_model_catalog_models | selectattr('profiles.mlx', 'defined') | list }}"
+      loop: >-
+        {{ llm_model_catalog_models
+           | selectattr('profiles.mlx', 'defined') | list }}
       loop_control:
         label: "{{ item.name }}"
 
@@ -166,7 +175,11 @@
           - item.profiles.mlx.queue_size is integer
           - item.profiles.mlx.prefill_tokens_per_second is number
           - item.profiles.mlx.decode_tokens_per_second is number
-      loop: "{{ llm_model_catalog_models | selectattr('name', 'equalto', 'mlx-community/Qwen3.5-9B-OptiQ-4bit') | list }}"
+      loop: >-
+        {{ llm_model_catalog_models
+           | selectattr('name', 'equalto',
+                        'mlx-community/Qwen3.5-9B-OptiQ-4bit')
+           | list }}
       loop_control:
         label: "{{ item.name }}"
 
@@ -261,21 +274,93 @@
       loop_control:
         label: "{{ item.name }}"
 
-    - name: Qwen3.8 long-context profile declares its input, output, and concurrency limits
+    - name: Collect the Qwen4-35B-A3B catalog entries
+      ansible.builtin.set_fact:
+        qwen4_gpu_entries: >-
+          {{ llm_model_catalog_models
+             | selectattr('name', 'equalto', 'qwen4-35b-a3b') | list }}
+        qwen4_mlx_entries: >-
+          {{ llm_model_catalog_models
+             | selectattr('name', 'in', [
+                 'mlx-community/Qwen4-35B-A3B-oQ6e-mtp',
+                 'mlx-community/Qwen4-35B-A3B-oQ4e-mtp'
+               ]) | list }}
+
+    - name: >-
+        The Qwen4-35B-A3B GPU entry pins the split UD-Q6_K_XL artifact and
+        its serving limits
       ansible.builtin.assert:
         that:
-          - item.profiles['qwen38-27b-131k-1'].context_window == 122880
-          - item.profiles['qwen38-27b-131k-1'].max_output_tokens == 8192
-          - item.profiles['qwen38-27b-131k-1'].max_parallel_requests == 1
+          - qwen4_gpu_entries | length == 1
+          - qwen4_gpu_entries[0].hf_repo == 'unsloth/Qwen4-35B-A3B-GGUF'
           - >-
-            item.profiles['qwen38-27b-131k-1'].context_window
-            + item.profiles['qwen38-27b-131k-1'].max_output_tokens == 131072
+            qwen4_gpu_entries[0].gguf
+            == 'UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf'
+          - >-
+            qwen4_gpu_entries[0].hf_revision
+            == '85a51187d937d87d799be9a10fa30732ee31432c'
+          - qwen4_gpu_entries[0].context_window == 1048576
+          - qwen4_gpu_entries[0].max_output_tokens == 8192
+          - qwen4_gpu_entries[0].max_parallel_requests == 16
+          - qwen4_gpu_entries[0].request_timeout == 900
+          - qwen4_gpu_entries[0].profiles.llama_cpp_vulkan.stream_timeout == 4
         fail_msg: >-
-          {{ item.name }} has invalid qwen38-27b-131k-1 serving limits.
+          The Qwen4-35B-A3B GPU entry must pin the UD-Q6_K_XL artifact, its
+          repository revision, and its serving limits.
         quiet: true
-      loop: "{{ llm_model_catalog_models | selectattr('name', 'equalto', 'qwen3.8-27b') | list }}"
+
+    - name: The Qwen4-35B-A3B GPU entry carries the default alias
+      ansible.builtin.assert:
+        that:
+          - "'hermes-default' in qwen4_gpu_entries[0].aliases"
+        fail_msg: >-
+          The default alias must resolve to the Qwen4-35B-A3B GPU entry.
+        quiet: true
+
+    - name: The catalog declares one MLX entry for each Qwen4-35B-A3B oQ build
+      ansible.builtin.assert:
+        that:
+          - qwen4_mlx_entries | length == 2
+          - >-
+            qwen4_mlx_entries
+            | selectattr('name', 'equalto',
+                         'mlx-community/Qwen4-35B-A3B-oQ6e-mtp')
+            | list | length == 1
+          - >-
+            qwen4_mlx_entries
+            | selectattr('name', 'equalto',
+                         'mlx-community/Qwen4-35B-A3B-oQ4e-mtp')
+            | list | length == 1
+          - item.max_parallel_requests == 1
+          - item.max_output_tokens == 8192
+          - item.context_window == 65536
+          - item.profiles.mlx.context_window == 131072
+          - item.profiles.mlx.queue_size == 25
+          - item.profiles.mlx.max_num_sequences == 8
+          - item.profiles.mlx.paged_cache_block_size == 512
+        fail_msg: >-
+          Each Qwen4-35B-A3B oQ build needs one MLX entry with its resident
+          serving limits.
+        quiet: true
+      loop: "{{ qwen4_mlx_entries }}"
       loop_control:
         label: "{{ item.name }}"
+
+    - name: Deprecated local entries leave the catalog
+      ansible.builtin.assert:
+        that:
+          - >-
+            llm_model_catalog_models
+            | selectattr('name', 'equalto', item) | list | length == 0
+          - >-
+            (llm_model_catalog_models
+             | selectattr('hf_repo', 'defined')
+             | selectattr('hf_repo', 'equalto', item)
+             | list | length == 0)
+        fail_msg: "{{ item }} is still declared in the catalog."
+        quiet: true
+      loop:
+        - hermes-local-4080
 
     - name: Llama.cpp Vulkan profile stream timeouts are positive integers
       ansible.builtin.assert:
@@ -285,7 +370,9 @@
         fail_msg: >-
           {{ item.name }} has an invalid llama_cpp_vulkan stream timeout.
         quiet: true
-      loop: "{{ llm_model_catalog_models | selectattr('profiles.llama_cpp_vulkan', 'defined') | list }}"
+      loop: >-
+        {{ llm_model_catalog_models
+           | selectattr('profiles.llama_cpp_vulkan', 'defined') | list }}
       loop_control:
         label: "{{ item.name }}"
 
@@ -305,7 +392,9 @@
           - item.profiles.mlx.swap.auto_unload_idle_seconds > 0
           - item.profiles.mlx.swap.cache_memory_mb is integer
           - item.profiles.mlx.swap.cache_memory_mb > 0
-      loop: "{{ llm_model_catalog_models | selectattr('profiles.mlx.swap', 'defined') | list }}"
+      loop: >-
+        {{ llm_model_catalog_models
+           | selectattr('profiles.mlx.swap', 'defined') | list }}
       loop_control:
         label: "{{ item.name }}"
 
@@ -321,8 +410,11 @@
     - name: Collect artifact identity pairs only for GGUF-backed entries
       ansible.builtin.set_fact:
         llm_model_catalog_pair_keys: >-
-          {{ (llm_model_catalog_pair_keys | default([])) + [item.hf_repo ~ '|' ~ item.gguf] }}
-      loop: "{{ llm_model_catalog_models | selectattr('hf_repo', 'defined') | list }}"
+          {{ (llm_model_catalog_pair_keys | default([]))
+             + [item.hf_repo ~ '|' ~ item.gguf] }}
+      loop: >-
+        {{ llm_model_catalog_models
+           | selectattr('hf_repo', 'defined') | list }}
       loop_control:
         label: "{{ item.name }}"
 
@@ -351,7 +443,9 @@
         that:
           - glm_ocr_catalog_entry.hf_repo == 'ggml-org/GLM-OCR-GGUF'
           - glm_ocr_catalog_entry.gguf == 'GLM-OCR-Q8_0.gguf'
-          - glm_ocr_catalog_entry.hf_revision == '65a42de1148dbed2297e922b5dbc7d9b70c36578'
+          - >-
+            glm_ocr_catalog_entry.hf_revision
+            == '65a42de1148dbed2297e922b5dbc7d9b70c36578'
           - glm_ocr_catalog_entry.mmproj_file == 'mmproj-GLM-OCR-Q8_0.gguf'
         fail_msg: >-
           The image-text model must pin its GGUF and projector files to the
