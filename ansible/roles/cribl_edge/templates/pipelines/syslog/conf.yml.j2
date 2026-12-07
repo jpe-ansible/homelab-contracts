@@ -148,6 +148,36 @@ functions:
             'os'
 {% endif %}
 
+{% if 'proxy' in cribl_edge_syslog_routing %}
+  # Traefik access lines: one in ten 2xx/3xx lines is kept. Every 4xx/5xx and
+  # non-access line passes unsampled. Runs after sourcetype refinement, so the
+  # sourcetype filter sees traefik:syslog.
+  - id: sampling
+    filter: "sourcetype === 'traefik:syslog'"
+    disabled: false
+    conf:
+      rules:
+        - filter: '/"[A-Z]+ [^"]* HTTP\/[0-9.]+" [23][0-9]{2} /.test(_raw)'
+          rate: 10
+
+{% endif %}
+  # UniFi firewall rule-log lines: identical flows (rule tag, SRC, DST, PROTO,
+  # DPT) collapse to one line per 300 s; the next kept line for a key carries
+  # suppressCount. Lines without a rule tag (IPS/CEF) are never suppressed.
+  - id: suppress
+    filter: >-
+      sourcetype === 'ubiquiti:firewall' && /\[[A-Z0-9_.-]+-(?:[ADR]-\d+|\d+-[ADR])\]/.test(_raw)
+    disabled: false
+    conf:
+      allow: 1
+      suppressPeriodSec: 300
+      dropEventsMode: true
+      maxCacheSize: 50000
+      cacheIdleTimeoutPeriods: 2
+      numEventsIdleTimeoutTrigger: 10000
+      keyExpr: >-
+        `${(/\[([A-Z0-9_.-]+-(?:[ADR]-\d+|\d+-[ADR]))\]/.exec(_raw) || [])[1]}|${(/\bSRC=(\S+)/.exec(_raw) || [])[1]}|${(/\bDST=(\S+)/.exec(_raw) || [])[1]}|${(/\bPROTO=(\S+)/.exec(_raw) || [])[1]}|${(/\bDPT=(\d+)/.exec(_raw) || [])[1]}`
+
   - id: eval
     filter: "true"
     disabled: false
