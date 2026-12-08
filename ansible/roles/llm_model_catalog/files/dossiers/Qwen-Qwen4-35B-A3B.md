@@ -123,39 +123,6 @@ status: started
   MLX layout.
 - The artifact targets 64 GB hosts.
 
-### Qwen/Qwen4-35B-A3B-FP8
-
-- [Artifact metadata](https://huggingface.co/api/models/Qwen/Qwen4-35B-A3B-FP8/revision/7e689cc8aa1658cac9c3186dacd502852f312385),
-  observed 2026-12-08; artifact repository created 2026-12-03T02:46:44.000Z
-  (`createdAt`).
-- Artifact repository: `Qwen/Qwen4-35B-A3B-FP8`.
-- Artifact publisher: `Qwen` (`author`), the upstream publisher.
-- Immutable artifact revision: `7e689cc8aa1658cac9c3186dacd502852f312385` (`sha`).
-  [Pinned files](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8/tree/7e689cc8aa1658cac9c3186dacd502852f312385).
-- Artifact created date: 2026-12-03T02:46:44.000Z (`createdAt`).
-- Evidence observed date: 2026-12-08,
-  [Hub API](https://huggingface.co/api/models/Qwen/Qwen4-35B-A3B-FP8/revision/7e689cc8aa1658cac9c3186dacd502852f312385).
-- Upstream source revision: not published by converter; the artifact card
-  names `base_model` `Qwen/Qwen4-35B-A3B` (`cardData.base_model`),
-  [pinned card](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8/blob/7e689cc8aa1658cac9c3186dacd502852f312385/README.md),
-  observed 2026-12-08.
-- Quantization recipe: fine-grained FP8 weights (`quant_method` `fp8`,
-  `weight_per_tensor` false, `act_per_tensor` false, `weight_block_size`
-  [128, 128]), with `activation_scheme` `dynamic`,
-  [pinned config](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8/blob/7e689cc8aa1658cac9c3186dacd502852f312385/config.json),
-  observed 2026-12-08.
-- Calibration provenance: not applicable; the activation scheme is `dynamic`,
-  so activation scales are computed at run time and no calibration corpus is
-  used, per the pinned config,
-  [pinned config](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8/blob/7e689cc8aa1658cac9c3186dacd502852f312385/config.json),
-  observed 2026-12-08.
-- Filename/shards and bytes: 33 safetensors shards,
-  `model-00001-of-00033.safetensors` through `model-00033-of-00033.safetensors`,
-  with a total repository size of 68323930994 bytes (`usedStorage`), observed
-  2026-12-08.
-- The catalog pins this revision as the model file. The catalog entry has no
-  `gguf` file; vLLM loads the shards from the repository.
-
 ## 3. Runtime and memory
 
 - Runtime: llama.cpp CUDA for the GGUF artifacts, `mlx-vlm` for the MLX
@@ -208,14 +175,6 @@ dryvist/ansible-proxmox-ai#3146:
   quality, and the served context window remain UNVERIFIED.
 - Sampling defaults published for this model: temperature 1.0, top_p 0.95,
   top_k 20, min_p 0.0, presence_penalty 0.0, repetition_penalty 1.0.
-
-- FP8 artifact local measurement, 2026-12-08: `vllm bench serve`, random
-  4096 input and 128 output tokens, concurrency 1, 20 prompts: 191.9 tok/s
-  output, TTFT p90 173 ms. This is a local run, not a published result; the
-  hardware and vLLM version for this run are not recorded here.
-- The pinned FP8 card publishes its benchmark results as a chart image only
-  (`score.png`), with no numeric table in its text:
-  [pinned card](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8/blob/7e689cc8aa1658cac9c3186dacd502852f312385/README.md).
 
 ## 5. Trial status
 

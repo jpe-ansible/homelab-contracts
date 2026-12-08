@@ -3,7 +3,7 @@
 Single-source catalog of homelab models and their per-model serving limits.
 Hugging Face-backed entries carry the repo and a Renovate-tracked commit
 revision. GGUF entries also name a `gguf` file. Safetensors entries, such as
-`qwen4-35b-a3b` (vLLM, FP8 weights), omit `gguf`.
+the default Hermes model's vLLM entry (FP8 weights), omit `gguf`.
 
 ## What it does
 
