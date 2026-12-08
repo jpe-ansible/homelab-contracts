@@ -102,6 +102,12 @@
       "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen4-35B-A3B.md"
     },
     {
+      "id": "Qwen/Qwen4-35B-A3B-FP8",
+      "upstream_id": "Qwen/Qwen4-35B-A3B",
+      "upstream_created": "2026-12-03",
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen4-35B-A3B.md"
+    },
+    {
       "id": "mlx-community/MiMo-V2.6-Distill-Qwen-9B-OptiQ-4bit",
       "upstream_id": "XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B",
       "upstream_created": "2026-09-21",
