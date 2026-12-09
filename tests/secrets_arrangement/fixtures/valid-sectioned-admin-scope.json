@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "description": "A sectioned admin-scope grant.",
+  "zones": [{ "name": "example-zone", "description": "Example KV zone." }],
+  "services": [{ "zone": "example-zone", "service": "example-service", "instances": ["main"] }],
+  "identities": { "example-identity": { "class": "automation", "login": "approle" } },
+  "grants": [{ "identity": "example-identity", "capabilities": ["read"], "zone": "example-zone", "service": "example-service", "instance": "main", "scope": "admin" }],
+  "raw_grants": []
+}
