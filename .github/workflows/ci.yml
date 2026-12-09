@@ -166,6 +166,12 @@ jobs:
           fi
       - name: Validate the secrets_arrangement example against its schema
         run: check-jsonschema --schemafile schemas/secrets-arrangement-v1.json examples/secrets_arrangement.json
+      - name: Validate sectioned secrets arrangement grants against their schema
+        run: >-
+          check-jsonschema --schemafile schemas/secrets-arrangement-v1.json
+          tests/secrets_arrangement/fixtures/valid-sectioned-access.json
+          tests/secrets_arrangement/fixtures/valid-sectioned-admin-scope.json
+          tests/secrets_arrangement/fixtures/valid-sectioned-config.json
       - name: Negative - an access word outside the vocabulary must fail the secrets arrangement schema
         run: |
           if check-jsonschema --schemafile schemas/secrets-arrangement-v1.json tests/secrets_arrangement/fixtures/bad-access-word.json; then
@@ -224,6 +230,30 @@ jobs:
         run: |
           if check-jsonschema --schemafile schemas/secrets-arrangement-v1.json tests/secrets_arrangement/fixtures/bad-named-grant-access.json; then
             echo "bad-named-grant-access.json unexpectedly validated" >&2
+            exit 1
+          fi
+      - name: Negative - a sectioned grant cannot mix path and sections
+        run: |
+          if check-jsonschema --schemafile schemas/secrets-arrangement-v1.json tests/secrets_arrangement/fixtures/bad-sectioned-path-zone.json; then
+            echo "bad-sectioned-path-zone.json unexpectedly validated" >&2
+            exit 1
+          fi
+      - name: Negative - an empty grant must fail the secrets arrangement schema
+        run: |
+          if check-jsonschema --schemafile schemas/secrets-arrangement-v1.json tests/secrets_arrangement/fixtures/bad-empty-grant.json; then
+            echo "bad-empty-grant.json unexpectedly validated" >&2
+            exit 1
+          fi
+      - name: Negative - a section value containing an asterisk must fail the secrets arrangement schema
+        run: |
+          if check-jsonschema --schemafile schemas/secrets-arrangement-v1.json tests/secrets_arrangement/fixtures/bad-section-wildcard.json; then
+            echo "bad-section-wildcard.json unexpectedly validated" >&2
+            exit 1
+          fi
+      - name: Negative - a section value containing a plus sign must fail the secrets arrangement schema
+        run: |
+          if check-jsonschema --schemafile schemas/secrets-arrangement-v1.json tests/secrets_arrangement/fixtures/bad-section-plus.json; then
+            echo "bad-section-plus.json unexpectedly validated" >&2
             exit 1
           fi
       - name: Negative - a dense model with concurrency above 1 must fail the schema
