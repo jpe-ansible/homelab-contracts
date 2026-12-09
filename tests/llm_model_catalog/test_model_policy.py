@@ -187,15 +187,13 @@ class CommittedPolicyTest(unittest.TestCase):
         catalog = json.loads((ROOT / FILES / "model-catalog.json").read_text())
         rows = {row["name"]: row for row in catalog["llm_model_catalog_models"]}
         gpu = rows["qwen4-35b-a3b"]
-        self.assertEqual(gpu["hf_repo"], "unsloth/Qwen4-35B-A3B-GGUF")
-        self.assertEqual(
-            gpu["gguf"],
-            "UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf")
+        self.assertEqual(gpu["hf_repo"], "Qwen/Qwen4-35B-A3B-FP8")
+        self.assertNotIn("gguf", gpu)
         self.assertEqual(
             gpu["hf_revision"],
-            "85a51187d937d87d799be9a10fa30732ee31432c")
-        self.assertEqual(gpu["context_window"], 1048576)
-        self.assertEqual(gpu["max_parallel_requests"], 16)
+            "7e689cc8aa1658cac9c3186dacd502852f312385")
+        self.assertEqual(gpu["context_window"], 524288)
+        self.assertEqual(gpu["max_parallel_requests"], 20)
         self.assertEqual(gpu["request_timeout"], 900)
         self.assertEqual(gpu["aliases"], ["hermes-default"])
         self.assertNotIn("hermes-local-4080", rows)

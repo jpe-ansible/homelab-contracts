@@ -1,8 +1,9 @@
 # llm_model_catalog
 
 Single-source catalog of homelab models and their per-model serving limits.
-GGUF-backed entries also carry the HuggingFace repo, filename, and a
-Renovate-tracked commit revision.
+Hugging Face-backed entries carry the repo and a Renovate-tracked commit
+revision. GGUF entries also name a `gguf` file. Safetensors entries, such as
+the default Hermes model's vLLM entry (FP8 weights), omit `gguf`.
 
 ## What it does
 
