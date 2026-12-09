@@ -351,6 +351,10 @@
       "reason": "hosted provider"
     },
     {
+      "id": "freellmapi/auto",
+      "reason": "hosted provider"
+    },
+    {
       "id": "fusion",
       "reason": "hosted provider"
     },
