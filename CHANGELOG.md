@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.94.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.93.0...v5.94.0) (2026-12-09)
+
+
+### Features
+
+* **cribl_edge:** summarise successful traefik access lines per window ([#487](https://github.com/jpe-ansible/homelab-contracts/issues/487)) ([2ccd7f4](https://github.com/jpe-ansible/homelab-contracts/commit/2ccd7f4363f524078c536eacdc15f86d876851ea))
+
+
+### Bug Fixes
+
+* **ci:** pass Run workflow numbers to the fixer as numbers ([#486](https://github.com/jpe-ansible/homelab-contracts/issues/486)) ([66b98ba](https://github.com/jpe-ansible/homelab-contracts/commit/66b98ba06bc025f9d9123a24bb54d8736700161b))
+* **llm_model_catalog:** describe qwen4-35b-a3b as FP8 vLLM serving ([#482](https://github.com/jpe-ansible/homelab-contracts/issues/482)) ([1e9c727](https://github.com/jpe-ansible/homelab-contracts/commit/1e9c727955928fec9166389c0b474987f9daaf97))
+* **llm_model_catalog:** restore the qwen4-35b-a3b entry that consumers read ([#489](https://github.com/jpe-ansible/homelab-contracts/issues/489)) ([502f029](https://github.com/jpe-ansible/homelab-contracts/commit/502f029a3b6b17109a8ef8423249f628e294b2ce))
+
 ## [5.93.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.92.0...v5.93.0) (2026-12-09)
 
 
