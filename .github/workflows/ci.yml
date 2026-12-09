@@ -505,6 +505,11 @@ jobs:
           ANSIBLE_ROLES_PATH: ansible/roles
         run: ansible-playbook -i localhost, tests/cribl_edge/raw_event_archive.yml
 
+      - name: Verify the cribl_edge Traefik success-line aggregation renders per the window setting
+        env:
+          ANSIBLE_ROLES_PATH: ansible/roles
+        run: ansible-playbook -i localhost, tests/cribl_edge/traefik_aggregation.yml
+
   test-converge-telemetry:
     name: pytest converge_telemetry callback
     runs-on: ubuntu-latest
