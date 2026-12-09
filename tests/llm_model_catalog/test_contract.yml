@@ -74,7 +74,7 @@
       ansible.builtin.assert:
         that:
           - item.name is defined and item.name | length > 0
-          - item.gguf is not defined or item.hf_repo is defined
+          - (item.hf_repo is defined) == (item.gguf is defined)
           - (item.hf_repo is defined) == (item.hf_revision is defined)
           - >-
             item.hf_revision is not defined or
@@ -287,23 +287,26 @@
                ]) | list }}
 
     - name: >-
-        The Qwen4-35B-A3B GPU entry pins the FP8 safetensors repository and
+        The Qwen4-35B-A3B GPU entry pins the split UD-Q6_K_XL artifact and
         its serving limits
       ansible.builtin.assert:
         that:
           - qwen4_gpu_entries | length == 1
-          - qwen4_gpu_entries[0].hf_repo == 'Qwen/Qwen4-35B-A3B-FP8'
-          - qwen4_gpu_entries[0].gguf is not defined
+          - qwen4_gpu_entries[0].hf_repo == 'unsloth/Qwen4-35B-A3B-GGUF'
+          - >-
+            qwen4_gpu_entries[0].gguf
+            == 'UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf'
           - >-
             qwen4_gpu_entries[0].hf_revision
-            == '7e689cc8aa1658cac9c3186dacd502852f312385'
-          - qwen4_gpu_entries[0].context_window == 524288
+            == '85a51187d937d87d799be9a10fa30732ee31432c'
+          - qwen4_gpu_entries[0].context_window == 1048576
           - qwen4_gpu_entries[0].max_output_tokens == 8192
-          - qwen4_gpu_entries[0].max_parallel_requests == 20
+          - qwen4_gpu_entries[0].max_parallel_requests == 16
           - qwen4_gpu_entries[0].request_timeout == 900
+          - qwen4_gpu_entries[0].profiles.llama_cpp_vulkan.stream_timeout == 4
         fail_msg: >-
-          The Qwen4-35B-A3B GPU entry must pin the FP8 repository revision and
-          its serving limits, with no GGUF file.
+          The Qwen4-35B-A3B GPU entry must pin the UD-Q6_K_XL artifact, its
+          repository revision, and its serving limits.
         quiet: true
 
     - name: The Qwen4-35B-A3B GPU entry carries the default alias
@@ -404,11 +407,11 @@
       loop_control:
         label: "{{ item.name }}"
 
-    - name: Collect artifact identity pairs for entries with a Hugging Face repo
+    - name: Collect artifact identity pairs only for GGUF-backed entries
       ansible.builtin.set_fact:
         llm_model_catalog_pair_keys: >-
           {{ (llm_model_catalog_pair_keys | default([]))
-             + [item.hf_repo ~ '|' ~ (item.gguf | default(''))] }}
+             + [item.hf_repo ~ '|' ~ item.gguf] }}
       loop: >-
         {{ llm_model_catalog_models
            | selectattr('hf_repo', 'defined') | list }}
