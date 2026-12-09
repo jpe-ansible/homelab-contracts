@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.93.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.92.0...v5.93.0) (2026-12-09)
+
+
+### Features
+
+* **llm_model_catalog:** catalog the freellmapi gateway model ([#484](https://github.com/jpe-ansible/homelab-contracts/issues/484)) ([fcc5538](https://github.com/jpe-ansible/homelab-contracts/commit/fcc553813e04ac4dc86e4fac6a1378c41f4689d6))
+* **schemas:** accept arrangement grants named by path sections ([#483](https://github.com/jpe-ansible/homelab-contracts/issues/483)) ([f31c888](https://github.com/jpe-ansible/homelab-contracts/commit/f31c8884fceb3e1284f367edbb95add514c8db3f))
+
 ## [5.92.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.91.0...v5.92.0) (2026-12-07)
 
 
