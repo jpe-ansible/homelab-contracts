@@ -1,0 +1,91 @@
+---
+# Contract for the Traefik success-line aggregation: the default window renders one
+# aggregation with its extract filter, window 0 renders neither, the keep-raw regex
+# is added to both filters, and the firewall suppress function is unchanged.
+- name: Render cribl_edge Traefik success-line aggregation
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    role_dir: "{{ playbook_dir }}/../../ansible/roles/cribl_edge"
+    role_defaults: "{{ lookup('ansible.builtin.file', role_dir ~ '/defaults/main/main.yml') | from_yaml }}"
+    cribl_edge_syslog_routing:
+      linux:
+        high: 517
+        index: os
+        sourcetype: syslog
+      proxy:
+        high: 514
+        index: proxy
+        sourcetype: haproxy
+    cribl_edge_unifi_fw_match: "NEVER_MATCH"
+    cribl_edge_hardware_match: "ZFS|SMART"
+    cribl_edge_os_host_routing:
+      os_proxmox: '^pve(\d+|-[a-z0-9]+)$'
+    cribl_edge_unifi_fw_rule_tag_regex: "{{ role_defaults.cribl_edge_unifi_fw_rule_tag_regex }}"
+    cribl_edge_traefik_success_aggregate_window_sec: "{{ role_defaults.cribl_edge_traefik_success_aggregate_window_sec }}"
+    cribl_edge_traefik_success_aggregate_groupbys: "{{ role_defaults.cribl_edge_traefik_success_aggregate_groupbys }}"
+    cribl_edge_traefik_summary_sourcetype: "{{ role_defaults.cribl_edge_traefik_summary_sourcetype }}"
+    cribl_edge_traefik_keep_raw_regex: "{{ role_defaults.cribl_edge_traefik_keep_raw_regex }}"
+    cribl_edge_firewall_suppress_period_sec: 300
+    cribl_edge_firewall_suppress_max_cache: 50000
+    expected_suppress_filter: >-
+      sourcetype === 'ubiquiti:firewall' && /\[[A-Z0-9_.-]+-(?:[ADR]-\d+|\d+-[ADR])\]/.test(_raw)
+  tasks:
+    - name: Render the proxy-routed pipeline with the default window
+      ansible.builtin.set_fact:
+        pipeline_default: >-
+          {{ lookup('ansible.builtin.template', role_dir ~
+             '/templates/pipelines/syslog/conf.yml.j2') | from_yaml }}
+    - name: Pick the default traefik functions
+      ansible.builtin.set_fact:
+        ids: "{{ pipeline_default.functions | map(attribute='id') | list }}"
+        numerify_fns: "{{ pipeline_default.functions | selectattr('id', 'equalto', 'numerify') | list }}"
+        agg_fns: "{{ pipeline_default.functions | selectattr('id', 'equalto', 'aggregation') | list }}"
+        extract_fns: "{{ pipeline_default.functions | selectattr('id', 'equalto', 'regex_extract') | selectattr('filter', 'search', 'traefik') | list }}"
+    - name: Assert the default window renders one summary aggregation
+      ansible.builtin.assert:
+        that:
+          - agg_fns | length == 1
+          - extract_fns | length == 1
+          - pipeline_default.functions | selectattr('id', 'equalto', 'sampling') | list | length == 0
+          - agg_fns[0].conf.timeWindow == '60s'
+          - agg_fns[0].conf.passthrough == false
+          - agg_fns[0].conf.groupbys == ['index', 'host', 'router', 'method', 'status']
+          - agg_fns[0].conf.add[0].name == 'sourcetype'
+          - agg_fns[0].conf.add[0].value == "'traefik:summary'"
+          - agg_fns[0].filter == extract_fns[0].filter
+          - ids[ids.index('numerify') - 1] == 'regex_extract'
+          - ids[ids.index('aggregation') - 1] == 'numerify'
+          - numerify_fns[0].conf.filterExpr == "name === 'bytes' || name === 'duration_ms'"
+          - pipeline_default.functions[-2].id == 'suppress'
+          - pipeline_default.functions[-2].filter == expected_suppress_filter
+    - name: Render the proxy-routed pipeline with window 0
+      ansible.builtin.set_fact:
+        pipeline_disabled: >-
+          {{ lookup('ansible.builtin.template', role_dir ~
+             '/templates/pipelines/syslog/conf.yml.j2') | from_yaml }}
+      vars:
+        cribl_edge_traefik_success_aggregate_window_sec: 0
+    - name: Assert window 0 renders no aggregation and no traefik extract
+      ansible.builtin.assert:
+        that:
+          - pipeline_disabled.functions | selectattr('id', 'equalto', 'aggregation') | list | length == 0
+          - pipeline_disabled.functions | selectattr('id', 'equalto', 'numerify') | list | length == 0
+          - pipeline_disabled.functions | selectattr('id', 'equalto', 'regex_extract') | selectattr('filter', 'search', 'traefik') | list | length == 0
+    - name: Render the proxy-routed pipeline with a keep-raw regex
+      ansible.builtin.set_fact:
+        pipeline_keep: >-
+          {{ lookup('ansible.builtin.template', role_dir ~
+             '/templates/pipelines/syslog/conf.yml.j2') | from_yaml }}
+      vars:
+        cribl_edge_traefik_keep_raw_regex: "state-version"
+    - name: Pick the keep-raw traefik functions
+      ansible.builtin.set_fact:
+        keep_agg: "{{ pipeline_keep.functions | selectattr('id', 'equalto', 'aggregation') | first }}"
+        keep_extract: "{{ pipeline_keep.functions | selectattr('id', 'equalto', 'regex_extract') | selectattr('filter', 'search', 'traefik') | first }}"
+    - name: Assert the keep-raw regex is excluded from both filters
+      ansible.builtin.assert:
+        that:
+          - "'!/state-version/.test(_raw)' in keep_agg.filter"
+          - "'!/state-version/.test(_raw)' in keep_extract.filter"
