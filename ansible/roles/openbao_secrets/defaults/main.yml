@@ -214,7 +214,7 @@ openbao_secrets_operator_domains:
   - observability
 
 # seed_generated (tasks/seed_generated.yml): every value here can be overridden per call.
-# Retry fresh writer-token reads while their token and policy propagate to read-enabled standbys.
+# Retry a fresh writer-token read until the new token and its policy are readable.
 openbao_secrets_seed_read_retries: 5
 # Wait briefly between attempts for the fresh writer token and policy to become visible.
 openbao_secrets_seed_read_delay: 2
