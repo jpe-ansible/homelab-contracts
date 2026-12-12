@@ -177,9 +177,22 @@
       ansible.builtin.uri:
         url: "{{ openbao_secrets_seed_addr }}/v1/{{ openbao_secrets_seed_data_path }}"
         method: GET
-        headers:
-          X-Vault-Token: "{{ openbao_secrets_seed_token }}"
-          X-Vault-Inconsistent: forward-active-node
+        headers: >-
+          {{
+            {'X-Vault-Token': openbao_secrets_seed_token}
+            | combine(
+                {
+                  'X-Vault-Index': openbao_secrets_seed_write.x_vault_index,
+                  'X-Vault-Inconsistent': 'forward-active-node'
+                }
+                if (
+                  openbao_secrets_seed_write is defined
+                  and openbao_secrets_seed_write.x_vault_index is defined
+                  and (openbao_secrets_seed_write.x_vault_index | string | trim | length > 0)
+                )
+                else {}
+              )
+          }}
         # 404 is an absent or soft-deleted secret. Any other status, a denial included, fails the run.
         status_code: [200, 404]
         validate_certs: "{{ openbao_secrets_validate_certs }}"
@@ -293,6 +306,7 @@
           } | to_json }}
         status_code: [200]
         validate_certs: "{{ openbao_secrets_validate_certs }}"
+      register: openbao_secrets_seed_write
       when:
         - openbao_secrets_seed_desired | length > 0
         - not (openbao_secrets_seed_in_check_mode | bool)
