@@ -1,0 +1,108 @@
+---
+- name: Initialize tier inventory sources and ownership tracking
+  ansible.builtin.set_fact:
+    inventory_resolve_tier_sources: []
+    inventory_resolve_tier_guest_owners: {}
+
+- name: List tier inventory objects from the on-prem store
+  amazon.aws.s3_object:
+    bucket: "{{ inventory_resolve_s3_effective | regex_replace('^s3://([^/]+)/.*$', '\\1') }}"
+    mode: list
+    prefix: "{{ inventory_resolve_tier_prefix }}"
+    endpoint_url: "{{ inventory_resolve_object_storage.secret.S3_ENDPOINT }}"
+    access_key: "{{ inventory_resolve_object_storage.secret.S3_ACCESS_KEY_ID }}"
+    secret_key: "{{ inventory_resolve_object_storage.secret.S3_SECRET_ACCESS_KEY }}"
+    region: "{{ inventory_resolve_object_storage.secret.S3_REGION | default('us-east-1', true) }}"
+    aws_config:
+      connect_timeout: "{{ inventory_resolve_s3_connect_timeout_seconds | int }}"
+      read_timeout: "{{ inventory_resolve_s3_read_timeout_seconds | int }}"
+      retries:
+        max_attempts: 2
+  register: inventory_resolve_tier_list
+  changed_when: false
+  ignore_errors: true
+  check_mode: false
+  no_log: true
+  when:
+    - inventory_resolve_store_path is defined
+    - tofu_inventory_resolved == inventory_resolve_store_path
+
+- name: Note why listing tier inventories returned nothing
+  ansible.builtin.set_fact:
+    inventory_resolve_s3_error: >-
+      {{ inventory_resolve_tier_list.msg
+         | default('tier inventory listing failed without a module message')
+         | string | truncate(300, true) }}
+  when:
+    - inventory_resolve_tier_list is defined
+    - inventory_resolve_tier_list.failed | default(false)
+
+- name: Create temp files for listed tier inventories
+  ansible.builtin.tempfile:
+    state: file
+    suffix: _tofu_tier_inventory.json
+  register: inventory_resolve_tier_tmp_files
+  changed_when: false
+  check_mode: false
+  loop: "{{ inventory_resolve_tier_list.s3_keys | default([]) }}"
+  when:
+    - inventory_resolve_tier_list is defined
+    - not (inventory_resolve_tier_list.failed | default(false))
+
+- name: Download listed tier inventories from the on-prem store
+  amazon.aws.s3_object:
+    bucket: "{{ inventory_resolve_s3_effective | regex_replace('^s3://([^/]+)/.*$', '\\1') }}"
+    object: "{{ inventory_resolve_tier_tmp_file.item }}"
+    dest: "{{ inventory_resolve_tier_tmp_file.path }}"
+    mode: get
+    endpoint_url: "{{ inventory_resolve_object_storage.secret.S3_ENDPOINT }}"
+    access_key: "{{ inventory_resolve_object_storage.secret.S3_ACCESS_KEY_ID }}"
+    secret_key: "{{ inventory_resolve_object_storage.secret.S3_SECRET_ACCESS_KEY }}"
+    region: "{{ inventory_resolve_object_storage.secret.S3_REGION | default('us-east-1', true) }}"
+    aws_config:
+      connect_timeout: "{{ inventory_resolve_s3_connect_timeout_seconds | int }}"
+      read_timeout: "{{ inventory_resolve_s3_read_timeout_seconds | int }}"
+      retries:
+        max_attempts: 2
+  register: inventory_resolve_tier_downloads
+  changed_when: false
+  ignore_errors: true
+  check_mode: false
+  no_log: true
+  loop: "{{ inventory_resolve_tier_tmp_files.results | default([]) }}"
+  loop_control:
+    loop_var: inventory_resolve_tier_tmp_file
+    label: "{{ inventory_resolve_tier_tmp_file.item }}"
+
+- name: Note why downloading a tier inventory failed
+  ansible.builtin.set_fact:
+    inventory_resolve_s3_error: >-
+      {{ ([inventory_resolve_s3_error | default(''),
+           'tier object ' ~ (item.item.item | default('(unknown key)')) ~
+           ' download failed: ' ~ (item.msg | default('the module reported no error'))]
+          | reject('equalto', '') | list | join('; ')) | truncate(500, true) }}
+  loop: "{{ inventory_resolve_tier_downloads.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.item | default('(unknown key)') }}"
+  when: item.failed | default(false)
+
+- name: Merge local tier inventory files
+  ansible.builtin.include_tasks: merge_tier_file.yml
+  loop: "{{ inventory_resolve_tier_paths }}"
+  loop_control:
+    loop_var: inventory_resolve_tier_source_path
+    label: "{{ inventory_resolve_tier_source_path }}"
+  vars:
+    inventory_resolve_tier_source_name: "{{ inventory_resolve_tier_source_path }}"
+
+- name: Merge successfully downloaded tier inventory files
+  ansible.builtin.include_tasks: merge_tier_file.yml
+  loop: >-
+    {{ inventory_resolve_tier_downloads.results | default([])
+       | selectattr('failed', 'equalto', false) | list }}
+  loop_control:
+    loop_var: inventory_resolve_tier_download
+    label: "{{ inventory_resolve_tier_download.item.item }}"
+  vars:
+    inventory_resolve_tier_source_path: "{{ inventory_resolve_tier_download.item.path }}"
+    inventory_resolve_tier_source_name: "{{ inventory_resolve_tier_download.item.item }}"

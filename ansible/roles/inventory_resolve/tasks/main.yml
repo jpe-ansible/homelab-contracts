@@ -276,6 +276,10 @@
     name: tofu_data
   when: tofu_inventory_resolved is defined
 
+- name: Merge tier OpenTofu inventories
+  ansible.builtin.include_tasks: merge_tiers.yml
+  when: tofu_data is defined
+
 - name: Validate required top-level keys in tofu_data
   ansible.builtin.assert:
     that:

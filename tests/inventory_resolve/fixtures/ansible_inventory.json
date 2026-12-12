@@ -1,7 +1,11 @@
 {
   "schema_version": "2.1.0",
   "domain": "example.com",
-  "containers": {},
+  "containers": {
+    "fixture-container": {
+      "vmid": 101
+    }
+  },
   "vms": {},
   "docker_vms": {},
   "splunk_vm": {},
