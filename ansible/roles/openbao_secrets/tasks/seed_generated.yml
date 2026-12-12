@@ -111,6 +111,9 @@
             status_code: [200]
             validate_certs: "{{ openbao_secrets_validate_certs }}"
           register: openbao_secrets_seed_identity
+          until: openbao_secrets_seed_identity.status | default(0) | int == 200
+          retries: "{{ openbao_secrets_seed_read_retries }}"
+          delay: "{{ openbao_secrets_seed_read_delay }}"
           changed_when: false
           check_mode: false
           no_log: true
@@ -155,6 +158,16 @@
             status_code: [200]
             validate_certs: "{{ openbao_secrets_validate_certs }}"
           register: openbao_secrets_seed_capabilities
+          # A 200 can still list deny while the new policy propagates, so wait for the exact capabilities.
+          until: >-
+            openbao_secrets_seed_capabilities.status | default(0) | int == 200
+            and (openbao_secrets_seed_capabilities.json.data.get(openbao_secrets_seed_data_path, []) | sort)
+            == ['create', 'read', 'update']
+            and (openbao_secrets_seed_capabilities.json.data.get(openbao_secrets_seed_metadata_path, []) | sort)
+            == ['read']
+          failed_when: false
+          retries: "{{ openbao_secrets_seed_read_retries }}"
+          delay: "{{ openbao_secrets_seed_read_delay }}"
           changed_when: false
           check_mode: false
           no_log: true
@@ -162,6 +175,7 @@
         - name: Require create, read and update on data and read on metadata
           ansible.builtin.assert:
             that:
+              - openbao_secrets_seed_capabilities.status | default(0) | int == 200
               - >-
                 (openbao_secrets_seed_capabilities.json.data.get(openbao_secrets_seed_data_path, [])
                  | sort) == ['create', 'read', 'update']
@@ -183,9 +197,20 @@
         status_code: [200, 404]
         validate_certs: "{{ openbao_secrets_validate_certs }}"
       register: openbao_secrets_seed_read
+      failed_when: false
+      until: openbao_secrets_seed_read.status | default(0) | int in [200, 404]
+      retries: "{{ openbao_secrets_seed_read_retries }}"
+      delay: "{{ openbao_secrets_seed_read_delay }}"
       changed_when: false
       check_mode: false
       no_log: true
+
+    - name: Report a failed stored-secret read without secret data
+      ansible.builtin.fail:
+        msg: >-
+          OpenBao KV read failed (HTTP {{ openbao_secrets_seed_read.status | default('none') }}):
+          {{ (openbao_secrets_seed_read.json | default({}, true)).errors | default([]) }}
+      when: openbao_secrets_seed_read.status | default(0) | int not in [200, 404]
 
     # A soft-deleted secret answers 404 with its metadata still present. Writing with that
     # version succeeds; cas=0 would not.

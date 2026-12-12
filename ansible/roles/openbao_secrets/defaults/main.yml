@@ -214,6 +214,10 @@ openbao_secrets_operator_domains:
   - observability
 
 # seed_generated (tasks/seed_generated.yml): every value here can be overridden per call.
+# Retry a fresh writer-token read until the new token and its policy are readable.
+openbao_secrets_seed_read_retries: 5
+# Wait briefly between attempts for the fresh writer token and policy to become visible.
+openbao_secrets_seed_read_delay: 2
 openbao_secrets_seed_mount: "{{ openbao_secrets_kv_mount }}"
 openbao_secrets_seed_addr: "{{ openbao_secrets_bao_addr | default('', true) }}"
 openbao_secrets_seed_token: ""

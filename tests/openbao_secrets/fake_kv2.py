@@ -9,7 +9,8 @@ absent), token lookup-self, sys/capabilities-self and token revoke-self. It reco
 every request so the playbook can assert what was sent.
 
 The /_test/ endpoints are for the playbook only: seed a secret, read state, alerts and
-the request log, arm one write failure, shut down. Revocation is recorded, not enforced.
+the request log, arm write and token lookup-self failures and capability denials, and
+shut down. Revocation is recorded, not enforced.
 """
 
 import argparse
@@ -21,7 +22,7 @@ from typing import Any
 STATE = {}  # data path -> {"version": int, "data": dict or None}
 LOG = []  # one entry per request, oldest first
 ALERTS = []  # ntfy messages, without any OpenBao values
-ARMED = {"fail_next_write": False}
+ARMED = {"fail_next_write": False, "deny_lookup_self": 0, "deny_capabilities": 0}
 HEALTH = {"status": 200}
 
 TOKENS = {
@@ -144,6 +145,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, {"errors": ["permission denied"]})
         if path == "/v1/auth/token/lookup-self":
             self._record("GET", path)
+            if ARMED["deny_lookup_self"] > 0:
+                ARMED["deny_lookup_self"] -= 1
+                return self._send(403, {"errors": ["permission denied"]})
             return self._send(200, {"data": TOKENS[token]})
         if path.startswith("/v1/") and "/data/" in path:
             data_path = path[len("/v1/"):]
@@ -193,6 +197,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(500 if token == "writer-revoke-fails" else 204)
         if path == "/v1/sys/capabilities-self":
             self._record("POST", path)
+            if ARMED["deny_capabilities"] > 0:
+                ARMED["deny_capabilities"] -= 1
+                return self._send(200, {"data": {p: ["deny"] for p in body.get("paths", [])}})
             caps = {p: capabilities_for(token, p) for p in body.get("paths", [])}
             return self._send(200, {"data": caps})
         if path.startswith("/v1/secret/data/"):
@@ -227,9 +234,17 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/_test/log-reset":
             LOG.clear()
             ALERTS.clear()
+            ARMED["deny_lookup_self"] = 0
+            ARMED["deny_capabilities"] = 0
             return self._send(200, {})
         if self.path == "/_test/arm-write-failure":
             ARMED["fail_next_write"] = True
+            return self._send(200, {})
+        if self.path == "/_test/arm-lookup-self-denial":
+            ARMED["deny_lookup_self"] = int(body.get("count", 0))
+            return self._send(200, {})
+        if self.path == "/_test/arm-capabilities-denial":
+            ARMED["deny_capabilities"] = int(body.get("count", 0))
             return self._send(200, {})
         if self.path == "/_test/health-status":
             HEALTH["status"] = int(body["status"])
