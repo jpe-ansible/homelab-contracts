@@ -179,13 +179,22 @@
         method: GET
         headers:
           X-Vault-Token: "{{ openbao_secrets_seed_token }}"
+          X-Vault-Inconsistent: forward-active-node
         # 404 is an absent or soft-deleted secret. Any other status, a denial included, fails the run.
         status_code: [200, 404]
         validate_certs: "{{ openbao_secrets_validate_certs }}"
       register: openbao_secrets_seed_read
+      failed_when: false
       changed_when: false
       check_mode: false
       no_log: true
+
+    - name: Report a failed stored-secret read without secret data
+      ansible.builtin.fail:
+        msg: >-
+          OpenBao KV read failed (HTTP {{ openbao_secrets_seed_read.status | default('none') }}):
+          {{ (openbao_secrets_seed_read.json | default({}, true)).errors | default([]) }}
+      when: openbao_secrets_seed_read.status | default(0) | int not in [200, 404]
 
     # A soft-deleted secret answers 404 with its metadata still present. Writing with that
     # version succeeds; cas=0 would not.
