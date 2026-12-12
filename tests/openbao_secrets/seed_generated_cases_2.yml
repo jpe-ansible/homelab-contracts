@@ -634,5 +634,103 @@
             | selectattr('path', 'equalto', 'secret/data/seed/identity-retry-fail')
             | list | length == 0
 
+- name: Case W - the writer capability read retries until the exact capabilities appear
+  vars:
+    openbao_secrets_seed_read_retries: 2
+    openbao_secrets_seed_read_delay: 0
+  block:
+    - name: W - reset the request log
+      ansible.builtin.uri:
+        url: "{{ fake_addr }}/_test/log-reset"
+        method: POST
+        status_code: [200]
+
+    - name: W - deny the first two writer capability reads
+      ansible.builtin.uri:
+        url: "{{ fake_addr }}/_test/arm-capabilities-denial"
+        method: POST
+        body_format: json
+        body: {count: 2}
+        status_code: [200]
+
+    - name: W - seed after the writer capabilities become exact
+      ansible.builtin.include_role:
+        name: openbao_secrets
+        tasks_from: seed_generated
+      vars:
+        openbao_secrets_seed_path: seed/capabilities-retry-ok
+        openbao_secrets_seed_check_capabilities: true
+        openbao_secrets_seed_fields:
+          - name: password
+            length: 10
+
+    - name: W - read the successful request log
+      ansible.builtin.uri:
+        url: "{{ fake_addr }}/_test/state"
+        return_content: true
+      register: state_w_ok
+
+    - name: W - assert the seed succeeded after exactly three capability reads
+      ansible.builtin.assert:
+        that:
+          - state_w_ok.json.state['secret/data/seed/capabilities-retry-ok'].version == 1
+          - >-
+            state_w_ok.json.log
+            | selectattr('method', 'equalto', 'POST')
+            | selectattr('path', 'equalto', '/v1/sys/capabilities-self')
+            | list | length == 3
+
+    - name: W - reset the request log before exhausting the retry limit
+      ansible.builtin.uri:
+        url: "{{ fake_addr }}/_test/log-reset"
+        method: POST
+        status_code: [200]
+
+    - name: W - deny all three writer capability reads
+      ansible.builtin.uri:
+        url: "{{ fake_addr }}/_test/arm-capabilities-denial"
+        method: POST
+        body_format: json
+        body: {count: 3}
+        status_code: [200]
+
+    - name: W - run expecting the writer capability assertion to fail
+      block:
+        - name: W - seed with all capability reads denied
+          ansible.builtin.include_role:
+            name: openbao_secrets
+            tasks_from: seed_generated
+          vars:
+            openbao_secrets_seed_path: seed/capabilities-retry-fail
+            openbao_secrets_seed_check_capabilities: true
+            openbao_secrets_seed_fields:
+              - name: password
+                length: 10
+      rescue:
+        - name: W - record the exhausted capability retry failure
+          ansible.builtin.set_fact:
+            case_w_failed: true
+
+    - name: W - read the exhausted retry request log
+      ansible.builtin.uri:
+        url: "{{ fake_addr }}/_test/state"
+        return_content: true
+      register: state_w_fail
+
+    - name: W - assert failure after three reads and no secret data write
+      ansible.builtin.assert:
+        that:
+          - case_w_failed | default(false) | bool
+          - >-
+            state_w_fail.json.log
+            | selectattr('method', 'equalto', 'POST')
+            | selectattr('path', 'equalto', '/v1/sys/capabilities-self')
+            | list | length == 3
+          - >-
+            state_w_fail.json.log
+            | selectattr('method', 'equalto', 'POST')
+            | selectattr('path', 'equalto', 'secret/data/seed/capabilities-retry-fail')
+            | list | length == 0
+
 - name: Run the generation guard cases
   ansible.builtin.import_tasks: seed_generated_cases_3.yml
