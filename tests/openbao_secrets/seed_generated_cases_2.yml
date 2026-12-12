@@ -415,6 +415,10 @@
         status_code: [200]
 
 - name: Case P - a KV authorization denial does not select local fallback values
+  vars:
+    # Keep the denial retry bounded in this test and assert the configured cap below.
+    openbao_secrets_seed_read_retries: 2
+    openbao_secrets_seed_read_delay: 0
   block:
     - name: P - reset the request log
       ansible.builtin.uri:
@@ -453,7 +457,11 @@
           - case_p_failed | default(false) | bool
           - case_p_result is not defined
           - state_p.json.log | selectattr('path', 'equalto', '/v1/sys/health') | list | length == 1
-          - state_p.json.log | selectattr('path', 'equalto', '/v1/secret/data/seed/denied') | list | length == 1
+          - >-
+            state_p.json.log
+            | selectattr('path', 'equalto', '/v1/secret/data/seed/denied')
+            | list | length
+            == (openbao_secrets_seed_read_retries | int + 1)
           - state_p.json.log | selectattr('method', 'equalto', 'POST') | list | length == 0
 
 - name: Case Q - the empty default fallback keeps OpenBao required
