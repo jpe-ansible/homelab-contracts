@@ -6,7 +6,7 @@ flowchart LR
   schemas["dryvist/homelab-contracts<br/>JSON Schema (incl. constants port block)"]:::schemaRepo
 
   tofu["dryvist/terraform-proxmox<br/>OpenTofu IaC"]:::tofuRepo
-  ansibleCluster["dryvist/ansible-proxmox<br/>Host config (B+C+D)"]:::ansibleRepo
+  ansibleCluster["jpe-ansible/ansible-homelab-proxmox<br/>Host config (B+C+D)"]:::ansibleRepo
   ansibleApps["dryvist/ansible-proxmox-apps<br/>App config inside VMs/LXCs"]:::ansibleRepo
 
   schemas -->|enforces constants block<br/>portMap shape| tofu
