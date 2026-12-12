@@ -7,7 +7,7 @@ flowchart LR
 
   tofu["dryvist/terraform-proxmox<br/>OpenTofu IaC"]:::tofuRepo
   ansibleCluster["dryvist/ansible-proxmox<br/>Host config (B+C+D)"]:::ansibleRepo
-  ansibleApps["dryvist/ansible-proxmox-apps<br/>App config inside VMs/LXCs"]:::ansibleRepo
+  ansibleApps["jpe-ansible/ansible-homelab-apps<br/>App config inside VMs/LXCs"]:::ansibleRepo
 
   schemas -->|enforces constants block<br/>portMap shape| tofu
   schemas -->|requirements.yml<br/>ansible-inventory-v1.json| ansibleCluster
