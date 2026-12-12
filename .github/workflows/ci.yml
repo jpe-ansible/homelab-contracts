@@ -351,6 +351,10 @@ jobs:
         env:
           ANSIBLE_ROLES_PATH: ansible/roles
         run: ansible-playbook -i localhost, tests/inventory_resolve/apply_owed_read_failure.yml
+      - name: Verify tier inventories merge into the base inventory
+        env:
+          ANSIBLE_ROLES_PATH: ansible/roles
+        run: ansible-playbook -i localhost, tests/inventory_resolve/tier_merge.yml
       # Source 3: a fresh runner cache rescues a failed store download; a stale
       # or missing one keeps the composed failure; a validated download is cached.
       - name: Verify the inventory cache fallback

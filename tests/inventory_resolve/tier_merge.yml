@@ -1,0 +1,91 @@
+---
+# Exercise the real inventory_resolve role with local base and tier files.
+# The base keeps every non-guest key; tier_logging.json is intentionally a
+# minimal guest-only object. ansible_inventory.json is the unsplit reference.
+- name: Merge tier inventory files and preserve the base-only result
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Load the unsplit reference inventory
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/fixtures/ansible_inventory.json"
+        name: inventory_resolve_expected
+
+    - name: Load the base-only expected inventory
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/fixtures/tier_merge_base.json"
+        name: inventory_resolve_expected_base
+
+    - name: Resolve the same base without any tier files
+      ansible.builtin.include_role:
+        name: inventory_resolve
+      vars:
+        inventory_resolve_path: "{{ playbook_dir }}/fixtures/tier_merge_base.json"
+        inventory_resolve_tier_paths: []
+        inventory_resolve_openbao_addr: ""
+        inventory_resolve_openbao_token: ""
+
+    - name: Base-only resolution matches the unmerged base exactly
+      ansible.builtin.assert:
+        that:
+          - tofu_data == inventory_resolve_expected_base
+          - inventory_resolve_tier_sources == []
+        fail_msg: >-
+          With no tier sources, tofu_data must remain exactly the base inventory
+          and inventory_resolve_tier_sources must be empty.
+
+    - name: Resolve the base inventory with one local tier file
+      ansible.builtin.include_role:
+        name: inventory_resolve
+      vars:
+        inventory_resolve_path: "{{ playbook_dir }}/fixtures/tier_merge_base.json"
+        inventory_resolve_tier_paths:
+          - "{{ playbook_dir }}/fixtures/tier_logging.json"
+        inventory_resolve_openbao_addr: ""
+        inventory_resolve_openbao_token: ""
+
+    - name: Tier merge restores the reference guests
+      ansible.builtin.assert:
+        that:
+          - tofu_data.containers == inventory_resolve_expected.containers
+          - >-
+              tofu_data.containers | length + tofu_data.vms | length ==
+              inventory_resolve_expected.containers | length + inventory_resolve_expected.vms | length
+          - inventory_resolve_tier_sources == [playbook_dir ~ '/fixtures/tier_logging.json']
+        fail_msg: >-
+          The tier inventory did not restore the reference container and guest
+          count, or its merged source was not recorded.
+
+    - name: Resolve two tiers that claim the same guest
+      block:
+        - name: Include the inventory role with duplicate tier ownership
+          ansible.builtin.include_role:
+            name: inventory_resolve
+          vars:
+            inventory_resolve_path: "{{ playbook_dir }}/fixtures/tier_merge_base.json"
+            inventory_resolve_tier_paths:
+              - "{{ playbook_dir }}/fixtures/tier_logging.json"
+              - "{{ playbook_dir }}/fixtures/tier_duplicate.json"
+            inventory_resolve_openbao_addr: ""
+            inventory_resolve_openbao_token: ""
+
+        - name: Mark unexpected success
+          ansible.builtin.set_fact:
+            inventory_resolve_tier_conflict_unexpected: true
+      rescue:
+        # The conflict fails inside a loop, so the message is on the failed
+        # item, not on the task result's top-level msg.
+        - name: Capture the ownership conflict message
+          ansible.builtin.set_fact:
+            inventory_resolve_tier_conflict_error: "{{ ansible_failed_result | to_json }}"
+
+    - name: The duplicate tier claim fails with a clear ownership message
+      ansible.builtin.assert:
+        that:
+          - inventory_resolve_tier_conflict_unexpected is not defined
+          - inventory_resolve_tier_conflict_error is search('Tier inventory ownership conflict')
+          - inventory_resolve_tier_conflict_error is search('fixture-container')
+        fail_msg: >-
+          Duplicate guest keys from two tier files must fail with an ownership
+          conflict message naming the guest.
