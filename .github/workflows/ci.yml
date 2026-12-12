@@ -42,10 +42,10 @@ jobs:
           python-version: "3.15"
       - name: Install PyYAML
         run: pip install 'pyyaml==6.*'
-      - name: Run model literal scanner and OpenBao read header tests
+      - name: Run model literal scanner and OpenBao seed consistency tests
         run: |
           python3 -m unittest discover -s tests -p 'test_model_literal_scan.py'
-          python3 -m unittest discover -s tests/openbao_secrets -p 'test_read_headers.py'
+          python3 -m unittest discover -s tests/openbao_secrets -p 'test_seed_consistency.py'
 
   validate-schema:
     name: validate examples against schemas
