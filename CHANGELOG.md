@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.95.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.94.0...v5.95.0) (2026-12-12)
+
+
+### Features
+
+* **inventory_resolve:** merge per-tier inventory objects ([#491](https://github.com/jpe-ansible/homelab-contracts/issues/491)) ([951386f](https://github.com/jpe-ansible/homelab-contracts/commit/951386f56d019226e7317b79e56c494af6360dc8))
+
+
+### Bug Fixes
+
+* **openbao_secrets:** retry the seed read while a new writer token propagates ([#490](https://github.com/jpe-ansible/homelab-contracts/issues/490)) ([e58df08](https://github.com/jpe-ansible/homelab-contracts/commit/e58df08c8ca3bd703169137658e6fd8f6d885ca2))
+
 ## [5.94.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.93.0...v5.94.0) (2026-12-09)
 
 
