@@ -158,7 +158,14 @@
             status_code: [200]
             validate_certs: "{{ openbao_secrets_validate_certs }}"
           register: openbao_secrets_seed_capabilities
-          until: openbao_secrets_seed_capabilities.status | default(0) | int == 200
+          # A 200 can still list deny while the new policy propagates, so wait for the exact capabilities.
+          until: >-
+            openbao_secrets_seed_capabilities.status | default(0) | int == 200
+            and (openbao_secrets_seed_capabilities.json.data.get(openbao_secrets_seed_data_path, []) | sort)
+            == ['create', 'read', 'update']
+            and (openbao_secrets_seed_capabilities.json.data.get(openbao_secrets_seed_metadata_path, []) | sort)
+            == ['read']
+          failed_when: false
           retries: "{{ openbao_secrets_seed_read_retries }}"
           delay: "{{ openbao_secrets_seed_read_delay }}"
           changed_when: false
@@ -168,6 +175,7 @@
         - name: Require create, read and update on data and read on metadata
           ansible.builtin.assert:
             that:
+              - openbao_secrets_seed_capabilities.status | default(0) | int == 200
               - >-
                 (openbao_secrets_seed_capabilities.json.data.get(openbao_secrets_seed_data_path, [])
                  | sort) == ['create', 'read', 'update']
