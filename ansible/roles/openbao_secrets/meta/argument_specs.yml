@@ -200,7 +200,9 @@ argument_specs:
         description: Before reading, assert the writer token's exact capabilities through C(sys/capabilities-self).
       openbao_secrets_seed_read_retries:
         type: int
-        description: Extra attempts for the capability check and the stored-secret read while a fresh writer token and its policy become readable.
+        description: >-
+          Extra attempts for the writer-token identity lookup, the capability check and the stored-secret read
+          while a fresh writer token and its policy become readable.
       openbao_secrets_seed_read_delay:
         type: int
         description: Seconds to wait between those attempts.

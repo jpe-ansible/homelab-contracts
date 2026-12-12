@@ -51,25 +51,30 @@ class SeedConsistencyTest(unittest.TestCase):
         self.assertEqual(defaults["openbao_secrets_seed_read_retries"], 5)
         self.assertEqual(defaults["openbao_secrets_seed_read_delay"], 2)
 
-    def test_new_writer_identity_and_capability_reads_retry_for_http_200(self):
-        contracts = (
-            (
-                "Read the writer token's identity",
-                "openbao_secrets_seed_identity.status | default(0) | int == 200",
-            ),
-            (
-                "Read the writer token's capabilities on the data and metadata paths",
-                "openbao_secrets_seed_capabilities.status | default(0) | int == 200",
-            ),
+    def test_new_writer_identity_read_retries_for_http_200(self):
+        task = named_task("Read the writer token's identity")
+        self.assertEqual(task["ansible.builtin.uri"]["status_code"], [200])
+        self.assertEqual(task["until"], "openbao_secrets_seed_identity.status | default(0) | int == 200")
+        self.assertEqual(task["retries"], RETRIES_VAR)
+        self.assertEqual(task["delay"], DELAY_VAR)
+        self.assertNotIn("failed_when", task)
+
+    def test_capability_read_retries_until_the_exact_capabilities_appear(self):
+        task = named_task("Read the writer token's capabilities on the data and metadata paths")
+        until = " ".join(task["until"].split())
+        self.assertEqual(task["ansible.builtin.uri"]["status_code"], [200])
+        self.assertIn("openbao_secrets_seed_capabilities.status | default(0) | int == 200", until)
+        self.assertIn("== ['create', 'read', 'update']", until)
+        self.assertIn("== ['read']", until)
+        self.assertEqual(task["retries"], RETRIES_VAR)
+        self.assertEqual(task["delay"], DELAY_VAR)
+        # The assert that follows fails the run when the capabilities never settle.
+        self.assertIs(task["failed_when"], False)
+        check = named_task("Require create, read and update on data and read on metadata")
+        self.assertIn(
+            "openbao_secrets_seed_capabilities.status | default(0) | int == 200",
+            check["ansible.builtin.assert"]["that"],
         )
-        for name, expected_until in contracts:
-            with self.subTest(task=name):
-                task = named_task(name)
-                self.assertEqual(task["ansible.builtin.uri"]["status_code"], [200])
-                self.assertEqual(task["until"], expected_until)
-                self.assertEqual(task["retries"], RETRIES_VAR)
-                self.assertEqual(task["delay"], DELAY_VAR)
-                self.assertNotIn("failed_when", task)
 
     def test_forwarding_header_is_never_sent_without_an_index(self):
         for task in all_tasks():
