@@ -75,7 +75,7 @@ jobs:
         router_contract_ref=v2.7.0
         router_names_dir="$RUNNER_TEMP/router-names"
         mkdir -p "$router_names_dir"
-        release_url="https://github.com/dryvist/ansible-proxmox-ai/releases/download/$router_contract_ref"
+        release_url="https://github.com/jpe-ansible/ansible-homelab-ai/releases/download/$router_contract_ref"
         curl --fail --silent --show-error --location --retry 3 \
           "$release_url/servable-aliases.json" \
           --output "$router_names_dir/servable-aliases.json"

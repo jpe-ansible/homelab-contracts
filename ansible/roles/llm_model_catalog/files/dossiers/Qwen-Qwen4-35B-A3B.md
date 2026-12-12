@@ -142,25 +142,25 @@ status: started
 ## 4. Evaluation and comparison
 
 - Benchmark: llama-bench UD-Q6_K_XL prompt eval, 512-token prompt, RTX PRO 6000 96 GB; score: 2403; date: 2026-12-04;
-  source: <https://github.com/dryvist/ansible-proxmox-ai/pull/3146>
+  source: <https://github.com/jpe-ansible/ansible-homelab-ai/pull/3146>
 
 - Benchmark: llama-bench UD-Q6_K_XL prompt eval, 4096-token prompt, RTX PRO 6000 96 GB; score: 2366; date: 2026-12-04;
-  source: <https://github.com/dryvist/ansible-proxmox-ai/pull/3146>
+  source: <https://github.com/jpe-ansible/ansible-homelab-ai/pull/3146>
 
 - Benchmark: llama-bench UD-Q6_K_XL generation, tg128, RTX PRO 6000 96 GB; score: 176; date: 2026-12-04;
-  source: <https://github.com/dryvist/ansible-proxmox-ai/pull/3146>
+  source: <https://github.com/jpe-ansible/ansible-homelab-ai/pull/3146>
 
 - Benchmark: llama-bench UD-Q4_K_XL prompt eval, 512-token prompt, RTX PRO 6000 96 GB; score: 2641; date: 2026-12-04;
-  source: <https://github.com/dryvist/ansible-proxmox-ai/pull/3146>
+  source: <https://github.com/jpe-ansible/ansible-homelab-ai/pull/3146>
 
 - Benchmark: llama-bench UD-Q4_K_XL prompt eval, 4096-token prompt, RTX PRO 6000 96 GB; score: 2555; date: 2026-12-04;
-  source: <https://github.com/dryvist/ansible-proxmox-ai/pull/3146>
+  source: <https://github.com/jpe-ansible/ansible-homelab-ai/pull/3146>
 
 - Benchmark: llama-bench UD-Q4_K_XL generation, tg128, RTX PRO 6000 96 GB; score: 182; date: 2026-12-04;
-  source: <https://github.com/dryvist/ansible-proxmox-ai/pull/3146>
+  source: <https://github.com/jpe-ansible/ansible-homelab-ai/pull/3146>
 
 Dated run, observed 2026-12-04, recorded with the artifact merge in
-dryvist/ansible-proxmox-ai#3146:
+jpe-ansible/ansible-homelab-ai#3146:
 
 - Runtime: llama.cpp `b12969`, CUDA build, one RTX PRO 6000 96 GB.
 - Settings: `-ngl 99 -fa 1 -lm none -t 2`, 3 repeats x 2 passes; prompt eval

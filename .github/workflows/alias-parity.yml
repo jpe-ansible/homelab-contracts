@@ -23,7 +23,7 @@ on:
         default: ""
       router-contract-ref:
         description: >-
-          Optional dryvist/ansible-proxmox-ai release tag containing
+          Optional jpe-ansible/ansible-homelab-ai release tag containing
           servable-aliases.json and its checksum; empty skips router validation.
         required: false
         type: string
@@ -85,7 +85,7 @@ jobs:
           fi
           router_names_dir="$RUNNER_TEMP/router-names"
           mkdir -p "$router_names_dir"
-          release_url="https://github.com/dryvist/ansible-proxmox-ai/releases/download/$ROUTER_CONTRACT_REF"
+          release_url="https://github.com/jpe-ansible/ansible-homelab-ai/releases/download/$ROUTER_CONTRACT_REF"
           curl --fail --silent --show-error --location --retry 3 \
             "$release_url/servable-aliases.json" \
             --output "$router_names_dir/servable-aliases.json"
