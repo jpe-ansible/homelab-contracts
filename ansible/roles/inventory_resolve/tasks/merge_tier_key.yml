@@ -1,0 +1,47 @@
+---
+- name: Read guest keys from this tier inventory
+  ansible.builtin.set_fact:
+    inventory_resolve_tier_guest_keys: >-
+      {{ inventory_resolve_tier_data[inventory_resolve_tier_merge_key]
+         | default({}) | dict2items | map(attribute='key') | list }}
+
+- name: Fail when two tier inventories claim the same guest key
+  ansible.builtin.fail:
+    msg: >-
+      Tier inventory ownership conflict for
+      {{ inventory_resolve_tier_merge_key }} guest '{{ inventory_resolve_tier_guest_key }}':
+      both '{{ (inventory_resolve_tier_guest_owners | default({})
+                 ).get(inventory_resolve_tier_merge_key, {}
+                 ).get(inventory_resolve_tier_guest_key, '') }}'
+      and '{{ inventory_resolve_tier_source_name }}' claim it.
+  loop: "{{ inventory_resolve_tier_guest_keys }}"
+  loop_control:
+    loop_var: inventory_resolve_tier_guest_key
+    label: "{{ inventory_resolve_tier_guest_key }}"
+  when: >-
+    (inventory_resolve_tier_guest_owners | default({})
+      ).get(inventory_resolve_tier_merge_key, {}
+      ).get(inventory_resolve_tier_guest_key, '') | length > 0
+
+- name: Record tier guest ownership
+  ansible.builtin.set_fact:
+    inventory_resolve_tier_guest_owners: >-
+      {{ (inventory_resolve_tier_guest_owners | default({})) | combine({
+           inventory_resolve_tier_merge_key:
+             ((inventory_resolve_tier_guest_owners | default({}))
+               .get(inventory_resolve_tier_merge_key, {}))
+             | combine({inventory_resolve_tier_guest_key: inventory_resolve_tier_source_name})
+         }) }}
+  loop: "{{ inventory_resolve_tier_guest_keys }}"
+  loop_control:
+    loop_var: inventory_resolve_tier_guest_key
+    label: "{{ inventory_resolve_tier_guest_key }}"
+
+- name: Merge this tier's guests into tofu_data
+  ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — contract fact
+    tofu_data: >-
+      {{ tofu_data | combine({
+           inventory_resolve_tier_merge_key:
+             (tofu_data[inventory_resolve_tier_merge_key] | default({}))
+             | combine(inventory_resolve_tier_data[inventory_resolve_tier_merge_key] | default({}))
+         }) }}

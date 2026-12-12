@@ -1,0 +1,26 @@
+---
+- name: Load tier inventory JSON
+  block:
+    - name: Include one tier inventory
+      ansible.builtin.include_vars:
+        file: "{{ inventory_resolve_tier_source_path }}"
+        name: inventory_resolve_tier_data
+  rescue:
+    - name: Fail clearly when a tier inventory cannot be parsed
+      ansible.builtin.fail:
+        msg: >-
+          Could not parse tier inventory JSON from
+          '{{ inventory_resolve_tier_source_name }}'
+          ({{ inventory_resolve_tier_source_path }}).
+
+- name: Merge each tier guest class
+  ansible.builtin.include_tasks: merge_tier_key.yml
+  loop: "{{ inventory_resolve_tier_merge_keys }}"
+  loop_control:
+    loop_var: inventory_resolve_tier_merge_key
+    label: "{{ inventory_resolve_tier_merge_key }}"
+
+- name: Record the merged tier source
+  ansible.builtin.set_fact:
+    inventory_resolve_tier_sources: >-
+      {{ inventory_resolve_tier_sources + [inventory_resolve_tier_source_name] }}

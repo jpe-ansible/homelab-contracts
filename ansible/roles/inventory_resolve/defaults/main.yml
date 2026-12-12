@@ -21,6 +21,12 @@ inventory_resolve_openbao_path: platform/object-storage
 inventory_resolve_openbao_validate_certs: true
 inventory_resolve_onprem_default_uri: "s3://iac-inventory/ansible_inventory.json"
 
+# Tier inventories share the base inventory's bucket and put their guests under
+# this object-key prefix. Local files are useful for pinned runs and tests.
+inventory_resolve_tier_prefix: "ansible_inventory/"
+inventory_resolve_tier_paths: "{{ lookup('env', 'TOFU_INVENTORY_TIER_PATHS') | default('', true) | split(',') | select | list }}"
+inventory_resolve_tier_merge_keys: [containers, vms, docker_vms]
+
 # Maximum seconds to establish a connection to the object store.
 inventory_resolve_s3_connect_timeout_seconds: 10
 # Maximum seconds to wait for a response from the object store.
