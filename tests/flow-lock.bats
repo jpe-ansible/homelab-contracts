@@ -12,6 +12,8 @@ setup() {
   unset OPENBAO_APPROLE_APPROLE_ISSUER_ROLE_ID OPENBAO_APPROLE_APPROLE_ISSUER_SECRET_ID
   unset FLOW_LOCK_BOOTSTRAP FLOW_LOCK_LEASE_ID
   unset S3_ENDPOINT S3_ACCESS_KEY S3_SECRET_KEY
+  unset DEPLOYMENT_JSON_BACKEND DEPLOYMENT_JSON_KV_MOUNT DEPLOYMENT_JSON_KV_PATH
+  unset DEPLOYMENT_JSON_S3_URI DEPLOYMENT_JSON_IF_MATCH
 }
 
 fake_flow_lock_openbao() {
@@ -139,6 +141,10 @@ case "$path" in
       response="${FLOW_LOCK_FIXTURE_DESTROY_RESPONSE:-}"
       status="${FLOW_LOCK_FIXTURE_DESTROY_STATUS:-204}"
     fi
+    ;;
+  auth/token/revoke-self)
+    response=''
+    status=204
     ;;
   secret/data/locks/global)
     if [ "$method" = POST ]; then
@@ -477,6 +483,29 @@ DESTROY_RECONCILE=$'POST\tauth/approle/role/openbao-reconcile/secret-id-accessor
   [ "$(grep -c $'POST\tsecret/data/locks/global\tflow-lock-token' "$FLOW_LOCK_API_LOG")" -eq 1 ]
   [ "$(grep -c $'GET\tsecret/data/locks/global\tflow-lock-token' "$FLOW_LOCK_API_LOG")" -eq 1 ]
   grep -Fx $'DELETE\tsecret/metadata/locks/global\tflow-lock-token\t-' "$FLOW_LOCK_API_LOG"
+  [ "$(grep -c 'auth/token/revoke-self' "$FLOW_LOCK_API_LOG")" -eq 0 ]
+}
+
+@test "flow-lock --kv-session passes the scoped session only to the child and revokes it" {
+  approle_env
+
+  run "$FLOW_LOCK" run --ttl 3s --timeout 0 --kv-session -- sh -c 'test "$BAO_ADDR" = https://fixture && test "$BAO_TOKEN" = flow-lock-token && test -z "${OPENBAO_APPROLE_APPROLE_ISSUER_ROLE_ID:-}" && test -z "${OPENBAO_APPROLE_APPROLE_ISSUER_SECRET_ID:-}"'
+
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"flow-lock-token"* ]]
+  [[ "$output" != *"issuer-token"* ]]
+  grep -Fx $'DELETE\tsecret/metadata/locks/global\tflow-lock-token\t-' "$FLOW_LOCK_API_LOG"
+  grep -Fx $'POST\tauth/token/revoke-self\tflow-lock-token\t-' "$FLOW_LOCK_API_LOG"
+}
+
+@test "flow-lock --kv-session revokes the session after a failing child" {
+  approle_env
+
+  run "$FLOW_LOCK" run --ttl 3s --timeout 0 --kv-session -- sh -c 'test "$BAO_TOKEN" = flow-lock-token && exit 7'
+
+  [ "$status" -eq 7 ]
+  [[ "$output" != *"flow-lock-token"* ]]
+  grep -Fx $'POST\tauth/token/revoke-self\tflow-lock-token\t-' "$FLOW_LOCK_API_LOG"
 }
 
 @test "flow-lock run acquires an absent key with cas=0" {
@@ -627,13 +656,13 @@ DESTROY_RECONCILE=$'POST\tauth/approle/role/openbao-reconcile/secret-id-accessor
 @test "deployment-json put under a lease still requires store creds" {
   tmp="$BATS_TEST_TMPDIR/d.json"
   echo '{}' > "$tmp"
-  FLOW_LOCK_LEASE_ID=test-lease run "$DEPLOYMENT_JSON" put "$tmp" --schema /dev/null
+  DEPLOYMENT_JSON_BACKEND=s3 FLOW_LOCK_LEASE_ID=test-lease run "$DEPLOYMENT_JSON" put "$tmp" --schema /dev/null
   [ "$status" -eq 64 ]
   [[ "$output" == *"S3_ENDPOINT"* ]]
 }
 
 @test "deployment-json fetch without store creds exits 64" {
-  run "$DEPLOYMENT_JSON" fetch
+  DEPLOYMENT_JSON_BACKEND=s3 run "$DEPLOYMENT_JSON" fetch
   [ "$status" -eq 64 ]
   [[ "$output" == *"S3_ENDPOINT"* ]]
 }
@@ -663,11 +692,12 @@ fake_store() {
   echo '{}' > "$SCHEMA"
   export PATH="$STUB:$PATH"
   export S3_ENDPOINT=http://stub S3_ACCESS_KEY=k S3_SECRET_KEY=s
+  export DEPLOYMENT_JSON_BACKEND=s3
   export DEPLOYMENT_JSON_S3_URI="s3://bucket/deployment.json"
   export FLOW_LOCK_LEASE_ID=test-lease
 }
 
-@test "the object location defaults instead of demanding an env prefix" {
+@test "deployment-json s3 fallback uses the default object location" {
   pub="$BATS_TEST_TMPDIR/pub.json"
   echo '{"containers":{"keep":{}}}' > "$pub"
   fake_store "$pub"
@@ -678,6 +708,7 @@ fake_store() {
   run "$DEPLOYMENT_JSON" fetch "$BATS_TEST_TMPDIR/out.json"
   [ "$status" -eq 0 ]
   [[ "$output" != *"missing DEPLOYMENT_JSON_S3_URI"* ]]
+  cmp "$pub" "$BATS_TEST_TMPDIR/out.json"
 }
 
 @test "deployment-json edit succeeds after an upload and cleans up safely" {
@@ -816,4 +847,241 @@ fake_store() {
   [ "$status" -eq 65 ]
   [[ "$output" == *"doomed"* ]]
   [[ "$output" != *"uploaded"* ]]
+}
+
+# ---- deployment-json: KV v2 -------------------------------------------------
+
+fake_kv_store() {
+  local published="$1" version="${2:-7}"
+  STUB="$BATS_TEST_TMPDIR/stub"
+  mkdir -p "$STUB"
+  export DEPLOYMENT_KV_FIXTURE_DOCUMENT="$BATS_TEST_TMPDIR/kv-document.json"
+  export DEPLOYMENT_KV_FIXTURE_VERSION="$BATS_TEST_TMPDIR/kv-version"
+  export DEPLOYMENT_KV_FIXTURE_REQUEST="$BATS_TEST_TMPDIR/kv-request.json"
+  export DEPLOYMENT_KV_FIXTURE_CALLS="$BATS_TEST_TMPDIR/kv-calls"
+  if [ -f "$published" ]; then
+    cp "$published" "$DEPLOYMENT_KV_FIXTURE_DOCUMENT"
+  else
+    version=0
+  fi
+  printf '%s' "$version" > "$DEPLOYMENT_KV_FIXTURE_VERSION"
+  : > "$DEPLOYMENT_KV_FIXTURE_CALLS"
+  cat > "$STUB/curl" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+method=GET
+url=""
+config=""
+request_data=""
+data_arg=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -X|--request) method="$2"; shift 2 ;;
+    -H|--header|-w|--write-out|--max-time) shift 2 ;;
+    --config) config="$2"; shift 2 ;;
+    -d|--data|--data-binary) data_arg="$2"; shift 2 ;;
+    */v1/*) url="$1"; shift ;;
+    *) shift ;;
+  esac
+done
+auth_token=""
+if [ "$config" = - ]; then
+  config=/dev/stdin
+fi
+if [ -n "$config" ]; then
+  while IFS= read -r line; do
+    case "$line" in
+      'header = "X-Vault-Token: '*)
+        auth_token="${line#*X-Vault-Token: }"
+        auth_token="${auth_token%\"}"
+        ;;
+    esac
+  done < "$config"
+fi
+case "$data_arg" in
+  @-) request_data="$(cat)" ;;
+  @*) request_data="$(cat "${data_arg#@}")" ;;
+  *) request_data="$data_arg" ;;
+esac
+path="${url#*/v1/}"
+printf '%s\t%s\n' "$method" "$path" >> "$DEPLOYMENT_KV_FIXTURE_CALLS"
+response='{"errors":["fixture did not match"]}'
+status=404
+if [ "$auth_token" != kv-session-token ]; then
+  response='{"errors":["permission denied"]}'
+  status=403
+elif [ "$path" = "${DEPLOYMENT_JSON_KV_MOUNT:-config}/data/${DEPLOYMENT_JSON_KV_PATH:-iac/deployment}" ]; then
+  version="$(cat "$DEPLOYMENT_KV_FIXTURE_VERSION")"
+  case "$method" in
+    GET)
+      if [ -f "$DEPLOYMENT_KV_FIXTURE_DOCUMENT" ]; then
+        response="$(jq -nc --rawfile json "$DEPLOYMENT_KV_FIXTURE_DOCUMENT" --argjson version "$version" \
+          '{data:{data:{json:$json},metadata:{version:$version}}}')"
+        status=200
+      fi
+      ;;
+    POST|PUT)
+      printf '%s' "$request_data" > "$DEPLOYMENT_KV_FIXTURE_REQUEST"
+      cas="$(jq -er '.options.cas' <<<"$request_data")"
+      if [ "${DEPLOYMENT_KV_FIXTURE_CONFLICT:-0}" = 1 ] || [ "$cas" != "$version" ]; then
+        response='{"errors":["check-and-set parameter did not match the current version"]}'
+        status=400
+      else
+        jq -jr '.data.json' <<<"$request_data" > "$DEPLOYMENT_KV_FIXTURE_DOCUMENT"
+        version="$((version + 1))"
+        printf '%s' "$version" > "$DEPLOYMENT_KV_FIXTURE_VERSION"
+        response="$(jq -nc --argjson version "$version" '{data:{version:$version}}')"
+        status=200
+      fi
+      ;;
+  esac
+fi
+printf '%s\n%s\n' "$response" "$status"
+SH
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$STUB/check-jsonschema"
+  chmod +x "$STUB/curl" "$STUB/check-jsonschema"
+  SCHEMA="$BATS_TEST_TMPDIR/schema.json"
+  echo '{}' > "$SCHEMA"
+  export PATH="$STUB:$PATH"
+  export BAO_ADDR=https://fixture BAO_TOKEN=kv-session-token
+  export DEPLOYMENT_JSON_BACKEND=kv FLOW_LOCK_LEASE_ID=test-lease
+}
+
+@test "deployment-json defaults to KV and fetches the json field from the data endpoint" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  printf '{"containers":{"keep":{}}}\n\n' > "$pub"
+  fake_kv_store "$pub"
+  unset DEPLOYMENT_JSON_BACKEND
+
+  run "$DEPLOYMENT_JSON" fetch "$BATS_TEST_TMPDIR/out.json"
+
+  [ "$status" -eq 0 ]
+  cmp "$pub" "$BATS_TEST_TMPDIR/out.json"
+  grep -Fx $'GET\tconfig/data/iac/deployment' "$DEPLOYMENT_KV_FIXTURE_CALLS"
+  [[ "$output" != *"kv-session-token"* ]]
+}
+
+@test "deployment-json KV fetch honors the configured mount and path" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  echo '{}' > "$pub"
+  fake_kv_store "$pub"
+  export DEPLOYMENT_JSON_KV_MOUNT=alternate DEPLOYMENT_JSON_KV_PATH=copies/deployment
+
+  run "$DEPLOYMENT_JSON" fetch "$BATS_TEST_TMPDIR/out.json"
+
+  [ "$status" -eq 0 ]
+  cmp "$pub" "$BATS_TEST_TMPDIR/out.json"
+  grep -Fx $'GET\talternate/data/copies/deployment' "$DEPLOYMENT_KV_FIXTURE_CALLS"
+}
+
+@test "deployment-json KV put sends the version read as CAS and only the json field" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  new="$BATS_TEST_TMPDIR/new.json"
+  echo '{"containers":{"keep":{}}}' > "$pub"
+  printf '{"containers":{"keep":{},"added":{}}}\n\n' > "$new"
+  fake_kv_store "$pub" 7
+
+  run "$DEPLOYMENT_JSON" put "$new" --schema "$SCHEMA"
+
+  [ "$status" -eq 0 ]
+  jq -e '.options.cas == 7 and (.data | keys) == ["json"] and (.data.json | type) == "string"' \
+    "$DEPLOYMENT_KV_FIXTURE_REQUEST"
+  cmp "$new" "$DEPLOYMENT_KV_FIXTURE_DOCUMENT"
+  [[ "$output" != *"kv-session-token"* ]]
+}
+
+@test "deployment-json KV put creates an absent document with CAS zero" {
+  new="$BATS_TEST_TMPDIR/new.json"
+  echo '{"containers":{"first":{}}}' > "$new"
+  fake_kv_store "$BATS_TEST_TMPDIR/absent.json"
+
+  run "$DEPLOYMENT_JSON" put "$new" --schema "$SCHEMA"
+
+  [ "$status" -eq 0 ]
+  jq -e '.options.cas == 0' "$DEPLOYMENT_KV_FIXTURE_REQUEST"
+  cmp "$new" "$DEPLOYMENT_KV_FIXTURE_DOCUMENT"
+}
+
+@test "deployment-json KV put fails hard on a CAS conflict" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  new="$BATS_TEST_TMPDIR/new.json"
+  echo '{"containers":{"keep":{}}}' > "$pub"
+  echo '{"containers":{"keep":{},"added":{}}}' > "$new"
+  fake_kv_store "$pub" 7
+  export DEPLOYMENT_KV_FIXTURE_CONFLICT=1
+
+  run "$DEPLOYMENT_JSON" put "$new" --schema "$SCHEMA"
+
+  [ "$status" -eq 70 ]
+  [[ "$output" == *"conditional upload failed"* ]]
+  [[ "$output" == *"CAS"* ]]
+  [[ "$output" != *"uploaded"* ]]
+  cmp "$pub" "$DEPLOYMENT_KV_FIXTURE_DOCUMENT"
+}
+
+@test "deployment-json KV put refuses a document over 900000 bytes before uploading" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  new="$BATS_TEST_TMPDIR/new.json"
+  echo '{}' > "$pub"
+  printf '{"x":"%*s"}' 899993 '' | tr ' ' x > "$new"
+  [ "$(wc -c < "$new" | tr -d ' ')" -eq 900001 ]
+  fake_kv_store "$pub"
+
+  run "$DEPLOYMENT_JSON" put "$new" --schema "$SCHEMA"
+
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"900000"* ]]
+  [ ! -e "$DEPLOYMENT_KV_FIXTURE_REQUEST" ]
+  cmp "$pub" "$DEPLOYMENT_KV_FIXTURE_DOCUMENT"
+}
+
+@test "deployment-json KV refuses without an authenticated session" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  echo '{}' > "$pub"
+  fake_kv_store "$pub"
+  unset BAO_TOKEN
+
+  run "$DEPLOYMENT_JSON" fetch
+
+  [ "$status" -eq 64 ]
+  [[ "$output" == *"BAO_TOKEN"* ]]
+  [[ "$output" == *"--kv-session"* ]]
+  [ ! -s "$DEPLOYMENT_KV_FIXTURE_CALLS" ]
+}
+
+@test "deployment-json KV put preserves the container-deletion guard" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  new="$BATS_TEST_TMPDIR/new.json"
+  echo '{"containers":{"keep":{},"doomed":{}}}' > "$pub"
+  echo '{"containers":{"keep":{}}}' > "$new"
+  fake_kv_store "$pub"
+
+  run "$DEPLOYMENT_JSON" put "$new" --schema "$SCHEMA"
+
+  [ "$status" -eq 65 ]
+  [[ "$output" == *"would DELETE"* ]]
+  [[ "$output" == *"doomed"* ]]
+  [ ! -e "$DEPLOYMENT_KV_FIXTURE_REQUEST" ]
+  cmp "$pub" "$DEPLOYMENT_KV_FIXTURE_DOCUMENT"
+}
+
+@test "deployment-json migrate copies S3 bytes to KV and prints both SHA-256 values" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  printf '{"containers":{"keep":{}}}\n\n' > "$pub"
+  fake_store "$pub"
+  fake_kv_store "$BATS_TEST_TMPDIR/absent.json"
+
+  run "$DEPLOYMENT_JSON" migrate
+
+  [ "$status" -eq 0 ]
+  cmp "$pub" "$DEPLOYMENT_KV_FIXTURE_DOCUMENT"
+  jq -e '.options.cas == 0' "$DEPLOYMENT_KV_FIXTURE_REQUEST"
+  if command -v sha256sum >/dev/null; then
+    digest="$(sha256sum "$pub")"
+  else
+    digest="$(shasum -a 256 "$pub")"
+  fi
+  digest="${digest%% *}"
+  [ "$(printf '%s\n' "$output" | grep -o "$digest" | wc -l | tr -d ' ')" -eq 2 ]
+  [[ "$output" != *"kv-session-token"* ]]
 }

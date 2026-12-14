@@ -4,7 +4,7 @@
 # Every mutating flow (tofu plan/apply, ansible-playbook, deployment.json edits,
 # inventory sync) runs as:
 #
-#   flow-lock run --flow deployment-edit --creds rustfs -- deployment-json edit
+#   flow-lock run --flow deployment-edit --kv-session -- deployment-json edit
 #
 # The lease is one OpenBao KV v2 key (create-if-absent via cas=0; the KV version
 # number is the fencing token). Runtime credentials live ONLY in OpenBao and are
@@ -44,14 +44,14 @@ EX_TEMPFAIL=75
 usage() {
   cat <<'EOF'
 Usage:
-  flow-lock run [--flow NAME] [--ttl 15m] [--timeout 10m] [--creds a,b,...] -- CMD [ARGS...]
+  flow-lock run [--flow NAME] [--ttl 15m] [--timeout 10m] [--creds a,b,...] [--kv-session] -- CMD [ARGS...]
   flow-lock approle-token ROLE
   flow-lock status
   flow-lock break --reason STR [--yes]
   flow-lock release --lease-id UUID
   flow-lock help
 
-run      Acquire the global lease, inject gated creds, exec CMD, release.
+run      Acquire the global lease, inject gated creds, optionally pass the OpenBao session, exec CMD, release.
 approle-token ROLE  Mint and log in with one fresh secret_id for ROLE.
 status   Show the current lease holder (if any).
 break    Force-break a stuck lease (audited; prompts unless --yes).
@@ -430,13 +430,14 @@ inject_creds() {
 # ---- subcommands ------------------------------------------------------------
 
 cmd_run() {
-  FLOW_NAME="manual"; local ttl="15m" timeout="10m" creds=""
+  FLOW_NAME="manual"; local ttl="15m" timeout="10m" creds="" kv_session=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --flow) FLOW_NAME="$2"; shift 2 ;;
       --ttl) ttl="$2"; shift 2 ;;
       --timeout) timeout="$2"; shift 2 ;;
       --creds) creds="$2"; shift 2 ;;
+      --kv-session) kv_session=1; shift ;;
       --) shift; break ;;
       *) die "unknown option for run: $1" "$EX_USAGE" ;;
     esac
@@ -449,6 +450,7 @@ cmd_run() {
     log "BOOTSTRAP MODE: NO lease held, NO gated creds injected."
     log "Only valid for managing OpenBao itself while it is down."
     log "==============================================================="
+    [ "$kv_session" -eq 0 ] || die "--kv-session is unavailable in bootstrap mode" "$EX_USAGE"
     "$@"; exit $?
   fi
 
@@ -470,15 +472,55 @@ cmd_run() {
   # function" false positive reported under different shellcheck versions.
   # shellcheck disable=SC2329,SC2317
   cleanup() {
+    local exit_code=$?
+    trap - EXIT
     kill "$renewer_pid" 2>/dev/null || true
     wait "$renewer_pid" 2>/dev/null || true
-    if [ "$(cat "$RENEW_STATE" 2>/dev/null)" != "LOST" ]; then
-      read_lease
-      if [ -n "$CUR_DATA" ] && [ "$(jq -r '.lease_id' <<<"$CUR_DATA")" = "$LEASE_ID" ]; then
-        meta_delete && log "lease released"
+    if [ "$kv_session" -eq 1 ]; then
+      if [ "$(cat "$RENEW_STATE" 2>/dev/null)" != "LOST" ]; then
+        local lease_response lease_status lease_body
+        lease_response="$(bao_api_with_token GET "$(kv_data_path "$FLOW_LOCK_KEY")" "$BAO_TOKEN_CACHED" '')" || lease_response=""
+        if [ -n "$lease_response" ]; then
+          lease_status="${lease_response##*$'\n'}"
+          lease_body="${lease_response%$'\n'*}"
+          if [ "$lease_status" = 200 ] && [ "$(jq -r '.data.data.lease_id // empty' <<<"$lease_body" 2>/dev/null)" = "$LEASE_ID" ]; then
+            lease_response="$(bao_api_with_token DELETE "$(kv_meta_path "$FLOW_LOCK_KEY")" "$BAO_TOKEN_CACHED" '')" || lease_response=""
+            lease_status="${lease_response##*$'\n'}"
+            case "$lease_status" in
+              200|204) log "lease released" ;;
+              *) log "lease release failed (HTTP ${lease_status:-unknown})" ;;
+            esac
+          fi
+        else
+          log "lease release check failed"
+        fi
+      fi
+    else
+      if [ "$(cat "$RENEW_STATE" 2>/dev/null)" != "LOST" ]; then
+        read_lease
+        if [ -n "$CUR_DATA" ] && [ "$(jq -r '.lease_id' <<<"$CUR_DATA")" = "$LEASE_ID" ]; then
+          meta_delete && log "lease released"
+        fi
+      fi
+    fi
+    if [ "$kv_session" -eq 1 ]; then
+      local revoke_response revoke_status
+      if revoke_response="$(bao_api_with_token POST "auth/token/revoke-self" "$BAO_TOKEN_CACHED" '')"; then
+        revoke_status="${revoke_response##*$'\n'}"
+        case "$revoke_status" in
+          200|204) BAO_TOKEN_CACHED="" ;;
+          *)
+            log "OpenBao session revocation failed (HTTP $revoke_status)"
+            [ "$exit_code" -ne 0 ] || exit_code="$EX_SOFTWARE"
+            ;;
+        esac
+      else
+        log "OpenBao session revocation failed"
+        [ "$exit_code" -ne 0 ] || exit_code="$EX_SOFTWARE"
       fi
     fi
     rm -f "$RENEW_STATE"
+    exit "$exit_code"
   }
   trap cleanup EXIT
 
@@ -492,7 +534,11 @@ cmd_run() {
   export FLOW_LOCK_EXPIRES_AT="$(( $(date +%s) + ttl_s ))"
 
   local rc=0
-  "$@" || rc=$?
+  if [ "$kv_session" -eq 1 ]; then
+    BAO_ADDR="$BAO_ADDR" BAO_TOKEN="$BAO_TOKEN_CACHED" "$@" || rc=$?
+  else
+    "$@" || rc=$?
+  fi
   local renew_state
   renew_state="$(cat "$RENEW_STATE" 2>/dev/null || true)"
   if [ "$renew_state" = "LOST" ]; then
