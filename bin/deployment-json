@@ -112,12 +112,28 @@ fetch_s3_to() {
 }
 
 kv_api() {
-  local method="$1" path="$2" body="${3:-}"
+  local method="$1" path="$2" body="${3:-}" body_file="" curl_status=0
   local args=(--config - -sS --max-time "${DEPLOYMENT_JSON_API_MAX_TIME:-30}"
     -X "$method" -H 'Content-Type: application/json' -w '\n%{http_code}'
     "$BAO_ADDR/v1/$path")
-  [ -n "$body" ] && args+=(-d "$body")
-  printf 'header = "X-Vault-Token: %s"\n' "$BAO_TOKEN" | curl "${args[@]}"
+  if [ -n "$body" ]; then
+    body_file="$(mktemp)" || die "could not create temporary KV request body file"
+    chmod 600 "$body_file" || { rm -f "$body_file"; die "could not secure temporary KV request body file"; }
+    if ! printf '%s' "$body" > "$body_file"; then
+      rm -f "$body_file"
+      die "could not write temporary KV request body file"
+    fi
+    args+=(--data-binary "@$body_file")
+  fi
+  if printf 'header = "X-Vault-Token: %s"\n' "$BAO_TOKEN" | curl "${args[@]}"; then
+    curl_status=0
+  else
+    curl_status=$?
+  fi
+  if [ -n "$body_file" ]; then
+    rm -f "$body_file" || die "could not remove temporary KV request body file"
+  fi
+  return "$curl_status"
 }
 
 kv_call() {
@@ -365,8 +381,13 @@ cmd_put() {
 }
 
 sha256_file() {
-  command -v shasum >/dev/null || die "shasum not found"
-  shasum -a 256 "$1" | awk '{print $1}'
+  if command -v shasum >/dev/null; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  elif command -v sha256sum >/dev/null; then
+    sha256sum "$1" | awk '{print $1}'
+  else
+    die "neither shasum nor sha256sum is available for SHA-256 checksumming"
+  fi
 }
 
 cmd_migrate() {

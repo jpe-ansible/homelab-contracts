@@ -858,6 +858,7 @@ fake_kv_store() {
   export DEPLOYMENT_KV_FIXTURE_DOCUMENT="$BATS_TEST_TMPDIR/kv-document.json"
   export DEPLOYMENT_KV_FIXTURE_VERSION="$BATS_TEST_TMPDIR/kv-version"
   export DEPLOYMENT_KV_FIXTURE_REQUEST="$BATS_TEST_TMPDIR/kv-request.json"
+  export DEPLOYMENT_KV_FIXTURE_DATA_ARGS="$BATS_TEST_TMPDIR/kv-data-args"
   export DEPLOYMENT_KV_FIXTURE_CALLS="$BATS_TEST_TMPDIR/kv-calls"
   if [ -f "$published" ]; then
     cp "$published" "$DEPLOYMENT_KV_FIXTURE_DOCUMENT"
@@ -874,16 +875,18 @@ url=""
 config=""
 request_data=""
 data_arg=""
+data_option=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     -X|--request) method="$2"; shift 2 ;;
     -H|--header|-w|--write-out|--max-time) shift 2 ;;
     --config) config="$2"; shift 2 ;;
-    -d|--data|--data-binary) data_arg="$2"; shift 2 ;;
+    -d|--data|--data-binary) data_option="$1"; data_arg="$2"; shift 2 ;;
     */v1/*) url="$1"; shift ;;
     *) shift ;;
   esac
 done
+printf '%s\t%s\n' "$data_option" "$data_arg" > "$DEPLOYMENT_KV_FIXTURE_DATA_ARGS"
 auth_token=""
 if [ "$config" = - ]; then
   config=/dev/stdin
@@ -988,6 +991,27 @@ SH
     "$DEPLOYMENT_KV_FIXTURE_REQUEST"
   cmp "$new" "$DEPLOYMENT_KV_FIXTURE_DOCUMENT"
   [[ "$output" != *"kv-session-token"* ]]
+}
+
+@test "deployment-json sends KV request bodies over 200 KB from a temporary file" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  new="$BATS_TEST_TMPDIR/new.json"
+  printf '{"containers":{"keep":{}}}\n' > "$pub"
+  printf '{"containers":{"keep":{},"padding":"%*s"}}' 200001 '' | tr ' ' x > "$new"
+  [ "$(wc -c < "$new" | tr -d '[:space:]')" -gt 200000 ]
+  fake_kv_store "$pub" 7
+
+  run "$DEPLOYMENT_JSON" put "$new" --schema "$SCHEMA"
+
+  [ "$status" -eq 0 ]
+  [ "$(cut -f1 "$DEPLOYMENT_KV_FIXTURE_DATA_ARGS")" = "--data-binary" ]
+  data_arg="$(cut -f2- "$DEPLOYMENT_KV_FIXTURE_DATA_ARGS")"
+  [[ "$data_arg" == @* ]]
+  [ ! -e "${data_arg#@}" ]
+  [ "$(wc -c < "$DEPLOYMENT_KV_FIXTURE_REQUEST" | tr -d '[:space:]')" -gt 200000 ]
+  jq -e '.options.cas == 7 and (.data | keys) == ["json"]' "$DEPLOYMENT_KV_FIXTURE_REQUEST"
+  jq -jr '.data.json' "$DEPLOYMENT_KV_FIXTURE_REQUEST" > "$BATS_TEST_TMPDIR/kv-payload-document.json"
+  cmp "$new" "$BATS_TEST_TMPDIR/kv-payload-document.json"
 }
 
 @test "deployment-json KV put creates an absent document with CAS zero" {
