@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "apps": {},
+  "dependencies": {
+    "example_database": {
+      "infrastructure": [],
+      "role": "example_database",
+      "host_group": "example_databases",
+      "dependencies": ["example_database"]
+    }
+  }
+}

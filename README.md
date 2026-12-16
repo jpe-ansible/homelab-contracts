@@ -101,6 +101,33 @@ pinned checkout — for example, a JSON Schema validation step against
 ride in the inventory artifact's `constants` block, validated by that schema.
 Pinning by tag or SHA keeps the resolution deterministic.
 
+### Application deployment catalog
+
+`schemas/apps-catalog-v1.json` defines a version 1 file contract for application
+selection, infrastructure references, and flat shared dependencies. Each app
+declares its area, enabled state, role, inventory group, infrastructure keys, and
+dependency keys. Every field is required; reference lists may be empty but cannot
+contain duplicates. Dependency records declare infrastructure, role, and group
+only, so dependencies cannot form cycles.
+
+App, area, role, group, and dependency identifiers use lowercase Ansible names.
+Infrastructure-unit IDs match `^[a-z][a-z0-9_]*$`: a lowercase letter followed by
+lowercase letters, digits, or underscores.
+Consumers check that referenced dependencies, infrastructure, roles, and inventory
+groups exist. The schema validates the document shape without resolving these
+references. The example contains synthetic names only.
+
+`examples/apps_catalog.json` is the shared selection fixture: `all` selects
+`example_app`, `example_worker`, and `other_app`; `area/example_area` selects the
+first 2; `app/example_area/example_app` selects only `example_app`.
+`example_optional` is disabled. The first 2 apps share `example_database`;
+`example_worker` also needs `example_shared`, whose infrastructure list is empty.
+
+```sh
+check-jsonschema --schemafile schemas/apps-catalog-v1.json examples/apps_catalog.json
+check-jsonschema --schemafile tests/apps_catalog/invalid.schema.json tests/apps_catalog/fixtures/*.json
+```
+
 ## Model ID ownership scan
 
 Consumer repositories can call the shared workflow to reject model IDs copied

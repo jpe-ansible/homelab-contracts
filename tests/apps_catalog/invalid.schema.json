@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Each negative fixture must fail the application catalog contract.",
+  "not": { "$ref": "../../schemas/apps-catalog-v1.json" }
+}

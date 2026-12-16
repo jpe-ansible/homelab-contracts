@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "apps": {
+    "example_app": {
+      "area": "example_area",
+      "enabled": true,
+      "role": "example_app",
+      "host_group": "example_apps",
+      "infrastructure": [],
+      "dependencies": ["example_database", "example_database"]
+    }
+  },
+  "dependencies": {
+    "example_database": {
+      "infrastructure": [],
+      "role": "example_database",
+      "host_group": "example_databases"
+    }
+  }
+}
