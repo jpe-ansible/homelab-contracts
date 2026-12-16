@@ -1,0 +1,51 @@
+---
+- name: Reset the base inventory and expected rejection
+  ansible.builtin.set_fact:
+    tofu_data: "{{ ingress_expected_base | combine(ingress_case.base | default({})) }}"
+    ingress_rejection: ""
+    ingress_invalid_route: >-
+      {{ ingress_expected_apps.ingress[0] | combine(ingress_case.route | default({}))
+         | dict2items | rejectattr('key', 'equalto', 'port' if ingress_case.omit_port | default(false) else '')
+         | items2dict }}
+
+- name: Write the rejected fixture through a native module
+  ansible.builtin.copy:
+    content: >-
+      {{ '{invalid JSON' if ingress_case.malformed | default(false) else
+         (ingress_expected_apps | combine({'ingress': [ingress_invalid_route]})
+          | combine(ingress_case.source | default({})) | to_nice_json) }}
+    dest: "{{ ingress_test_tmp.path }}/{{ ingress_case.name }}.json"
+    mode: "0600"
+  changed_when: false
+  check_mode: false
+  when: not (ingress_case.missing | default(false))
+
+- name: Attempt the invalid ingress import
+  block:
+    - name: Import the rejected source through the real role
+      ansible.builtin.include_role:
+        name: inventory_resolve
+        tasks_from: merge_ingress_source
+      vars:
+        inventory_resolve_ingress_source: >-
+          {{ {'s3_uri': ingress_case.s3_uri} if ingress_case.s3_uri is defined else
+             {'path': ingress_test_tmp.path ~ '/' ~ ingress_case.name ~ '.json'} }}
+
+    - name: Attempt the same explicitly selected source twice
+      ansible.builtin.include_role:
+        name: inventory_resolve
+        tasks_from: merge_ingress_source
+      vars:
+        inventory_resolve_ingress_source:
+          path: "{{ ingress_test_tmp.path }}/{{ ingress_case.name }}.json"
+      when: ingress_case.repeat_source | default(false)
+  rescue:
+    - name: Capture the native rejection
+      ansible.builtin.set_fact:
+        ingress_rejection: "{{ ansible_failed_result | to_json }}"
+
+- name: Require the intended rejection
+  ansible.builtin.assert:
+    that:
+      - ingress_rejection | length > 0
+      - ingress_case.error in ingress_rejection

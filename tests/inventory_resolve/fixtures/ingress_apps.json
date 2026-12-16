@@ -1,0 +1,8 @@
+{
+  "domain": "example.invalid",
+  "containers": {"app-123": {"fqdn": "app-123.example.invalid"}},
+  "nodes": {"foreign": {"role": "foreign"}},
+  "ingress": [
+    {"name": "app", "hostname": "app", "group": "apps", "ip": "app-123.example.invalid", "port": 8002, "scheme": "http", "sso": true, "public": false, "ui": true}
+  ]
+}

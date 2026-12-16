@@ -1,0 +1,45 @@
+---
+- name: Require a private ingress route with the supported fields
+  ansible.builtin.assert:
+    that:
+      - inventory_resolve_ingress_route is mapping
+      - >-
+        ['name', 'hostname', 'group', 'ip', 'port', 'scheme', 'sso', 'public']
+        | difference(inventory_resolve_ingress_route.keys()) | length == 0
+      - >-
+        inventory_resolve_ingress_route.keys()
+        | difference(['name', 'hostname', 'group', 'ip', 'port', 'scheme', 'sso', 'public', 'ui']) | length == 0
+      - inventory_resolve_ingress_route.name is match('^[a-z][a-z0-9-]{0,62}$')
+      - inventory_resolve_ingress_route.hostname is match('^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$')
+      - inventory_resolve_ingress_route.group is string
+      - inventory_resolve_ingress_route.group | length > 0
+      - inventory_resolve_ingress_route.port is integer
+      - inventory_resolve_ingress_route.port >= 1
+      - inventory_resolve_ingress_route.port <= 65535
+      - inventory_resolve_ingress_route.scheme in ['http', 'https']
+      - inventory_resolve_ingress_route.sso is sameas true
+      - inventory_resolve_ingress_route.public is sameas false
+      - inventory_resolve_ingress_route.ui | default(true) is boolean
+      - inventory_resolve_ingress_route.ip is match('^[a-z0-9][a-z0-9.-]+[a-z0-9]$')
+      - inventory_resolve_ingress_route.ip.endswith('.' ~ tofu_data.domain)
+      - >-
+        inventory_resolve_ingress_route.ip in
+        (inventory_resolve_ingress_data.containers.values() | selectattr('fqdn', 'defined') | map(attribute='fqdn') | list)
+    fail_msg: Imported ingress must be private, SSO-gated, and target a guest FQDN from its own inventory.
+    quiet: true
+
+- name: Reject duplicate route names and frontend hostnames
+  ansible.builtin.assert:
+    that:
+      - inventory_resolve_ingress_route.name != item.name
+      - inventory_resolve_ingress_route.hostname != item.hostname | default(item.name, true)
+    fail_msg: An imported ingress route conflicts with an existing route name or frontend hostname.
+    quiet: true
+  loop: "{{ tofu_data.ingress | default([]) }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Append the private ingress route without importing guest ownership
+  ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — existing consumer contract
+    tofu_data: >-
+      {{ tofu_data | combine({'ingress': (tofu_data.ingress | default([])) + [inventory_resolve_ingress_route]}) }}

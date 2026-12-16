@@ -1,0 +1,103 @@
+---
+- name: Isolate ingress fixtures from other resolver playbook facts
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Add the isolated local test controller
+      ansible.builtin.add_host:
+        name: ingress_contract
+        ansible_connection: local
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      changed_when: false
+
+- name: Import optional private ingress without importing application hosts
+  hosts: ingress_contract
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    inventory_resolve_path: "{{ playbook_dir }}/fixtures/ingress_base.json"
+    inventory_resolve_tier_paths: []
+    # Deliberately present: local-only imports must not try a credential read.
+    inventory_resolve_openbao_addr: http://127.0.0.1:1
+    inventory_resolve_openbao_token: unused-local-fixture
+  tasks:
+    - name: Read expected base
+      ansible.builtin.include_vars:
+        file: fixtures/ingress_base.json
+        name: ingress_expected_base
+
+    - name: Read expected application source
+      ansible.builtin.include_vars:
+        file: fixtures/ingress_apps.json
+        name: ingress_expected_apps
+
+    - name: Resolve without optional sources
+      ansible.builtin.include_role:
+        name: inventory_resolve
+
+    - name: Require the default result to remain exactly unchanged
+      ansible.builtin.assert:
+        that:
+          - tofu_data == ingress_expected_base
+          - inventory_resolve_object_storage is skipped
+
+    - name: Resolve with an explicit local application source
+      ansible.builtin.include_role:
+        name: inventory_resolve
+      vars:
+        inventory_resolve_ingress_sources:
+          - path: "{{ playbook_dir }}/fixtures/ingress_apps.json"
+
+    - name: Require only ingress to change
+      ansible.builtin.assert:
+        that:
+          - >-
+            tofu_data == ingress_expected_base | combine({
+              'ingress': ingress_expected_base.ingress + ingress_expected_apps.ingress})
+          - "'app-123' not in tofu_data.containers"
+          - "'foreign' not in tofu_data.nodes"
+          - inventory_resolve_object_storage is skipped
+
+    - name: Create isolated invalid-source fixtures
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: ingress_contract
+      register: ingress_test_tmp
+      changed_when: false
+      check_mode: false
+
+    - name: Exercise required-source failures
+      block:
+        - name: Reject invalid optional ingress imports
+          ansible.builtin.include_tasks: tasks/invalid_ingress.yml
+          loop:
+            - {name: public, route: {public: true}, error: 'Imported ingress must be private'}
+            - {name: ungated, route: {sso: false}, error: 'Imported ingress must be private'}
+            - {name: boolean_port, route: {port: true}, error: 'Imported ingress must be private'}
+            - {name: port_range, route: {port: 65536}, error: 'Imported ingress must be private'}
+            - {name: missing_port, omit_port: true, error: 'Imported ingress must be private'}
+            - {name: public_name, route: {public_fqdn: app.example.net}, error: 'Imported ingress must be private'}
+            - {name: foreign_backend, route: {ip: other.example.invalid}, error: 'Imported ingress must be private'}
+            - {name: hostname_fqdn, route: {hostname: app.example.invalid}, error: 'Imported ingress must be private'}
+            - {name: duplicate_name, route: {name: authelia}, error: 'conflicts with an existing route'}
+            - {name: duplicate_hostname, route: {hostname: auth}, error: 'conflicts with an existing route'}
+            - {name: duplicate_source, repeat_source: true, error: 'conflicts with an existing route'}
+            - {name: domain, source: {domain: other.invalid}, error: 'matching guest domains'}
+            - {name: shape, source: {ingress: {}}, error: 'matching guest domains'}
+            - {name: no_authelia, base: {ingress: []}, error: 'shared Authelia route'}
+            - {name: parse, malformed: true, error: 'Could not load required ingress inventory'}
+            - {name: missing, missing: true, error: 'Could not load required ingress inventory'}
+            - {name: no_store_credentials, s3_uri: 's3://example/apps/biz/docker/test.json', error: 'requires the existing object-store'}
+            - {name: malformed_uri, s3_uri: 'https://example.invalid/test.json', error: 'one absolute path or exact'}
+          loop_control:
+            loop_var: ingress_case
+            label: "{{ ingress_case.name }}"
+      always:
+        - name: Remove isolated test fixtures
+          ansible.builtin.file:
+            path: "{{ ingress_test_tmp.path }}"
+            state: absent
+          changed_when: false
+          check_mode: false

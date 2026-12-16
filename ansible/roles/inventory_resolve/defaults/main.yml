@@ -27,6 +27,10 @@ inventory_resolve_tier_prefix: "ansible_inventory/"
 inventory_resolve_tier_paths: "{{ lookup('env', 'TOFU_INVENTORY_TIER_PATHS') | default('', true) | split(',') | select | list }}"
 inventory_resolve_tier_merge_keys: [containers, vms, docker_vms]
 
+# Explicit optional sources of private, SSO-gated routes. Each entry has exactly
+# one path or s3_uri. Only ingress is imported; guest ownership stays unchanged.
+inventory_resolve_ingress_sources: []
+
 # Maximum seconds to establish a connection to the object store.
 inventory_resolve_s3_connect_timeout_seconds: 10
 # Maximum seconds to wait for a response from the object store.

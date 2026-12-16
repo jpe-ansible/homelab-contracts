@@ -63,6 +63,30 @@ roles:
     inventory_resolve_required_keys: [containers, nodes, domain]
 ```
 
+## Optional private ingress sources
+
+`inventory_resolve_ingress_sources` defaults to `[]`. Configure each source with
+exactly one absolute local `path` or exact `s3_uri`:
+
+```yaml
+inventory_resolve_ingress_sources:
+  - s3_uri: s3://example-inventory/apps/biz/docker/inventory.json
+```
+
+Local fixtures use `- path: /absolute/path/inventory.json`. S3 imports use the
+existing object-store credential path and native `amazon.aws.s3_object` download;
+they neither discover other keys nor fall back to a cached optional artifact.
+An explicitly configured missing, unreadable, or malformed source fails the run.
+
+The source must contain a matching `domain`, a `containers` map with backend
+`fqdn` values, and an `ingress` list. Only routes are appended to `tofu_data`;
+guest maps, nodes, constants, and public-ingress settings remain unchanged.
+Each route requires `name`, a single-label `hostname`, `group`, `ip`, integer
+`port`, HTTP(S) `scheme`, `sso: true`, and `public: false`; `ui` is optional.
+Other route fields are rejected. The backend must match a container FQDN in the
+source's domain. A shared `authelia` route is required, and duplicate route names
+or frontend hostnames fail. Guest tier merging retains its existing behavior.
+
 ## Is an apply owed?
 
 After loading the artifact, the role answers one more question: was this
