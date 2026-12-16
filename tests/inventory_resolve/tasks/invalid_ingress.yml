@@ -1,12 +1,14 @@
 ---
 - name: Reset the base inventory and expected rejection
   ansible.builtin.set_fact:
-    tofu_data: "{{ ingress_expected_base | combine(ingress_case.base | default({})) }}"
+    tofu_data: >-
+      {{ ingress_expected_base | combine({'ingress': ingress_expected_base.ingress + [ingress_case.existing_route]}
+         if ingress_case.existing_route is defined else {}) | combine(ingress_case.base | default({})) }}
     ingress_rejection: ""
     ingress_invalid_route: >-
-      {{ ingress_expected_apps.ingress[0] | combine(ingress_case.route | default({}))
-         | dict2items | rejectattr('key', 'equalto', 'port' if ingress_case.omit_port | default(false) else '')
-         | items2dict }}
+      {{ ingress_case.route_value if ingress_case.route_value is defined else
+         ingress_expected_apps.ingress[0] | combine(ingress_case.route | default({}))
+         | dict2items | rejectattr('key', 'in', ingress_case.omit_fields | default([])) | items2dict }}
 
 - name: Write the rejected fixture through a native module
   ansible.builtin.copy:
@@ -27,6 +29,7 @@
         name: inventory_resolve
         tasks_from: merge_ingress_source
       vars:
+        inventory_resolve_ingress_base_domain: "{{ ingress_case.base_domain | default('ingress.example.invalid') }}"
         inventory_resolve_ingress_source: >-
           {{ {'s3_uri': ingress_case.s3_uri} if ingress_case.s3_uri is defined else
              {'path': ingress_test_tmp.path ~ '/' ~ ingress_case.name ~ '.json'} }}
@@ -49,3 +52,7 @@
     that:
       - ingress_rejection | length > 0
       - ingress_case.error in ingress_rejection
+      - tofu_data.containers == ingress_expected_base.containers
+      - tofu_data.nodes == ingress_expected_base.nodes
+      - tofu_data.constants == ingress_expected_base.constants
+      - tofu_data.public_ingress == ingress_expected_base.public_ingress

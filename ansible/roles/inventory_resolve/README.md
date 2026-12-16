@@ -65,27 +65,33 @@ roles:
 
 ## Optional private ingress sources
 
-`inventory_resolve_ingress_sources` defaults to `[]`. Configure each source with
-exactly one absolute local `path` or exact `s3_uri`:
+`inventory_resolve_ingress_sources` defaults to `[]`. Each source has one absolute
+`path` or exact `s3_uri`:
 
 ```yaml
 inventory_resolve_ingress_sources:
   - s3_uri: s3://example-inventory/apps/biz/docker/inventory.json
 ```
 
-Local fixtures use `- path: /absolute/path/inventory.json`. S3 imports use the
-existing object-store credential path and native `amazon.aws.s3_object` download;
-they neither discover other keys nor fall back to a cached optional artifact.
-An explicitly configured missing, unreadable, or malformed source fails the run.
+Local fixtures use `- path: /absolute/path/inventory.json`. S3 uses existing store
+credentials and `amazon.aws.s3_object`, without discovery or cache fallback.
+Missing, unreadable, or malformed configured sources fail.
 
-The source must contain a matching `domain`, a `containers` map with backend
-`fqdn` values, and an `ingress` list. Only routes are appended to `tofu_data`;
-guest maps, nodes, constants, and public-ingress settings remain unchanged.
-Each route requires `name`, a single-label `hostname`, `group`, `ip`, integer
-`port`, HTTP(S) `scheme`, `sso: true`, and `public: false`; `ui` is optional.
-Other route fields are rejected. The backend must match a container FQDN in the
-source's domain. A shared `authelia` route is required, and duplicate route names
-or frontend hostnames fail. Guest tier merging retains its existing behavior.
+Sources require the base's guest `domain`, a `containers` map of backend `fqdn`
+values, and `ingress`. Required route fields: `name`, single-label `hostname`,
+`group`, `ip`, integer `port`, HTTP(S) `scheme`, `sso: true`, and `public: false`;
+only `ui` is optional. `public` is an input-only marker, removed from the common
+route output. Imports control one frontend and backend without ownership:
+`fqdn`, `apex`, `host_aliases`, `backends`, `owner`, and other fields are unsupported.
+The backend must match a
+source guest FQDN; shared `authelia` is required. Only ingress is appended.
+
+`inventory_resolve_ingress_base_domain` is required for imports and defaults to
+`PROXMOX_SUBDOMAIN`, matching Traefik. Override it when Traefik's base differs.
+Collisions compare full frontend names and aliases, ignoring DNS case and a final
+dot. Existing `fqdn` wins, then apex, then nonempty `hostname`/`name` under that
+base. Route names still compare exactly. Guest maps,
+nodes, constants, public-ingress settings, and tier merging remain unchanged.
 
 ## Is an apply owed?
 
@@ -110,7 +116,7 @@ state it was already built from. Exports:
 | --- | --- |
 | `tofu_desired_state_published` | fingerprint the artifact was rendered from |
 | `tofu_desired_state_live` | fingerprint of desired state right now |
-| `tofu_desired_state_changed_at` | when desired state last changed (live read) |
+| `tofu_desired_state_changed_at` | when desired state changed (live read) |
 | `tofu_desired_state_current` | `false` when an apply is owed |
 
 It **warns, never fails** — a detector that can block every converge is a worse
