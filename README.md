@@ -101,6 +101,24 @@ pinned checkout — for example, a JSON Schema validation step against
 ride in the inventory artifact's `constants` block, validated by that schema.
 Pinning by tag or SHA keeps the resolution deterministic.
 
+### Application deployment catalog
+
+`schemas/apps-catalog-v1.json` defines a version 1 file contract for application
+selection, infrastructure references, and flat shared dependencies. Each app
+declares its area, enabled state, role, inventory group, infrastructure keys, and
+dependency keys. Every field is required; reference lists may be empty but cannot
+contain duplicates. Dependency records declare infrastructure, role, and group
+only, so dependencies cannot form cycles.
+
+Identifiers use lowercase Ansible names; infrastructure keys also allow hyphens.
+Consumers check that referenced dependencies, infrastructure, roles, and inventory
+groups exist. The schema validates the document shape without resolving these
+references. The example contains synthetic names only.
+
+```sh
+check-jsonschema --schemafile schemas/apps-catalog-v1.json examples/apps_catalog.json
+```
+
 ## Model ID ownership scan
 
 Consumer repositories can call the shared workflow to reject model IDs copied

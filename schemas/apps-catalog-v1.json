@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jpe-ansible/homelab-contracts/schemas/apps-catalog-v1.json",
+  "title": "Application deployment catalog contract",
+  "description": "Version 1 file contract for application selection and flat shared dependencies. Consumers validate dependency references, infrastructure keys, roles and inventory groups against their runtime inputs.",
+  "type": "object",
+  "required": ["version", "apps", "dependencies"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "apps": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/identifier" },
+      "additionalProperties": { "$ref": "#/$defs/app" }
+    },
+    "dependencies": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/identifier" },
+      "additionalProperties": { "$ref": "#/$defs/dependency" }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z_][a-z0-9_]*$",
+      "not": { "pattern": "\\s" }
+    },
+    "infrastructure": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z_][a-z0-9_-]*$",
+        "not": { "pattern": "\\s" }
+      }
+    },
+    "app": {
+      "type": "object",
+      "required": ["area", "enabled", "role", "host_group", "infrastructure", "dependencies"],
+      "additionalProperties": false,
+      "properties": {
+        "area": { "$ref": "#/$defs/identifier" },
+        "enabled": { "type": "boolean" },
+        "role": { "$ref": "#/$defs/identifier" },
+        "host_group": { "$ref": "#/$defs/identifier" },
+        "infrastructure": { "$ref": "#/$defs/infrastructure" },
+        "dependencies": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/identifier" }
+        }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "required": ["infrastructure", "role", "host_group"],
+      "additionalProperties": false,
+      "properties": {
+        "infrastructure": { "$ref": "#/$defs/infrastructure" },
+        "role": { "$ref": "#/$defs/identifier" },
+        "host_group": { "$ref": "#/$defs/identifier" }
+      }
+    }
+  }
+}
