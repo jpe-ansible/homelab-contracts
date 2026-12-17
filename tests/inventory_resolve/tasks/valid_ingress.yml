@@ -1,0 +1,20 @@
+---
+- name: Reset the base with an existing frontend projection
+  ansible.builtin.set_fact:
+    tofu_data: "{{ ingress_expected_base | combine({'ingress': ingress_expected_base.ingress + [ingress_valid_case.route]}) }}"
+
+- name: Import alongside a distinct effective frontend
+  ansible.builtin.include_role:
+    name: inventory_resolve
+    tasks_from: merge_ingress_source
+  vars:
+    inventory_resolve_ingress_source:
+      path: "{{ playbook_dir }}/fixtures/ingress_apps.json"
+
+- name: Require exactly the route append without guest ownership
+  ansible.builtin.assert:
+    that:
+      - >-
+        tofu_data == ingress_expected_base | combine({'ingress': ingress_expected_base.ingress
+          + [ingress_valid_case.route, ingress_expected_apps.ingress[0]
+             | dict2items | rejectattr('key', 'equalto', 'public') | items2dict]})

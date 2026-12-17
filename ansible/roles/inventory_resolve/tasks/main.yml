@@ -22,23 +22,37 @@
     - inventory_resolve_explicit_stat.stat.exists | default(false)
 
 # --- homelab RustFS, with credentials fetched natively from OpenBao ----------
+- name: Validate optional ingress source configuration
+  ansible.builtin.assert:
+    that:
+      - inventory_resolve_ingress_sources is sequence
+      - inventory_resolve_ingress_sources is not string
+      - inventory_resolve_ingress_sources is not mapping
+    quiet: true
+
+- name: Read RustFS credentials from OpenBao
+  community.hashi_vault.vault_kv2_get:
+    url: "{{ inventory_resolve_openbao_addr }}"
+    token: "{{ inventory_resolve_openbao_token }}"
+    engine_mount_point: "{{ inventory_resolve_openbao_mount }}"
+    path: "{{ inventory_resolve_openbao_path }}"
+    validate_certs: "{{ inventory_resolve_openbao_validate_certs }}"
+  register: inventory_resolve_object_storage
+  failed_when: false
+  no_log: true
+  when:
+    - inventory_resolve_openbao_addr | length > 0
+    - inventory_resolve_openbao_token | length > 0
+    - >-
+      tofu_inventory_resolved is not defined or
+      inventory_resolve_ingress_sources | selectattr('s3_uri', 'defined') | list | length > 0
+
 - name: Resolve the published inventory from the on-prem store
   when:
     - tofu_inventory_resolved is not defined
     - inventory_resolve_openbao_addr | length > 0
     - inventory_resolve_openbao_token | length > 0
   block:
-    - name: Read RustFS credentials from OpenBao
-      community.hashi_vault.vault_kv2_get:
-        url: "{{ inventory_resolve_openbao_addr }}"
-        token: "{{ inventory_resolve_openbao_token }}"
-        engine_mount_point: "{{ inventory_resolve_openbao_mount }}"
-        path: "{{ inventory_resolve_openbao_path }}"
-        validate_certs: "{{ inventory_resolve_openbao_validate_certs }}"
-      register: inventory_resolve_object_storage
-      failed_when: false
-      no_log: true
-
     # failed_when: false is deliberate — a missing or unreadable secret should
     # fall through to the next source, not abort the play. But paired with
     # no_log it also discards WHY, and the terminal message below then names
@@ -278,6 +292,13 @@
 
 - name: Merge tier OpenTofu inventories
   ansible.builtin.include_tasks: merge_tiers.yml
+  when: tofu_data is defined
+
+- name: Import explicitly configured private ingress sources
+  ansible.builtin.include_tasks: merge_ingress_source.yml
+  loop: "{{ inventory_resolve_ingress_sources }}"
+  loop_control:
+    loop_var: inventory_resolve_ingress_source
   when: tofu_data is defined
 
 - name: Validate required top-level keys in tofu_data

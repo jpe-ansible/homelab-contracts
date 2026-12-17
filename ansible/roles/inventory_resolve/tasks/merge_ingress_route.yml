@@ -1,0 +1,92 @@
+---
+- name: Validate and append a private ingress route
+  vars:
+    inventory_resolve_ingress_required_fields: [name, hostname, group, ip, port, scheme, sso, public]
+    inventory_resolve_ingress_optional_fields: [ui]
+  block:
+    - name: Require an ingress route mapping
+      ansible.builtin.assert:
+        that: inventory_resolve_ingress_route is mapping
+        fail_msg: Imported ingress route must be a mapping.
+        quiet: true
+
+    - name: Reject missing ingress fields
+      vars:
+        inventory_resolve_ingress_missing_fields: >-
+          {{ inventory_resolve_ingress_required_fields | difference(inventory_resolve_ingress_route.keys()) | sort }}
+      ansible.builtin.assert:
+        that: inventory_resolve_ingress_missing_fields | length == 0
+        fail_msg: >-
+          Imported ingress route is missing required fields: {{ inventory_resolve_ingress_missing_fields | join(', ') }}.
+        quiet: true
+
+    - name: Reject unsupported ingress fields
+      vars:
+        inventory_resolve_ingress_unsupported_fields: >-
+          {{ inventory_resolve_ingress_route.keys()
+             | difference(inventory_resolve_ingress_required_fields + inventory_resolve_ingress_optional_fields) | sort }}
+      ansible.builtin.assert:
+        that: inventory_resolve_ingress_unsupported_fields | length == 0
+        fail_msg: >-
+          Imported ingress route has unsupported fields: {{ inventory_resolve_ingress_unsupported_fields | join(', ') }}.
+        quiet: true
+
+    - name: Require private ingress bound to its declared guest
+      ansible.builtin.assert:
+        that:
+          - inventory_resolve_ingress_route.name is match('^[a-z][a-z0-9-]{0,62}$')
+          - inventory_resolve_ingress_route.hostname is string
+          - inventory_resolve_ingress_route.hostname is match('^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$')
+          - inventory_resolve_ingress_route.group is string
+          - inventory_resolve_ingress_route.group | length > 0
+          - inventory_resolve_ingress_route.port is integer
+          - inventory_resolve_ingress_route.port >= 1
+          - inventory_resolve_ingress_route.port <= 65535
+          - inventory_resolve_ingress_route.scheme in ['http', 'https']
+          - inventory_resolve_ingress_route.sso is sameas true
+          - inventory_resolve_ingress_route.public is sameas false
+          - inventory_resolve_ingress_route.ui | default(true) is boolean
+          - inventory_resolve_ingress_route.ip is match('^[a-z0-9][a-z0-9.-]+[a-z0-9]$')
+          - inventory_resolve_ingress_route.ip.endswith('.' ~ tofu_data.domain)
+          - >-
+            inventory_resolve_ingress_route.ip in
+            (inventory_resolve_ingress_data.containers.values() | selectattr('fqdn', 'defined') | map(attribute='fqdn') | list)
+        fail_msg: Imported ingress must be private, SSO-gated, and target a guest FQDN from its own inventory.
+        quiet: true
+
+    - name: Require the frontend base domain used by Traefik
+      ansible.builtin.assert:
+        that:
+          - inventory_resolve_ingress_base_domain is string
+          - inventory_resolve_ingress_base_domain | length > 0
+        fail_msg: Imported ingress requires inventory_resolve_ingress_base_domain (PROXMOX_SUBDOMAIN).
+        quiet: true
+
+    - name: Reject duplicate route names and frontend hostnames
+      vars:
+        inventory_resolve_imported_frontend: >-
+          {{ (inventory_resolve_ingress_route.hostname ~ '.' ~ inventory_resolve_ingress_base_domain)
+             | lower | regex_replace('[.]$', '') }}
+        # Same fqdn/apex/hostname projection as Traefik's tasks/routes.yml.
+        inventory_resolve_existing_frontend: >-
+          {{ item.fqdn | default((item.apex | default(false)) | ternary(
+               inventory_resolve_ingress_base_domain,
+               (item.hostname | default(item.name, true)) ~ '.' ~ inventory_resolve_ingress_base_domain), true) }}
+        inventory_resolve_existing_frontends: >-
+          {{ ([inventory_resolve_existing_frontend] + (item.host_aliases | default([])))
+             | map('lower') | map('regex_replace', '[.]$', '') | list }}
+      ansible.builtin.assert:
+        that:
+          - inventory_resolve_ingress_route.name != item.name
+          - inventory_resolve_imported_frontend not in inventory_resolve_existing_frontends
+        fail_msg: An imported ingress route conflicts with an existing route name or frontend hostname.
+        quiet: true
+      loop: "{{ tofu_data.ingress | default([]) }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Append the common route without its input-only privacy marker
+      ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — existing consumer contract
+        tofu_data: >-
+          {{ tofu_data | combine({'ingress': (tofu_data.ingress | default([])) + [
+               inventory_resolve_ingress_route | dict2items | rejectattr('key', 'equalto', 'public') | items2dict]}) }}

@@ -1,0 +1,10 @@
+{
+  "domain": "example.invalid",
+  "containers": {"existing": {"fqdn": "existing.example.invalid"}},
+  "nodes": {"existing": {"role": "existing"}},
+  "constants": {"preserved": true},
+  "public_ingress": {"preserved": true},
+  "ingress": [
+    {"name": "authelia", "hostname": "auth", "ip": "auth.example.invalid", "port": 8001}
+  ]
+}

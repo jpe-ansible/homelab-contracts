@@ -1,0 +1,99 @@
+---
+- name: Require exactly one local path or S3 URI per ingress source
+  ansible.builtin.assert:
+    that:
+      - inventory_resolve_ingress_source is mapping
+      - inventory_resolve_ingress_source | length == 1
+      - inventory_resolve_ingress_source.keys() | difference(['path', 's3_uri']) | length == 0
+      - >-
+        (inventory_resolve_ingress_source.path | default('') is string)
+        and (inventory_resolve_ingress_source.s3_uri | default('') is string)
+      - >-
+        (inventory_resolve_ingress_source.path | default('') is match('^/[^\n]+$'))
+        or (inventory_resolve_ingress_source.s3_uri | default('')
+            is match('^s3://[a-z0-9][a-z0-9.-]*/[a-zA-Z0-9_./-]+[.]json$'))
+    fail_msg: An ingress source requires one absolute path or exact s3://bucket/key.json URI.
+    quiet: true
+
+- name: Read and merge one required ingress source
+  block:
+    - name: Require store credentials for an explicitly selected S3 source
+      ansible.builtin.assert:
+        that:
+          - inventory_resolve_object_storage.secret.S3_ENDPOINT | default('') | length > 0
+          - inventory_resolve_object_storage.secret.S3_ACCESS_KEY_ID | default('') | length > 0
+          - inventory_resolve_object_storage.secret.S3_SECRET_ACCESS_KEY | default('') | length > 0
+        fail_msg: The configured S3 ingress source requires the existing object-store credential path.
+        quiet: true
+      when: inventory_resolve_ingress_source.s3_uri is defined
+
+    - name: Create a temporary file for the exact S3 ingress object
+      ansible.builtin.tempfile:
+        state: file
+        suffix: _ingress_inventory.json
+      register: inventory_resolve_ingress_tmp
+      changed_when: false
+      check_mode: false
+      when: inventory_resolve_ingress_source.s3_uri is defined
+
+    - name: Download the exact ingress inventory object
+      amazon.aws.s3_object:
+        bucket: "{{ inventory_resolve_ingress_source.s3_uri | regex_replace('^s3://([^/]+)/.*$', '\\1') }}"
+        object: "{{ inventory_resolve_ingress_source.s3_uri | regex_replace('^s3://[^/]+/', '') }}"
+        dest: "{{ inventory_resolve_ingress_tmp.path }}"
+        mode: get
+        endpoint_url: "{{ inventory_resolve_object_storage.secret.S3_ENDPOINT }}"
+        access_key: "{{ inventory_resolve_object_storage.secret.S3_ACCESS_KEY_ID }}"
+        secret_key: "{{ inventory_resolve_object_storage.secret.S3_SECRET_ACCESS_KEY }}"
+        region: "{{ inventory_resolve_object_storage.secret.S3_REGION | default('us-east-1', true) }}"
+        aws_config:
+          connect_timeout: "{{ inventory_resolve_s3_connect_timeout_seconds | int }}"
+          read_timeout: "{{ inventory_resolve_s3_read_timeout_seconds | int }}"
+          retries:
+            max_attempts: 2
+      changed_when: false
+      check_mode: false
+      no_log: true
+      when: inventory_resolve_ingress_source.s3_uri is defined
+
+    - name: Load the explicit ingress inventory
+      block:
+        - name: Parse the required ingress inventory
+          ansible.builtin.include_vars:
+            file: "{{ inventory_resolve_ingress_source.path | default(inventory_resolve_ingress_tmp.path | default('')) }}"
+            name: inventory_resolve_ingress_data
+      rescue:
+        - name: Reject an unavailable or malformed ingress inventory
+          ansible.builtin.fail:
+            msg: Could not load required ingress inventory from the configured source.
+
+    - name: Require a matching inventory domain and valid route collection
+      ansible.builtin.assert:
+        that:
+          - inventory_resolve_ingress_data.domain == tofu_data.domain
+          - inventory_resolve_ingress_data.containers is mapping
+          - inventory_resolve_ingress_data.ingress is sequence
+          - inventory_resolve_ingress_data.ingress is not string
+          - inventory_resolve_ingress_data.ingress is not mapping
+          - >-
+            inventory_resolve_ingress_data.ingress | length == 0 or
+            tofu_data.ingress | default([]) | selectattr('name', 'equalto', 'authelia') | list | length == 1
+        fail_msg: Ingress imports require matching guest domains, containers, a route list, and the shared Authelia route.
+        quiet: true
+
+    - name: Validate and append each private route
+      ansible.builtin.include_tasks: merge_ingress_route.yml
+      loop: "{{ inventory_resolve_ingress_data.ingress }}"
+      loop_control:
+        loop_var: inventory_resolve_ingress_route
+
+  always:
+    - name: Remove the temporary ingress download
+      ansible.builtin.file:
+        path: "{{ inventory_resolve_ingress_tmp.path }}"
+        state: absent
+      changed_when: false
+      check_mode: false
+      when:
+        - inventory_resolve_ingress_source.s3_uri is defined
+        - inventory_resolve_ingress_tmp.path is defined

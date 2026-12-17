@@ -1,0 +1,58 @@
+---
+- name: Reset the base inventory and expected rejection
+  ansible.builtin.set_fact:
+    tofu_data: >-
+      {{ ingress_expected_base | combine({'ingress': ingress_expected_base.ingress + [ingress_case.existing_route]}
+         if ingress_case.existing_route is defined else {}) | combine(ingress_case.base | default({})) }}
+    ingress_rejection: ""
+    ingress_invalid_route: >-
+      {{ ingress_case.route_value if ingress_case.route_value is defined else
+         ingress_expected_apps.ingress[0] | combine(ingress_case.route | default({}))
+         | dict2items | rejectattr('key', 'in', ingress_case.omit_fields | default([])) | items2dict }}
+
+- name: Write the rejected fixture through a native module
+  ansible.builtin.copy:
+    content: >-
+      {{ '{invalid JSON' if ingress_case.malformed | default(false) else
+         (ingress_expected_apps | combine({'ingress': [ingress_invalid_route]})
+          | combine(ingress_case.source | default({})) | to_nice_json) }}
+    dest: "{{ ingress_test_tmp.path }}/{{ ingress_case.name }}.json"
+    mode: "0600"
+  changed_when: false
+  check_mode: false
+  when: not (ingress_case.missing | default(false))
+
+- name: Attempt the invalid ingress import
+  block:
+    - name: Import the rejected source through the real role
+      ansible.builtin.include_role:
+        name: inventory_resolve
+        tasks_from: merge_ingress_source
+      vars:
+        inventory_resolve_ingress_base_domain: "{{ ingress_case.base_domain | default('ingress.example.invalid') }}"
+        inventory_resolve_ingress_source: >-
+          {{ {'s3_uri': ingress_case.s3_uri} if ingress_case.s3_uri is defined else
+             {'path': ingress_test_tmp.path ~ '/' ~ ingress_case.name ~ '.json'} }}
+
+    - name: Attempt the same explicitly selected source twice
+      ansible.builtin.include_role:
+        name: inventory_resolve
+        tasks_from: merge_ingress_source
+      vars:
+        inventory_resolve_ingress_source:
+          path: "{{ ingress_test_tmp.path }}/{{ ingress_case.name }}.json"
+      when: ingress_case.repeat_source | default(false)
+  rescue:
+    - name: Capture the native rejection
+      ansible.builtin.set_fact:
+        ingress_rejection: "{{ ansible_failed_result | to_json }}"
+
+- name: Require the intended rejection
+  ansible.builtin.assert:
+    that:
+      - ingress_rejection | length > 0
+      - ingress_case.error in ingress_rejection
+      - tofu_data.containers == ingress_expected_base.containers
+      - tofu_data.nodes == ingress_expected_base.nodes
+      - tofu_data.constants == ingress_expected_base.constants
+      - tofu_data.public_ingress == ingress_expected_base.public_ingress

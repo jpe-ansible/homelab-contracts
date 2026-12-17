@@ -89,3 +89,6 @@
         fail_msg: >-
           Duplicate guest keys from two tier files must fail with an ownership
           conflict message naming the guest.
+
+- name: Verify optional private ingress composition
+  ansible.builtin.import_playbook: ingress_merge.yml
