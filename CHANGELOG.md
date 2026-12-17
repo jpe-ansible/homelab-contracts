@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.96.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.95.0...v5.96.0) (2026-12-16)
+
+
+### Features
+
+* **contracts:** define the versioned application deployment catalog ([#497](https://github.com/jpe-ansible/homelab-contracts/issues/497)) ([dd18179](https://github.com/jpe-ansible/homelab-contracts/commit/dd181795354ad2d53580febfa19efc70d5c1211c))
+
 ## [5.95.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.94.0...v5.95.0) (2026-12-12)
 
 
