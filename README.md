@@ -103,37 +103,24 @@ Pinning by tag or SHA keeps the resolution deterministic.
 
 ### Application deployment catalog
 
-`schemas/apps-catalog-v1.json` defines a version 1 file contract for application
-selection, area deployment targets, shared dependencies, and database consumers.
-Each app declares its area, enabled state, role, inventory group, infrastructure
-keys, and dependency keys. Optional app metadata uses `hostname_label`,
-`auth.provider`, `auth.policy`, `auth.bypass_paths`,
-`monitoring.probe.path`, `monitoring.probe.expect_status`, and
-`database_consumers`. Authentication policy applies to the UI route, with bypass
-paths for endpoints that handle their own authorization. Reference lists may be
-empty but cannot contain duplicates. Dependency records declare infrastructure,
-role, and group only, so dependencies cannot form cycles.
+`schemas/apps-catalog-v1.json` defines app selection and deployment metadata.
+Apps require `area`, `enabled`, `role`, `host_group`, `infrastructure`, and
+`dependencies`; reference lists reject duplicates. Dependency records contain
+infrastructure, role, and group only.
 
-App, area, role, group, and dependency identifiers use lowercase Ansible names.
-Infrastructure-unit IDs match `^[a-z][a-z0-9_]*$`: a lowercase letter followed by
-lowercase letters, digits, or underscores.
-`areas` maps each area to its OpenTofu repository and root and its Ansible
-repository. `database_consumers` is a unique list of database/role names, logical
-clusters, source areas, and OpenBao password references (`mount`, `path`, and
-`field`); it may also declare PostgreSQL extensions and a connection limit. Secret
-values are never part of the catalog.
+`areas.<area>` maps `opentofu.{repo,root}` and `ansible.repo`. Optional app fields
+are `hostname_label`, `auth.{provider,policy,bypass_paths}` (for the UI route),
+`monitoring.probe.{path,expect_status}`, and `database_consumers` (consumer
+names). Root `database_consumers[]` entries require `name` matching
+`^[a-z][a-z0-9_]{1,30}$`, `cluster`, `source_area`, and
+`password_secret.{mount,path,field}`; `extensions` and `connection_limit` are
+optional. The catalog stores references, never secret values. Consumers resolve
+these references against runtime inputs.
 
-Consumers check that referenced areas, database consumers, dependencies,
-infrastructure, roles, and inventory groups exist. The schema validates the
-document shape without resolving these references. The fixture retains synthetic
-selection examples and includes the Twenty `biz` entry used to demonstrate these
-contracts.
-
-`examples/apps_catalog.json` is the shared selection fixture: `all` selects
-`example_app`, `example_worker`, `other_app`, and `twenty`; `area/example_area`
-selects the first 2; `app/example_area/example_app` selects only `example_app`.
-`example_optional` is disabled. The first 2 apps share `example_database`;
-`example_worker` also needs `example_shared`, whose infrastructure list is empty.
+`examples/apps_catalog.json` demonstrates selection and the Twenty `biz` entry.
+`all` selects `example_app`, `example_worker`, `other_app`, and `twenty`;
+`area/example_area` selects the first 2; `app/example_area/example_app` selects
+only `example_app`. `example_optional` is disabled.
 
 ```sh
 check-jsonschema --schemafile schemas/apps-catalog-v1.json examples/apps_catalog.json
