@@ -6,6 +6,11 @@ consumer root. The module reads the arrangement document from
 `config/openbao/arrangement` by default; `arrangement_mount` and
 `arrangement_name` can point to another KV v2 location.
 
+The provider-backed module passes the document to the pure `resolve`
+submodule. That submodule reports invalid requests through its `error` output;
+the outer module turns a non-null error into a failed output precondition.
+Consumers use the outer module's `mount`, `name`, `field`, and `logical` outputs.
+
 Choose exactly one of `access`, `scope`, or `config = true`. `kind` and
 `setting` are optional; when omitted, the `field` output is null. Non-config
 service and instance pairs must be declared by exactly one zone. Config paths
@@ -32,3 +37,7 @@ locals {
 
 The provider reads the arrangement document only. The module does not read a
 secret at the resolved path.
+
+The module, pure resolver, and shared-case harness each have OpenTofu tests.
+The shared harness checks every case marked for `tofu` in
+`tests/secret_path/cases.json`, including both accepted results and refusals.

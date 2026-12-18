@@ -1,39 +1,39 @@
 output "mount" {
   description = "The KV v2 mount containing the resolved leaf."
-  value       = local.mount
+  value       = module.resolve.mount
 
   precondition {
-    condition     = local.valid
-    error_message = join("; ", local.errors)
+    condition     = module.resolve.error == null
+    error_message = format("secret path request rejected: %s", coalesce(module.resolve.error, "unknown validation error"))
   }
 }
 
 output "name" {
   description = "The mount-relative path to the resolved leaf."
-  value       = local.name
+  value       = module.resolve.name
 
   precondition {
-    condition     = local.valid
-    error_message = join("; ", local.errors)
+    condition     = module.resolve.error == null
+    error_message = format("secret path request rejected: %s", coalesce(module.resolve.error, "unknown validation error"))
   }
 }
 
 output "field" {
   description = "The schema-defined field name, or null when kind or setting is omitted."
-  value       = local.field
+  value       = module.resolve.field
 
   precondition {
-    condition     = local.valid
-    error_message = join("; ", local.errors)
+    condition     = module.resolve.error == null
+    error_message = format("secret path request rejected: %s", coalesce(module.resolve.error, "unknown validation error"))
   }
 }
 
 output "logical" {
   description = "The logical mount and path joined by a slash."
-  value       = local.logical
+  value       = module.resolve.logical
 
   precondition {
-    condition     = local.valid
-    error_message = join("; ", local.errors)
+    condition     = module.resolve.error == null
+    error_message = format("secret path request rejected: %s", coalesce(module.resolve.error, "unknown validation error"))
   }
 }

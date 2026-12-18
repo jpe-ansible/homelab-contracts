@@ -543,13 +543,23 @@ jobs:
         run: tofu -chdir=tofu/modules/secret-path init -backend=false
       - name: Validate the module
         run: tofu -chdir=tofu/modules/secret-path validate
-      - name: Test shared secret-path cases
+      - name: Test outer secret-path module
         run: tofu -chdir=tofu/modules/secret-path test
+      - name: Check pure resolver formatting
+        run: tofu -chdir=tofu/modules/secret-path/resolve fmt -check -recursive
+      - name: Initialize pure resolver without a backend
+        run: tofu -chdir=tofu/modules/secret-path/resolve init -backend=false
+      - name: Validate pure resolver
+        run: tofu -chdir=tofu/modules/secret-path/resolve validate
+      - name: Test pure resolver
+        run: tofu -chdir=tofu/modules/secret-path/resolve test
+      - name: Check shared case harness formatting
+        run: tofu -chdir=tofu/modules/secret-path/shared_cases fmt -check -recursive
       - name: Initialize shared case harness without a backend
         run: tofu -chdir=tofu/modules/secret-path/shared_cases init -backend=false
       - name: Validate shared case harness
         run: tofu -chdir=tofu/modules/secret-path/shared_cases validate
-      - name: Test every accepted shared case through the module
+      - name: Test accepted and refused shared cases through the pure resolver
         run: tofu -chdir=tofu/modules/secret-path/shared_cases test
 
   test-converge-telemetry:
