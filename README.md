@@ -132,55 +132,8 @@ check-jsonschema --schemafile tests/apps_catalog/invalid.schema.json tests/apps_
 
 ## Secret path resolvers
 
-The `dryvist.homelab.secret_path` Ansible filter, `bin/secret-path` command,
-and `tofu/modules/secret-path` module resolve paths from named components and
-the secrets arrangement's `services` list. They use the grammar and closed
-field vocabularies in `schemas/secrets-arrangement-v1.json`; consumers do not
-need to embed an OpenBao mount or path.
-
-The filter accepts a mapping and can resolve the zone from the arrangement:
-
-```yaml
-secret_parts:
-  service: example-svc
-  instance: example-instance
-  access: ro
-```
-
-```jinja2
-{{ secret_parts | dryvist.homelab.secret_path(services=arrangement.services) }}
-```
-
-The command prints the selected form. It reads an arrangement document from a
-file or stdin, or fetches `openbao/arrangement` from the `config` mount using
-the caller's `bao` environment:
-
-```sh
-bin/secret-path --service example-svc --instance example-instance --access ro \
-  --arrangement examples/secrets_arrangement.json
-bin/secret-path --service example-svc --instance example-instance --access ro \
-  --kind API_TOKEN --form field --arrangement - < arrangement.json
-```
-
-The OpenTofu module uses a consumer-configured `hashicorp/vault` provider and
-reads the same arrangement document. It returns `mount`, mount-relative `name`,
-optional `field`, and `logical` outputs:
-
-```hcl
-module "secret_path" {
-  source   = "git::https://github.com/jpe-ansible/homelab-contracts.git//tofu/modules/secret-path?ref=v5"
-  service  = "example-svc"
-  instance = "example-instance"
-  access   = "ro"
-  kind     = "API_TOKEN"
-}
-```
-
-All three resolvers reject malformed segments, invalid field words, and invalid
-selector combinations. The CLI and OpenTofu module also require the service and
-instance to resolve to exactly one declared zone and verify a supplied zone
-against that declaration. The CLI does not print the arrangement or any secret
-value.
+See [docs/secret-path.md](docs/secret-path.md) for the Ansible filter, CLI, and
+OpenTofu module usage.
 
 ## Model ID ownership scan
 
