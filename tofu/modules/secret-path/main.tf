@@ -1,0 +1,82 @@
+data "vault_kv_secret_v2" "arrangement" {
+  mount = var.arrangement_mount
+  name  = var.arrangement_name
+}
+
+locals {
+  schema = jsondecode(file("${path.module}/../../../schemas/secrets-arrangement-v1.json"))
+  arrangement = jsondecode(data.vault_kv_secret_v2.arrangement.data["document"])
+  services    = try(tolist(local.arrangement.services), [])
+
+  matching_zones = [
+    for declaration in local.services : declaration.zone
+    if try(
+      declaration.service == var.service && contains(declaration.instances, var.instance),
+      false
+    )
+  ]
+  declared_zones = distinct(local.matching_zones)
+  resolved_zone  = try(one(local.declared_zones), null)
+  zone_candidate = var.zone != null ? var.zone : local.resolved_zone
+  safe_zone      = local.zone_candidate != null ? local.zone_candidate : ""
+  safe_level     = var.scope != null ? var.scope : (var.access != null ? var.access : "")
+
+  access_values = ["ro", "rw", "self"]
+  scope_values  = ["admin", "management", "owner", "root"]
+  kind_values = [
+    for item in local.schema["$defs"].secretKind.oneOf : item.const
+  ]
+  setting_values = [
+    for item in local.schema["$defs"].configSetting.oneOf : item.const
+  ]
+  reserved_zones = local.schema["$defs"]["sectionZone"]["not"]["enum"]
+  segment_pattern = local.schema["$defs"].segment.pattern
+
+  selector_count = (var.access != null ? 1 : 0) + (var.scope != null ? 1 : 0) + (var.config ? 1 : 0)
+  selector_valid = (
+    (var.access == null || contains(local.access_values, var.access)) &&
+    (var.scope == null || contains(local.scope_values, var.scope))
+  )
+  field_selector_valid = (
+    !(var.kind != null && var.setting != null) &&
+    (var.config ? var.kind == null : var.setting == null) &&
+    (var.kind == null || contains(local.kind_values, var.kind)) &&
+    (var.setting == null || contains(local.setting_values, var.setting))
+  )
+  service_valid  = can(regex(local.segment_pattern, var.service))
+  instance_valid = can(regex(local.segment_pattern, var.instance))
+  zone_valid = var.config ? var.zone == null : (
+    local.resolved_zone != null &&
+    length(local.declared_zones) == 1 &&
+    (var.zone == null || var.zone == local.resolved_zone) &&
+    can(regex(local.segment_pattern, local.safe_zone)) &&
+    !contains(local.reserved_zones, local.safe_zone)
+  )
+  selectors_declared = length(local.declared_zones) == 1 && local.resolved_zone != null
+
+  errors = compact([
+    local.selector_count == 1 ? "" : "exactly one of access, scope, or config must be selected",
+    local.selector_valid ? "" : "access or scope is outside the allowed values",
+    local.service_valid ? "" : "service must match the schema segment pattern",
+    local.instance_valid ? "" : "instance must match the schema segment pattern",
+    local.selectors_declared ? "" : "the arrangement must declare the service and instance in exactly one zone",
+    local.zone_valid ? "" : "zone must be a declared, non-reserved schema segment and match the service instance",
+    local.field_selector_valid ? "" : "kind or setting is incompatible or outside the schema's closed list",
+  ])
+  valid = length(local.errors) == 0
+
+  mount = var.config ? "config" : (
+    var.scope != null ? "admin" : (local.zone_candidate != null ? local.zone_candidate : "")
+  )
+  name = var.config ? "${var.service}/${var.instance}" : (
+    var.scope != null
+    ? "${local.safe_zone}/${var.service}/${var.instance}/${local.safe_level}"
+    : "${var.service}/${var.instance}/${local.safe_level}"
+  )
+  logical = "${local.mount}/${local.name}"
+  field_word = var.config ? var.setting : var.kind
+  field_segments = var.config ? [var.service, var.instance] : (
+    [var.service, var.instance, local.safe_level]
+  )
+  field = local.field_word == null ? null : "${join("_", [for segment in local.field_segments : replace(upper(segment), "-", "_")])}_${local.field_word}"
+}
