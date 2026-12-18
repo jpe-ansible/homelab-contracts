@@ -18,17 +18,17 @@ locals {
 
   access_values = ["ro", "rw", "self"]
   scope_values  = ["admin", "management", "owner", "root"]
-  kind_values     = [
+  kind_values = [
     for item in local.schema["$defs"].secretKind.oneOf : item.const
   ]
-  setting_values   = [
+  setting_values = [
     for item in local.schema["$defs"].configSetting.oneOf : item.const
   ]
   reserved_zones  = local.schema["$defs"]["sectionZone"]["not"]["enum"]
   segment_pattern = local.schema["$defs"].segment.pattern
 
-  selector_count       = (var.access != null ? 1 : 0) + (var.scope != null ? 1 : 0) + (var.config ? 1 : 0)
-  selector_valid       = (
+  selector_count = (var.access != null ? 1 : 0) + (var.scope != null ? 1 : 0) + (var.config ? 1 : 0)
+  selector_valid = (
     (var.access == null || contains(local.access_values, var.access)) &&
     (var.scope == null || contains(local.scope_values, var.scope))
   )
@@ -38,16 +38,16 @@ locals {
     (var.kind == null || contains(local.kind_values, var.kind)) &&
     (var.setting == null || contains(local.setting_values, var.setting))
   )
-  service_valid        = can(regex(local.segment_pattern, var.service))
-  instance_valid       = can(regex(local.segment_pattern, var.instance))
-  zone_valid           = var.config ? var.zone == null : (
+  service_valid  = can(regex(local.segment_pattern, var.service))
+  instance_valid = can(regex(local.segment_pattern, var.instance))
+  zone_valid = var.config ? var.zone == null : (
     local.resolved_zone != null &&
     length(local.declared_zones) == 1 &&
     (var.zone == null || var.zone == local.resolved_zone) &&
     can(regex(local.segment_pattern, local.safe_zone)) &&
     !contains(local.reserved_zones, local.safe_zone)
   )
-  selectors_declared   = length(local.declared_zones) == 1 && local.resolved_zone != null
+  selectors_declared = length(local.declared_zones) == 1 && local.resolved_zone != null
 
   errors = compact([
     local.selector_count == 1 ? "" : "exactly one of access, scope, or config must be selected",
@@ -59,18 +59,18 @@ locals {
     local.field_selector_valid ? "" : "kind or setting is incompatible or outside the schema's closed list",
   ])
 
-  mount          = var.config ? "config" : (
+  mount = var.config ? "config" : (
     var.scope != null ? "admin" : (local.zone_candidate != null ? local.zone_candidate : "")
   )
-  name           = var.config ? "${var.service}/${var.instance}" : (
+  name = var.config ? "${var.service}/${var.instance}" : (
     var.scope != null
     ? "${local.safe_zone}/${var.service}/${var.instance}/${local.safe_level}"
     : "${var.service}/${var.instance}/${local.safe_level}"
   )
-  logical        = "${local.mount}/${local.name}"
-  field_word     = var.config ? var.setting : var.kind
+  logical    = "${local.mount}/${local.name}"
+  field_word = var.config ? var.setting : var.kind
   field_segments = var.config ? [var.service, var.instance] : (
     [var.service, var.instance, local.safe_level]
   )
-  field          = local.field_word == null ? null : "${join("_", [for segment in local.field_segments : replace(upper(segment), "-", "_")])}_${local.field_word}"
+  field = local.field_word == null ? null : "${join("_", [for segment in local.field_segments : replace(upper(segment), "-", "_")])}_${local.field_word}"
 }
