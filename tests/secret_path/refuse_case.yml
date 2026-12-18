@@ -1,3 +1,4 @@
+---
 - name: Evaluate the invalid secret path input
   block:
     - name: Resolve input that should be rejected

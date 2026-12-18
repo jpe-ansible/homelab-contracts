@@ -1,4 +1,5 @@
 # Requires ANSIBLE_FILTER_PLUGINS=ansible/plugins/filter to load secret_path.
+---
 - name: Secret path filter contract
   hosts: localhost
   connection: local
