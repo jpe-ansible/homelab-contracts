@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "apps": {},
+  "dependencies": {},
+  "database_consumers": [
+    {
+      "name": "Twenty",
+      "cluster": "postgres-apps",
+      "source_area": "biz",
+      "password_secret": {
+        "mount": "int",
+        "path": "postgres/twenty/ro",
+        "field": "POSTGRES_TWENTY_RO_PASSWORD"
+      }
+    }
+  ]
+}

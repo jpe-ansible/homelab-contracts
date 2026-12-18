@@ -32,8 +32,70 @@
       "host_group": "example_apps",
       "infrastructure": [],
       "dependencies": []
+    },
+    "twenty": {
+      "area": "biz",
+      "enabled": true,
+      "role": "twenty",
+      "host_group": "biz_apps",
+      "infrastructure": ["twenty"],
+      "dependencies": [],
+      "hostname_label": "twenty",
+      "auth": {
+        "provider": "authelia",
+        "policy": "forward-auth",
+        "bypass_paths": ["/rest", "/graphql", "/webhooks", "/healthz"]
+      },
+      "monitoring": {
+        "probe": {
+          "path": "/healthz",
+          "expect_status": 200
+        }
+      },
+      "database_consumers": ["twenty"]
     }
   },
+  "areas": {
+    "example_area": {
+      "opentofu": {
+        "repo": "example/tf-example-apps",
+        "root": "deployments/example/docker"
+      },
+      "ansible": {
+        "repo": "example/ansible-example-apps"
+      }
+    },
+    "other_area": {
+      "opentofu": {
+        "repo": "example/tf-example-apps",
+        "root": "deployments/other/docker"
+      },
+      "ansible": {
+        "repo": "example/ansible-example-apps"
+      }
+    },
+    "biz": {
+      "opentofu": {
+        "repo": "jpe-opentofu/tf-homelab-apps",
+        "root": "deployments/biz/docker"
+      },
+      "ansible": {
+        "repo": "jpe-ansible/ansible-homelab-apps"
+      }
+    }
+  },
+  "database_consumers": [
+    {
+      "name": "twenty",
+      "cluster": "postgres-apps",
+      "source_area": "biz",
+      "password_secret": {
+        "mount": "int",
+        "path": "postgres/twenty/ro",
+        "field": "POSTGRES_TWENTY_RO_PASSWORD"
+      }
+    }
+  ],
   "dependencies": {
     "example_database": {
       "infrastructure": ["example_database"],

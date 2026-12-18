@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jpe-ansible/homelab-contracts/schemas/apps-catalog-v1.json",
   "title": "Application deployment catalog contract",
-  "description": "Version 1 file contract for application selection and flat shared dependencies. Consumers validate dependency references, infrastructure keys, roles and inventory groups against their runtime inputs.",
+  "description": "Version 1 file contract for application selection, area deployment targets, shared dependencies, and database consumers. Consumers validate references against their runtime inputs.",
   "type": "object",
   "required": ["version", "apps", "dependencies"],
   "additionalProperties": false,
@@ -17,6 +17,16 @@
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/identifier" },
       "additionalProperties": { "$ref": "#/$defs/dependency" }
+    },
+    "areas": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/identifier" },
+      "additionalProperties": { "$ref": "#/$defs/area" }
+    },
+    "database_consumers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/database_consumer" }
     }
   },
   "$defs": {
@@ -34,6 +44,134 @@
         "not": { "pattern": "\\s" }
       }
     },
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "relative_path": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._/-]*$"
+    },
+    "area": {
+      "type": "object",
+      "required": ["opentofu", "ansible"],
+      "additionalProperties": false,
+      "properties": {
+        "opentofu": {
+          "type": "object",
+          "required": ["repo", "root"],
+          "additionalProperties": false,
+          "properties": {
+            "repo": { "$ref": "#/$defs/repository" },
+            "root": { "$ref": "#/$defs/relative_path" }
+          }
+        },
+        "ansible": {
+          "type": "object",
+          "required": ["repo"],
+          "additionalProperties": false,
+          "properties": {
+            "repo": { "$ref": "#/$defs/repository" }
+          }
+        }
+      }
+    },
+    "database_name": {
+      "type": "string",
+      "description": "PostgreSQL database and role name.",
+      "pattern": "^[a-z][a-z0-9_]{1,30}$"
+    },
+    "cluster_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "postgres_extension": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "openbao_secret_reference": {
+      "type": "object",
+      "required": ["mount", "path", "field"],
+      "additionalProperties": false,
+      "properties": {
+        "mount": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*/(ro|rw|self)$"
+        },
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:_[A-Z][A-Z0-9]*)*$"
+        }
+      }
+    },
+    "database_consumer": {
+      "type": "object",
+      "required": ["name", "cluster", "source_area", "password_secret"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/database_name" },
+        "cluster": { "$ref": "#/$defs/cluster_id" },
+        "source_area": { "$ref": "#/$defs/identifier" },
+        "password_secret": { "$ref": "#/$defs/openbao_secret_reference" },
+        "extensions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/postgres_extension" }
+        },
+        "connection_limit": {
+          "type": "integer"
+        }
+      }
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^/[^?#]*$"
+    },
+    "auth": {
+      "type": "object",
+      "required": ["provider", "policy", "bypass_paths"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "policy": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "bypass_paths": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/path" }
+        }
+      }
+    },
+    "monitoring_probe": {
+      "type": "object",
+      "required": ["path", "expect_status"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "$ref": "#/$defs/path" },
+        "expect_status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "required": ["probe"],
+      "additionalProperties": false,
+      "properties": {
+        "probe": { "$ref": "#/$defs/monitoring_probe" }
+      }
+    },
     "app": {
       "type": "object",
       "required": ["area", "enabled", "role", "host_group", "infrastructure", "dependencies"],
@@ -48,6 +186,17 @@
           "type": "array",
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/identifier" }
+        },
+        "hostname_label": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+        },
+        "auth": { "$ref": "#/$defs/auth" },
+        "monitoring": { "$ref": "#/$defs/monitoring" },
+        "database_consumers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/database_name" }
         }
       }
     },
