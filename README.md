@@ -15,8 +15,6 @@ both the data shapes and the small shared tools that enforce them:
 - `bin/bao-approle` — shared OpenBao AppRole login, token revocation and GitHub installation-token CLI
 - `bin/deployment-json` — locked, schema-gated access to the canonical
   `deployment.json` object
-- `bin/secret-path` and `tofu/modules/secret-path/` — shared resolvers for
-  validated OpenBao paths and field names
 - `ansible/roles/bao_approle_cli` — installs the shared AppRole CLI on Debian guests
 - `scripts/semaphore-run` — managed Semaphore task dispatch (`list`, `start`,
   `wait`, `log`, `stop`); the API token is read from OpenBao once per call
@@ -41,8 +39,7 @@ both the data shapes and the small shared tools that enforce them:
   ceiling minus a margin, so a run stops cleanly, with a PLAY RECAP and a
   scoped rerun hint, before Semaphore's own kill fires
 
-Formerly `homelab-schemas`; renamed when the shared flow tooling moved in
-(the contract repo now ships the enforcement, not just the shape).
+Formerly `homelab-schemas`; now ships shared flow tooling.
 
 ## Locking boundaries
 
@@ -132,8 +129,7 @@ check-jsonschema --schemafile tests/apps_catalog/invalid.schema.json tests/apps_
 
 ## Secret path resolvers
 
-See [docs/secret-path.md](docs/secret-path.md) for the Ansible filter, CLI, and
-OpenTofu module usage.
+[Usage](docs/secret-path.md)
 
 ## Model ID ownership scan
 
@@ -180,8 +176,6 @@ bin/
   flow-lock                    # Non-IaC mutation lease + gated credential injection
   bao-approle                  # Shared AppRole login, revoke-self and GitHub installation-token CLI
   deployment-json              # Locked, schema-gated deployment.json fetch/edit/put
-  secret-path                  # Arrangement-backed OpenBao path and field resolver
-tofu/modules/secret-path/      # OpenTofu resolver module
 scripts/
   semaphore-run                # Managed Semaphore task dispatch (list, start, wait, log, stop)
   run-ansible                  # One ansible-playbook run with an OpenBao-signed SSH certificate
