@@ -31,3 +31,35 @@ run "refused_request" {
     error_message = "an access value outside the schema must be reported as an error"
   }
 }
+
+run "null_service_is_refused" {
+  command = plan
+
+  variables {
+    document = jsonencode(jsondecode(file("../../../../tests/secret_path/cases.json")).arrangement)
+    service  = null
+    instance = "main"
+    access   = "ro"
+  }
+
+  assert {
+    condition     = output.error != null && strcontains(output.error, "service must match")
+    error_message = "a null service should be reported as invalid"
+  }
+}
+
+run "null_instance_is_refused" {
+  command = plan
+
+  variables {
+    document = jsonencode(jsondecode(file("../../../../tests/secret_path/cases.json")).arrangement)
+    service  = "example-app"
+    instance = null
+    access   = "ro"
+  }
+
+  assert {
+    condition     = output.error != null && strcontains(output.error, "instance must match")
+    error_message = "a null instance should be reported as invalid"
+  }
+}
