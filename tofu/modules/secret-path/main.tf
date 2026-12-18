@@ -6,7 +6,8 @@ data "vault_kv_secret_v2" "arrangement" {
 module "resolve" {
   source = "./resolve"
 
-  document = data.vault_kv_secret_v2.arrangement.data["document"]
+  # The arrangement is published configuration, not a secret value.
+  document = nonsensitive(data.vault_kv_secret_v2.arrangement.data["document"])
   service  = var.service
   instance = var.instance
   access   = var.access
