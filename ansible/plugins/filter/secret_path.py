@@ -94,7 +94,11 @@ _value:
 import re
 from collections.abc import Mapping
 
-from ansible.errors import AnsibleFilterError
+try:
+    from ansible.errors import AnsibleFilterError
+except ModuleNotFoundError:
+    class AnsibleFilterError(ValueError):
+        """Keep the filter callable when Ansible is not installed."""
 
 
 _SEGMENT_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")

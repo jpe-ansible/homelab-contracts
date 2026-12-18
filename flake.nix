@@ -1,5 +1,5 @@
 {
-  description = "dryvist homelab contracts — inventory schema, port constants, and non-IaC mutation tooling";
+  description = "dryvist homelab contracts — inventory schema, port constants, and shared tooling";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -106,11 +106,31 @@
           '';
           meta.description = "Run one ansible-playbook with an OpenBao-signed SSH certificate, a host-key pin and run checks";
         };
+
+        secret-path = pkgs.stdenvNoCC.mkDerivation {
+          pname = "secret-path";
+          inherit version;
+          src = ./.;
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          installPhase = ''
+            install -Dm755 bin/secret-path $out/bin/secret-path
+            install -Dm644 ansible/plugins/filter/secret_path.py \
+              $out/ansible/plugins/filter/secret_path.py
+            wrapProgram $out/bin/secret-path \
+              --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.python3 ]}
+          '';
+          meta.description = "Resolve validated OpenBao paths from the shared secret-path filter";
+        };
       in
       {
         packages = {
-          inherit bao-approle flow-lock semaphore-run run-ansible;
+          inherit bao-approle flow-lock semaphore-run run-ansible secret-path;
           default = flow-lock;
+        };
+
+        apps.secret-path = {
+          type = "app";
+          program = "${secret-path}/bin/secret-path";
         };
 
         devShells.default = pkgs.mkShell {
