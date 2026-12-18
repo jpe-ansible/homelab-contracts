@@ -15,6 +15,8 @@ both the data shapes and the small shared tools that enforce them:
 - `bin/bao-approle` — shared OpenBao AppRole login, token revocation and GitHub installation-token CLI
 - `bin/deployment-json` — locked, schema-gated access to the canonical
   `deployment.json` object
+- `bin/secret-path` and `tofu/modules/secret-path/` — shared resolvers for
+  validated OpenBao paths and field names
 - `ansible/roles/bao_approle_cli` — installs the shared AppRole CLI on Debian guests
 - `scripts/semaphore-run` — managed Semaphore task dispatch (`list`, `start`,
   `wait`, `log`, `stop`); the API token is read from OpenBao once per call
@@ -128,6 +130,58 @@ check-jsonschema --schemafile schemas/apps-catalog-v1.json examples/apps_catalog
 check-jsonschema --schemafile tests/apps_catalog/invalid.schema.json tests/apps_catalog/fixtures/*.json
 ```
 
+## Secret path resolvers
+
+The `dryvist.homelab.secret_path` Ansible filter, `bin/secret-path` command,
+and `tofu/modules/secret-path` module resolve paths from named components and
+the secrets arrangement's `services` list. They use the grammar and closed
+field vocabularies in `schemas/secrets-arrangement-v1.json`; consumers do not
+need to embed an OpenBao mount or path.
+
+The filter accepts a mapping and can resolve the zone from the arrangement:
+
+```yaml
+secret_parts:
+  service: example-svc
+  instance: example-instance
+  access: ro
+```
+
+```jinja2
+{{ secret_parts | dryvist.homelab.secret_path(services=arrangement.services) }}
+```
+
+The command prints the selected form. It reads an arrangement document from a
+file or stdin, or fetches `openbao/arrangement` from the `config` mount using
+the caller's `bao` environment:
+
+```sh
+bin/secret-path --service example-svc --instance example-instance --access ro \
+  --arrangement examples/secrets_arrangement.json
+bin/secret-path --service example-svc --instance example-instance --access ro \
+  --kind API_TOKEN --form field --arrangement - < arrangement.json
+```
+
+The OpenTofu module uses a consumer-configured `hashicorp/vault` provider and
+reads the same arrangement document. It returns `mount`, mount-relative `name`,
+optional `field`, and `logical` outputs:
+
+```hcl
+module "secret_path" {
+  source   = "git::https://github.com/jpe-ansible/homelab-contracts.git//tofu/modules/secret-path?ref=v5"
+  service  = "example-svc"
+  instance = "example-instance"
+  access   = "ro"
+  kind     = "API_TOKEN"
+}
+```
+
+All three resolvers reject malformed segments, invalid field words, and invalid
+selector combinations. The CLI and OpenTofu module also require the service and
+instance to resolve to exactly one declared zone and verify a supplied zone
+against that declaration. The CLI does not print the arrangement or any secret
+value.
+
 ## Model ID ownership scan
 
 Consumer repositories can call the shared workflow to reject model IDs copied
@@ -173,6 +227,8 @@ bin/
   flow-lock                    # Non-IaC mutation lease + gated credential injection
   bao-approle                  # Shared AppRole login, revoke-self and GitHub installation-token CLI
   deployment-json              # Locked, schema-gated deployment.json fetch/edit/put
+  secret-path                  # Arrangement-backed OpenBao path and field resolver
+tofu/modules/secret-path/      # OpenTofu resolver module
 scripts/
   semaphore-run                # Managed Semaphore task dispatch (list, start, wait, log, stop)
   run-ansible                  # One ansible-playbook run with an OpenBao-signed SSH certificate
