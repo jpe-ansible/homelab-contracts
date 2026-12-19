@@ -81,6 +81,7 @@ class SecretPathCliTests(unittest.TestCase):
                     self.assertEqual(
                         len(result.stderr.strip().splitlines()), 1, result.stderr
                     )
+                    self.assertIn(case["refusal"], result.stderr)
 
 
 if __name__ == "__main__":

@@ -16,5 +16,8 @@
     - name: Check the rejection identifies its rule
       ansible.builtin.assert:
         that:
+          - >-
+            secret_path_case.expected_key is not defined or
+            secret_path_case.expected_key in (ansible_failed_result.msg | default(''))
           - secret_path_case.refusal in (ansible_failed_result.msg | default(''))
           - "'secret_path accepted invalid input' not in (ansible_failed_result.msg | default(''))"

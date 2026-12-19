@@ -24,7 +24,8 @@ output "cases_match" {
   description = "Whether every applicable shared case resolves or reports its expected error."
   value = alltrue([
     for case_name, shared_case in local.tofu_cases : try(shared_case.expected, null) == null ? (
-      module.resolve[case_name].error != null
+      module.resolve[case_name].error != null &&
+      try(strcontains(module.resolve[case_name].error, shared_case.refusal), false)
       ) : (
       module.resolve[case_name].error == null && (
         shared_case.form == "logical" ? module.resolve[case_name].logical == shared_case.expected :

@@ -7,8 +7,10 @@ field vocabularies in `schemas/secrets-arrangement-v1.json`.
 
 ## Ansible filter
 
-Pass a mapping and the arrangement's service declarations. The resolver
-determines the zone from the arrangement:
+Pass a mapping and the arrangement's service declarations. For ordinary paths
+without a supplied zone, the filter determines the zone from the arrangement.
+For config paths, it checks that the service and instance pair is declared
+exactly once:
 
 ```yaml
 secret_parts:
@@ -51,6 +53,9 @@ module "secret_path" {
 ```
 
 All three resolvers reject malformed segments, invalid field words, and
-incompatible selectors. The CLI and OpenTofu module require each service and
-instance to resolve to exactly one declared zone and validate any supplied
-zone against it. The CLI never prints the arrangement or secret values.
+incompatible selectors. When services are supplied, the filter requires
+config paths and ordinary paths without a zone to resolve to exactly one
+declared service and instance pair. The CLI and OpenTofu module require each
+service and instance to resolve to exactly one declared zone and validate any
+supplied zone against it. The CLI never prints the arrangement or secret
+values.

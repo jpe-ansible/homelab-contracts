@@ -6,7 +6,8 @@ description:
   - Builds a leaf's field name from the same components plus C(kind), or
     C(setting) for a config leaf, with I(form=field).
   - Finds the zone from the arrangement's services list when the input has no
-    zone and I(services) is given.
+    zone and I(services) is given. Config paths also require exactly one
+    matching service and instance declaration when I(services) is given.
   - Validates each caller-provided segment against the secrets arrangement
     schema grammar. C(kind) and C(setting) come from the schema's
     C(secretKind) and C(configSetting) lists.
@@ -34,7 +35,8 @@ options:
     description:
       - The arrangement's C(services) list. When the input has no zone, the
         filter uses the one zone that declares the service and instance pair,
-        and fails when zero or several zones declare it.
+        and fails when zero or several zones declare it. Config paths validate
+        the declaration even though they do not use its zone.
     type: list
     elements: dict
 """
@@ -163,8 +165,10 @@ def secret_path(value: object, form: str = "logical", services: object = None) -
             "form must be one of logical, mount, path, data, metadata, or field"
         )
 
-    if "config" not in value and "zone" not in value and services is not None:
-        value = {**value, "zone": _zone_from_services(value, services)}
+    if "zone" not in value and services is not None:
+        declared_zone = _zone_from_services(value, services)
+        if "config" not in value:
+            value = {**value, "zone": declared_zone}
 
     if "config" in value:
         if value["config"] is not True:
