@@ -4,8 +4,6 @@ on:
   workflow_run:
     workflows: ["CI Gate"]
     types: [completed]
-  pull_request_target:
-    types: [labeled]
   workflow_dispatch:
     inputs:
       pr:
@@ -46,16 +44,12 @@ jobs:
       OPENBAO_ADDR: ${{ secrets.OPENBAO_ADDR }}
 
   pr-fix:
-    # The label path runs only for a branch of this repository.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request_target' && github.event.label.name == 'openhands:fix' &&
-      github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
     uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v2
     with:
-      pr: ${{ github.event.pull_request.number || fromJSON(inputs.pr || '0') }}
+      pr: ${{ fromJSON(inputs.pr || '0') }}
       manual: true
       time_limit_minutes: ${{ fromJSON(inputs.time_limit_minutes || '0') }}
       model: ${{ inputs.model || 'review-local' }}
