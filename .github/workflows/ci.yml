@@ -365,9 +365,9 @@ jobs:
           ANSIBLE_ROLES_PATH: ansible/roles
         run: ansible-playbook -i localhost, tests/inventory_resolve/apply_owed_read_failure.yml
       # The same contract for an artifact fingerprinted by the desired-state
-      # document's version (`kv:<n>`): no credentials, then an unreachable
-      # OpenBao. Needs community.hashi_vault's Python client (hvac).
-      - name: Verify the apply-owed check fails open (document-version fingerprint)
+      # document's revision time (`kv:<time>`): no credentials, then an
+      # unreachable OpenBao. Needs community.hashi_vault's Python client (hvac).
+      - name: Verify the apply-owed check fails open (document-revision fingerprint)
         env:
           ANSIBLE_ROLES_PATH: ansible/roles
         run: ansible-playbook -i localhost, tests/inventory_resolve/apply_owed_kv_fail_open.yml

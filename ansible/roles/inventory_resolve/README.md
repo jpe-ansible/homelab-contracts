@@ -108,10 +108,10 @@ round is silently wrong.
 The producer stamps a fingerprint of the desired-state document into the
 artifact (`desired_state.etag`, schema 2.1.0+): the object's ETag, or `kv:<time>`
 for the OpenBao KV copy. The role re-reads the live document with the
-credentials it already holds and compares. Only the ETag is published: the
-timestamp worth reporting is when desired state last *changed*, which the same
-live read returns, whereas a copy inside the artifact could only describe the
-state it was already built from. Exports:
+credentials it already holds and compares. Only the fingerprint is published:
+the timestamp worth reporting is when desired state last *changed*, which the
+same live read returns, whereas a copy inside the artifact could only describe
+the state it was already built from. Exports:
 
 | Fact | Meaning |
 | --- | --- |
@@ -135,8 +135,9 @@ content. Any other value is the ETag of the S3 copy, compared as before.
 `apply_owed_kv_fail_open.yml` pins the same fail-open contract for the `kv:`
 form.
 
-An ETag rather than a timestamp, deliberately: the publish rewrites the artifact
-only when its content changes, so a desired-state edit that altered nothing else
-would never move a timestamp and the artifact would read as permanently stale.
-The fingerprint is part of the published content, so every desired-state change
-changes it.
+A fingerprint of the document rather than a plain timestamp, deliberately: the
+publish rewrites the artifact only when its content changes, so a desired-state
+edit that altered nothing else would never move a timestamp and the artifact
+would read as permanently stale. The fingerprint is part of the published
+content, so every desired-state change changes it. (The `kv:<time>` form carries
+a time, but it is the revision's creation time, which moves on every write.)
