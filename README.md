@@ -113,16 +113,14 @@ are `hostname_label`, `auth.{provider,policy,bypass_paths}` (for the UI route),
 `monitoring.probe.{path,expect_status}`, and `database_consumers` (consumer
 names). Root `database_consumers[]` entries require `name` matching
 `^[a-z][a-z0-9_]{1,30}$`, `cluster`, `source_area`, and
-`password_secret.{mount,path,field}`; `extensions` and `connection_limit` are
-optional. `connection_limit` must be at least 1. Secret fields use lowercase
-snake case. Secret paths accept either the app-prefetch form
-`apps/<app-slug>` or the existing `team/service/(ro|rw|self)` form. The catalog
-stores references, never secret values. Consumers resolve these references
-against runtime inputs.
+`password_secret.{mount,path,field}`. `extensions` and `connection_limit` are
+optional; `connection_limit` is at least 1. Secret fields use lowercase snake
+case. Paths accept `apps/<slug>` or the existing
+`<group>/<service>/(ro|rw|self)` form. The catalog stores references only;
+consumers resolve them at runtime.
 
-`examples/apps_catalog.json` demonstrates selection, optional app metadata, and
-synthetic database consumers using both accepted secret path forms. All example names and repository references are
-synthetic. `all` selects `example_app`, `example_worker`, and `other_app`;
+`examples/apps_catalog.json` uses synthetic names and repository references; it
+shows both secret path forms. `all` selects `example_app`, `example_worker`, and `other_app`;
 `area/example_area` selects the first 2; `app/example_area/example_app` selects
 only `example_app`. `example_optional` is disabled.
 
