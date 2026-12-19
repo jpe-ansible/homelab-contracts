@@ -180,7 +180,7 @@
       "additionalProperties": false,
       "properties": {
         "etag": {
-          "description": "ETag of the desired-state object, unquoted. MAY be empty when the object store returned none, which disables the downstream check rather than failing it. No timestamp is published beside it: a consumer that can read the live object for comparison reads its last-modified from the same call, and that live value is the useful one — the artifact's own copy only ever describes the past.",
+          "description": "Fingerprint of the desired-state document: the object store's ETag, unquoted, or `kv:<time>` naming the current revision of the OpenBao KV copy by its creation time. MAY be empty when the source returned none, which disables the downstream check rather than failing it. No timestamp is published beside it: a consumer that can read the live document for comparison reads its change time from the same call, and that live value is the useful one — the artifact's own copy only ever describes the past.",
           "type": "string"
         }
       }

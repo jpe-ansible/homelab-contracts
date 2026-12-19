@@ -1,0 +1,67 @@
+---
+# Fail-open contract for the apply-owed check when the artifact's fingerprint is
+# the creation time of the desired-state document's revision (`kv:<time>`) instead of an object-store ETag.
+#
+# Two ways the live read cannot happen, and neither may produce a verdict:
+#   1. no OpenBao address or token at all (a pinned local artifact, a test);
+#   2. credentials look present but the read itself fails (unreachable address).
+# In both, every verdict fact stays unset. Reporting "current" from a read that
+# never completed is worse than reporting nothing.
+#
+# The fixture's S3-shaped sibling is covered by apply_owed_fail_open.yml and
+# apply_owed_read_failure.yml.
+#
+# Run: ANSIBLE_ROLES_PATH=ansible/roles ansible-playbook -i localhost, \
+#        tests/inventory_resolve/apply_owed_kv_fail_open.yml
+
+- name: Apply-owed check fails open for a document-version fingerprint
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Resolve the pinned fixture with no OpenBao credentials
+      ansible.builtin.include_role:
+        name: inventory_resolve
+      vars:
+        inventory_resolve_path: "{{ playbook_dir }}/fixtures/ansible_inventory_kv.json"
+        inventory_resolve_openbao_addr: ""
+        inventory_resolve_openbao_token: ""
+
+    - name: The fixture carries a document-revision fingerprint
+      ansible.builtin.assert:
+        that:
+          - tofu_data.desired_state.etag == 'kv:2026-12-01T00:00:00.000000000Z'
+        quiet: true
+
+    - name: No verdict was reached without credentials
+      ansible.builtin.assert:
+        that:
+          - tofu_desired_state_current is not defined
+          - tofu_desired_state_live is not defined
+        fail_msg: >-
+          The apply-owed check produced a verdict with no OpenBao credentials
+          to read the document with.
+        success_msg: check skipped and left the verdict unset (fail-open)
+
+    - name: Clear the facts of the first resolution
+      ansible.builtin.meta: clear_facts
+
+    - name: Resolve the pinned fixture with an unreachable OpenBao
+      ansible.builtin.include_role:
+        name: inventory_resolve
+      vars:
+        inventory_resolve_path: "{{ playbook_dir }}/fixtures/ansible_inventory_kv.json"
+        inventory_resolve_openbao_addr: "http://127.0.0.1:1"
+        inventory_resolve_openbao_token: unreachable
+
+    - name: No verdict or partial fact was produced from the failed read
+      ansible.builtin.assert:
+        that:
+          - tofu_desired_state_published is not defined
+          - tofu_desired_state_live is not defined
+          - tofu_desired_state_changed_at is not defined
+          - tofu_desired_state_current is not defined
+        fail_msg: >-
+          The apply-owed check produced a verdict (or a partial fact) from a
+          document read that failed.
+        success_msg: check skipped and left the verdict unset (fail-open)

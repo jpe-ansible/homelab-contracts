@@ -55,6 +55,11 @@ inventory_resolve_desired_state_bucket: >-
       else inventory_resolve_onprem_default_uri)
      | regex_replace('^s3://([^/]+)/.*$', '\1') }}
 inventory_resolve_desired_state_key: deployment.json
+# Where the same document lives in OpenBao KV. An artifact whose fingerprint is
+# `kv:<time>` is checked against the creation time of this document's current
+# revision.
+inventory_resolve_desired_state_kv_mount: config
+inventory_resolve_desired_state_kv_path: iac/deployment
 
 # Consumers with a DNS/static host fallback can opt out of the terminal error.
 inventory_resolve_fail_when_unresolved: true
