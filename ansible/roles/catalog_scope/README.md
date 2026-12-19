@@ -25,6 +25,55 @@ dependency's declared `host_group`. It passes
 `catalog_scope_current_dependency_id` and
 `catalog_scope_current_dependency_settings`.
 
+## Calling the role
+
+Run `tasks_from: runtime_source` before inventory resolution. The role's main
+entrypoint does not run this check. Tag the play `always` and apply the `always`
+tag to each included role so a scope tag such as `app_biz_example_app` selects
+tasks inside the play instead of skipping it.
+
+```yaml
+---
+- name: Resolve and select the catalog scope
+  hosts: localhost
+  gather_facts: false
+  tags: always
+  tasks:
+    - name: Validate runtime source coordinates
+      ansible.builtin.include_role:
+        name: catalog_scope
+        tasks_from: runtime_source
+        apply:
+          tags: always
+
+    - name: Resolve the inventory
+      ansible.builtin.include_role:
+        name: dryvist.homelab.inventory_resolve
+        apply:
+          tags: always
+
+    - name: Load the trusted catalog
+      ansible.builtin.set_fact:
+        catalog_scope_catalog: '{{ tofu_data.apps_catalog }}'
+
+    - name: Select the requested catalog scope
+      ansible.builtin.include_role:
+        name: catalog_scope
+        apply:
+          tags: always
+
+- name: Dispatch selected applications
+  hosts: catalog_scope_selected_hosts
+  gather_facts: false
+  tags: always
+  tasks:
+    - name: Dispatch each selected application role
+      ansible.builtin.include_role:
+        name: catalog_scope
+        tasks_from: dispatch
+        apply:
+          tags: always
+
 ## Consumer name migration
 
 The application consumer maps its existing variables to the role inputs and
