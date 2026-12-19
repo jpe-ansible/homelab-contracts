@@ -14,7 +14,7 @@ locals {
   ]
   declared_zones           = distinct([for zone in local.matching_zones : zone if zone != null])
   resolved_zone            = try(one(local.declared_zones), null)
-  missing_zone_declaration = contains(local.matching_zones, null)
+  missing_zone_declaration = length([for zone in local.matching_zones : zone if zone == null]) > 0
   zone_candidate           = var.zone != null ? var.zone : local.resolved_zone
   safe_zone                = local.zone_candidate != null ? local.zone_candidate : ""
   safe_service             = var.service != null ? var.service : ""
@@ -32,8 +32,8 @@ locals {
   reserved_zones  = local.schema["$defs"]["sectionZone"]["not"]["enum"]
   segment_pattern = local.schema["$defs"].segment.pattern
 
-  selector_count       = (var.access != null ? 1 : 0) + (var.scope != null ? 1 : 0) + (var.config ? 1 : 0)
-  selector_error       = local.selector_count == 1 ? "" : (
+  selector_count = (var.access != null ? 1 : 0) + (var.scope != null ? 1 : 0) + (var.config ? 1 : 0)
+  selector_error = local.selector_count == 1 ? "" : (
     var.access != null && var.scope != null
     ? "access and scope are both present; exactly one may be provided"
     : local.selector_count == 0
@@ -54,28 +54,28 @@ locals {
     length(local.declared_zones) == 1 && local.resolved_zone != null ? "" :
     "zone: the arrangement declares ${local.safe_service} instance ${local.safe_instance} in ${length(local.declared_zones)} zones; exactly one is required"
   )
-  config_extra_key      = var.config ? (
+  config_extra_key = var.config ? (
     var.zone != null ? "zone" :
     var.access != null ? "access" :
     var.scope != null ? "scope" :
     var.kind != null ? "kind" :
     null
   ) : null
-  config_error          = local.config_extra_key == null ? "" : (
+  config_error = local.config_extra_key == null ? "" : (
     "'${local.config_extra_key}' is not allowed when config is true; config paths accept only config, service, instance, and setting"
   )
-  zone_error             = var.config ? "" : (
+  zone_error = var.config ? "" : (
     !can(regex(local.segment_pattern, local.safe_zone))
     ? "zone must be a string matching the segment pattern ^[a-z0-9][a-z0-9-]*$"
     : contains(local.reserved_zones, local.safe_zone)
     ? "zone must not be a reserved mount name"
     : ""
   )
-  zone_mismatch_error    = (
+  zone_mismatch_error = (
     !var.config && var.zone != null && local.resolved_zone != null && var.zone != local.resolved_zone ? "zone '${var.zone}' is not the declared zone '${local.resolved_zone}' for '${var.service}' instance '${var.instance}'" :
     ""
   )
-  field_error            = (
+  field_error = (
     var.setting != null && !var.config ? "'setting' is allowed only when config is true" :
     var.kind != null && !contains(local.kind_values, var.kind) ? "kind must be one of ${join(", ", local.kind_values)}." :
     var.setting != null && !contains(local.setting_values, var.setting) ? "setting must be one of ${join(", ", local.setting_values)}." :
