@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
 # deployment-json — locked, schema-gated access to the canonical deployment.json.
 #
-# The canonical copy is ONE versioned object in the on-prem S3 store; any local
-# file is a transient fetch artifact. Every mutation must happen under the
-# global flow lease:
+# The canonical copy is one KV v2 secret (field `json`); any local file is a
+# transient fetch artifact. Every mutation must happen under the global lease:
 #
-#   flow-lock run --flow deployment-edit --creds rustfs -- \
+#   flow-lock run --flow deployment-edit --kv-session -- \
 #     deployment-json edit --schema ./deployment.schema.json
 #
-# This tool REFUSES to run without FLOW_LOCK_LEASE_ID in the environment
+# Mutations REFUSE to run without FLOW_LOCK_LEASE_ID in the environment
 # (i.e. outside `flow-lock run`), except in FLOW_LOCK_BOOTSTRAP=1 mode.
 #
-# Environment (injected by flow-lock from OpenBao secret/infra/rustfs):
-#   S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY   on-prem store credentials
-#   DEPLOYMENT_JSON_S3_URI    object location (defaults to the canonical object;
-#                             set it only to target a copy)
+# Environment:
+#   DEPLOYMENT_JSON_BACKEND=kv|s3  storage backend (default: kv)
+#   DEPLOYMENT_JSON_KV_MOUNT       KV v2 mount (default: config)
+#   DEPLOYMENT_JSON_KV_PATH        KV v2 key (default: iac/deployment)
+#   BAO_ADDR / BAO_TOKEN           OpenBao session (passed by flow-lock --kv-session)
+#   S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY  S3 fallback credentials
+#   DEPLOYMENT_JSON_S3_URI          object location (default: canonical object)
 #   DEPLOYMENT_JSON_IF_MATCH=1  send If-Match on upload (leave OFF until the
 #                             store supports conditional writes — rustfs#1458)
 #
@@ -26,28 +28,30 @@ EX_USAGE=64
 EX_DATAERR=65
 EX_SOFTWARE=70
 
-# The canonical object has exactly one location, so default to it rather than
-# making every caller re-state it. `--creds rustfs` injects the store
-# credentials but NOT this, so requiring it meant every invocation carried an
-# `env DEPLOYMENT_JSON_S3_URI=...` prefix that was identical every time — a
-# constant restated at each call site is a constant that can be typo'd at each
-# call site. Override the env var to point at a copy. Mirrors the existing
-# `inventory_resolve_onprem_default_uri` default for the sibling object.
+BACKEND="${DEPLOYMENT_JSON_BACKEND:-kv}"
+KV_MOUNT="${DEPLOYMENT_JSON_KV_MOUNT:-config}"
+KV_PATH="${DEPLOYMENT_JSON_KV_PATH:-iac/deployment}"
+# Keep the S3 location as the compatibility backend's single default object.
 URI="${DEPLOYMENT_JSON_S3_URI:-s3://iac-inventory/deployment.json}"
 # `cmd_edit`'s EXIT trap runs after the function returns, so its path cannot be
 # function-local under `set -u`.
 edit_tmp=""
+migration_source_tmp=""
+migration_current_tmp=""
+migration_target_tmp=""
 
 usage() {
   cat <<'EOF'
 Usage:
-  deployment-json fetch [FILE]                  # object -> FILE (default: stdout)
+  deployment-json fetch [FILE]                  # stored document -> FILE (default: stdout)
   deployment-json edit  --schema SCHEMA [--patch JQ_PROGRAM]
   deployment-json put   FILE --schema SCHEMA [--allow-delete NAME[,NAME...]]
+  deployment-json migrate                       # copy S3 to KV and print both SHA-256s
   deployment-json help
 
-edit fetches the object, applies $EDITOR (or --patch, a jq program), validates
-against SCHEMA, and uploads. put validates FILE and uploads it.
+edit fetches the document, applies $EDITOR (or --patch, a jq program), validates
+against SCHEMA, and uploads. put validates FILE and uploads it. KV v2 stores the
+document as the single `json` field and uses compare-and-swap on every write.
 
 put REFUSES when any containers.* key present in the published object is
 missing from FILE, unless every vanishing key is named in --allow-delete. This
@@ -64,15 +68,33 @@ die() { log "$1"; exit "${2:-$EX_SOFTWARE}"; }
 require_lease() {
   [ "${FLOW_LOCK_BOOTSTRAP:-}" = "1" ] && { log "BOOTSTRAP MODE: proceeding without a lease"; return; }
   [ -n "${FLOW_LOCK_LEASE_ID:-}" ] \
-    || die "refusing: no FLOW_LOCK_LEASE_ID — run under 'flow-lock run --flow deployment-edit --creds rustfs -- ...'" "$EX_USAGE"
+    || die "refusing: no FLOW_LOCK_LEASE_ID — run under 'flow-lock run --flow deployment-edit --kv-session -- ...'" "$EX_USAGE"
 }
 
-require_store() {
+require_s3_store() {
   if [ -z "${S3_ENDPOINT:-}" ] || [ -z "${S3_ACCESS_KEY:-}" ] || [ -z "${S3_SECRET_KEY:-}" ]; then
     die "missing S3_ENDPOINT/S3_ACCESS_KEY/S3_SECRET_KEY — flow-lock --creds rustfs injects these" "$EX_USAGE"
   fi
   [ -n "$URI" ] || die "missing DEPLOYMENT_JSON_S3_URI — object location, injected by flow-lock" "$EX_USAGE"
   command -v aws >/dev/null || die "aws CLI not found"
+}
+
+require_kv_session() {
+  if [ -z "${BAO_ADDR:-}" ] || [ -z "${BAO_TOKEN:-}" ]; then
+    die "missing BAO_ADDR/BAO_TOKEN — run under 'flow-lock run --flow deployment-edit --kv-session -- ...'" "$EX_USAGE"
+  fi
+  [ -n "$KV_MOUNT" ] || die "DEPLOYMENT_JSON_KV_MOUNT must not be empty" "$EX_USAGE"
+  [ -n "$KV_PATH" ] || die "DEPLOYMENT_JSON_KV_PATH must not be empty" "$EX_USAGE"
+  command -v curl >/dev/null || die "curl not found"
+  command -v jq >/dev/null || die "jq not found"
+}
+
+require_store() {
+  case "$BACKEND" in
+    kv) require_kv_session ;;
+    s3) require_s3_store ;;
+    *) die "DEPLOYMENT_JSON_BACKEND must be kv or s3" "$EX_USAGE" ;;
+  esac
 }
 
 # aws CLI against the on-prem store, isolated from any ambient AWS session
@@ -83,10 +105,86 @@ s3() {
     aws --endpoint-url "$S3_ENDPOINT" "$@"
 }
 
-fetch_to() {
+fetch_s3_to() {
   local dest="$1"
   s3 s3 cp "$URI" "$dest" --quiet || die "fetch failed: $URI"
   [ -s "$dest" ] || die "fetched object is EMPTY — refusing (a blank input must never plan a destroy)"
+}
+
+kv_api() {
+  local method="$1" path="$2" body="${3:-}" body_file="" curl_status=0
+  local args=(--config - -sS --max-time "${DEPLOYMENT_JSON_API_MAX_TIME:-30}"
+    -X "$method" -H 'Content-Type: application/json' -w '\n%{http_code}'
+    "$BAO_ADDR/v1/$path")
+  if [ -n "$body" ]; then
+    body_file="$(mktemp)" || die "could not create temporary KV request body file"
+    chmod 600 "$body_file" || { rm -f "$body_file"; die "could not secure temporary KV request body file"; }
+    if ! printf '%s' "$body" > "$body_file"; then
+      rm -f "$body_file"
+      die "could not write temporary KV request body file"
+    fi
+    args+=(--data-binary "@$body_file")
+  fi
+  if printf 'header = "X-Vault-Token: %s"\n' "$BAO_TOKEN" | curl "${args[@]}"; then
+    curl_status=0
+  else
+    curl_status=$?
+  fi
+  if [ -n "$body_file" ]; then
+    rm -f "$body_file" || die "could not remove temporary KV request body file"
+  fi
+  return "$curl_status"
+}
+
+kv_call() {
+  local response
+  response="$(kv_api "$@")" || die "OpenBao unreachable while accessing deployment.json"
+  KV_STATUS="${response##*$'\n'}"
+  KV_BODY="${response%$'\n'*}"
+}
+
+file_size() { wc -c < "$1" | tr -d '[:space:]'; }
+
+check_kv_size() {
+  local file="$1" size
+  size="$(file_size "$file")"
+  [ "$size" -le 900000 ] || die "deployment.json exceeds the 900000 byte KV limit ($size bytes)" "$EX_DATAERR"
+}
+
+# Read the KV v2 document into DEST and capture its current version. When
+# ALLOW_ABSENT=1, an absent key is a create-if-absent version 0.
+kv_read_to() {
+  local dest="$1" allow_absent="${2:-0}"
+  KV_FOUND=0
+  kv_call GET "$KV_MOUNT/data/$KV_PATH"
+  case "$KV_STATUS" in
+    200)
+      KV_VERSION="$(jq -er '.data.metadata.version | select(type == "number" and . >= 1)' <<<"$KV_BODY" 2>/dev/null)" \
+        || die "KV read returned no valid document version"
+      jq -e '(.data.data | type == "object") and (.data.data.json | type == "string")' \
+        <<<"$KV_BODY" >/dev/null 2>&1 || die "KV document has no string field named json"
+      jq -jr '.data.data.json' <<<"$KV_BODY" > "$dest" \
+        || die "could not decode the KV json field"
+      check_kv_size "$dest"
+      KV_FOUND=1
+      ;;
+    404)
+      KV_VERSION="$(jq -r '.data.metadata.version // 0' <<<"$KV_BODY" 2>/dev/null || printf '0')"
+      [[ "$KV_VERSION" =~ ^[0-9]+$ ]] || KV_VERSION=0
+      [ "$allow_absent" = 1 ] || die "no deployment.json at KV path $KV_MOUNT/$KV_PATH"
+      ;;
+    *) die "KV read failed (HTTP $KV_STATUS)" ;;
+  esac
+}
+
+fetch_to() {
+  local dest="$1"
+  if [ "$BACKEND" = kv ]; then
+    kv_read_to "$dest"
+    [ -s "$dest" ] || die "fetched KV document is EMPTY — refusing (a blank input must never plan a destroy)"
+  else
+    fetch_s3_to "$dest"
+  fi
 }
 
 validate() {
@@ -99,36 +197,8 @@ validate() {
     || die "schema validation FAILED — nothing uploaded" "$EX_DATAERR"
 }
 
-# Refuse a put that drops containers.* keys unless each is named in
-# --allow-delete. fetch_to already rejects a blank object ("a blank input must
-# never plan a destroy"); this is the non-empty-but-lossy case that guard
-# misses — a file re-based off a stale working copy drops every guest added
-# since, and schema validation passes it happily.
-guard_deletions() {
-  local file="$1" allow="$2" cur vanishing rc=0 bucket key herr
-  if [ "${FLOW_LOCK_BOOTSTRAP:-}" = "1" ]; then
-    log "BOOTSTRAP MODE: skipping the container-deletion guard"
-    return 0
-  fi
-  bucket="$(sed -E 's|^s3://([^/]+)/.*|\1|' <<<"$URI")"
-  key="$(sed -E 's|^s3://[^/]+/||' <<<"$URI")"
-  # Only a 404 means the object is absent. Any other head failure still refuses.
-  herr="$(mktemp)"
-  if ! s3 s3api head-object --bucket "$bucket" --key "$key" >/dev/null 2>"$herr"; then
-    if grep -Eq '\(404\)|NoSuchKey|Not Found' "$herr"; then
-      rm -f "$herr"
-      log "no published object at $URI: nothing to delete, container-deletion guard skipped"
-      return 0
-    fi
-    cat "$herr" >&2
-    rm -f "$herr"
-    die "could not check whether $URI exists — refusing"
-  fi
-  rm -f "$herr"
-  cur="$(mktemp)"
-  # An unreadable or empty current object must REFUSE, never assume "deletes
-  # nothing" — fetch_to dies on both.
-  fetch_to "$cur"
+compare_deletions() {
+  local file="$1" allow="$2" cur="$3" vanishing rc=0 k
   # Neither object has a containers key, so there is nothing for the guard to compare.
   if jq -e -s 'all(.[]; type == "object" and (has("containers") | not))' "$cur" "$file" >/dev/null 2>&1; then
     rm -f "$cur"
@@ -157,7 +227,45 @@ guard_deletions() {
   die "refusing to publish an unacknowledged deletion" "$EX_DATAERR"
 }
 
-upload() {
+guard_deletions() {
+  local file="$1" allow="$2" cur bucket key herr
+  if [ "${FLOW_LOCK_BOOTSTRAP:-}" = "1" ]; then
+    log "BOOTSTRAP MODE: skipping the container-deletion guard"
+    return 0
+  fi
+  cur="$(mktemp)"
+  if [ "$BACKEND" = kv ]; then
+    kv_read_to "$cur" 1
+    if [ "$KV_FOUND" = 0 ]; then
+      rm -f "$cur"
+      log "no published KV document at $KV_MOUNT/$KV_PATH: nothing to delete, container-deletion guard skipped"
+      return 0
+    fi
+  else
+    bucket="$(sed -E 's|^s3://([^/]+)/.*|\1|' <<<"$URI")"
+    key="$(sed -E 's|^s3://[^/]+/||' <<<"$URI")"
+    # Only a 404 means the object is absent. Any other head failure still refuses.
+    herr="$(mktemp)"
+    if ! s3 s3api head-object --bucket "$bucket" --key "$key" >/dev/null 2>"$herr"; then
+      if grep -Eq '\(404\)|NoSuchKey|Not Found' "$herr"; then
+        rm -f "$herr" "$cur"
+        log "no published object at $URI: nothing to delete, container-deletion guard skipped"
+        return 0
+      fi
+      cat "$herr" >&2
+      rm -f "$herr" "$cur"
+      die "could not check whether $URI exists — refusing"
+    fi
+    rm -f "$herr"
+    # An unreadable or empty current object must REFUSE, never assume "deletes
+    # nothing" — fetch_to dies on both.
+    fetch_to "$cur"
+  fi
+  compare_deletions "$file" "$allow" "$cur"
+  rm -f "$cur"
+}
+
+s3_upload() {
   local file="$1" bucket key etag=""
   bucket="$(sed -E 's|^s3://([^/]+)/.*|\1|' <<<"$URI")"
   key="$(sed -E 's|^s3://[^/]+/||' <<<"$URI")"
@@ -176,6 +284,38 @@ upload() {
   fi
 }
 
+kv_upload() {
+  local file="$1" payload
+  check_kv_size "$file"
+  if [ -z "${KV_VERSION:-}" ]; then
+    local current
+    current="$(mktemp)"
+    kv_read_to "$current" 1
+    rm -f "$current"
+  fi
+  payload="$(jq -nc --argjson cas "$KV_VERSION" --rawfile json "$file" \
+    '{options:{cas:$cas},data:{json:$json}}')" \
+    || die "could not encode deployment.json for KV"
+  kv_call POST "$KV_MOUNT/data/$KV_PATH" "$payload"
+  case "$KV_STATUS" in
+    200)
+      KV_VERSION="$(jq -er '.data.version | select(type == "number" and . >= 1)' <<<"$KV_BODY" 2>/dev/null)" \
+        || die "KV write returned no valid document version"
+      log "uploaded KV document at $KV_MOUNT/$KV_PATH (CAS $((KV_VERSION - 1)))"
+      ;;
+    400) die "conditional upload failed (CAS $KV_VERSION) — object changed underneath the lease?" ;;
+    *) die "KV upload failed (HTTP $KV_STATUS)" ;;
+  esac
+}
+
+upload() {
+  if [ "$BACKEND" = kv ]; then
+    kv_upload "$1"
+  else
+    s3_upload "$1"
+  fi
+}
+
 cmd_fetch() {
   require_store
   local dest="${1:--}"
@@ -187,7 +327,11 @@ cmd_fetch() {
     rm -f "$tmp"
   else
     fetch_to "$dest"
-    log "fetched $URI -> $dest"
+    if [ "$BACKEND" = kv ]; then
+      log "fetched KV document at $KV_MOUNT/$KV_PATH -> $dest"
+    else
+      log "fetched $URI -> $dest"
+    fi
   fi
 }
 
@@ -231,14 +375,51 @@ cmd_put() {
   require_lease
   require_store
   validate "$file" "$schema"
+  [ "$BACKEND" != kv ] || check_kv_size "$file"
   guard_deletions "$file" "$allow"
   upload "$file"
+}
+
+sha256_file() {
+  if command -v shasum >/dev/null; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  elif command -v sha256sum >/dev/null; then
+    sha256sum "$1" | awk '{print $1}'
+  else
+    die "neither shasum nor sha256sum is available for SHA-256 checksumming"
+  fi
+}
+
+cmd_migrate() {
+  [ "$#" -eq 0 ] || die "migrate takes no arguments" "$EX_USAGE"
+  require_lease
+  require_s3_store
+  require_kv_session
+
+  local source_sha target_sha
+  migration_source_tmp="$(mktemp)"
+  migration_current_tmp="$(mktemp)"
+  migration_target_tmp="$(mktemp)"
+  trap 'rm -f "$migration_source_tmp" "$migration_current_tmp" "$migration_target_tmp"' EXIT
+
+  fetch_s3_to "$migration_source_tmp"
+  jq -e . "$migration_source_tmp" >/dev/null 2>&1 || die "S3 deployment.json is not valid JSON" "$EX_DATAERR"
+  check_kv_size "$migration_source_tmp"
+  source_sha="$(sha256_file "$migration_source_tmp")"
+
+  kv_read_to "$migration_current_tmp" 1
+  kv_upload "$migration_source_tmp"
+  kv_read_to "$migration_target_tmp"
+  target_sha="$(sha256_file "$migration_target_tmp")"
+  [ "$source_sha" = "$target_sha" ] || die "migration verification failed: source and KV SHA-256 differ"
+  printf 'S3 SHA-256: %s\nKV SHA-256: %s\n' "$source_sha" "$target_sha"
 }
 
 case "${1:-}" in
   fetch) shift; cmd_fetch "$@" ;;
   edit) shift; cmd_edit "$@" ;;
   put) shift; cmd_put "$@" ;;
+  migrate) shift; cmd_migrate "$@" ;;
   help|--help|-h) usage ;;
   '') usage >&2; exit "$EX_USAGE" ;;
   *) log "unknown subcommand: $1"; usage >&2; exit "$EX_USAGE" ;;
