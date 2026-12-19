@@ -304,7 +304,7 @@ jobs:
       - name: Install bats
         run: sudo apt-get update -q && sudo apt-get install -y -q bats
       - name: Run bats
-        run: bats tests/bao-approle.bats tests/flow-lock.bats tests/semaphore-run.bats tests/run-ansible.bats
+        run: bats tests/bao-approle.bats tests/flow-lock.bats tests/semaphore-run.bats tests/run-ansible.bats tests/secret-path.bats
 
   lint-ansible-role:
     name: ansible-lint inventory_resolve

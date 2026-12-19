@@ -13,9 +13,9 @@ Consumers use the outer module's `mount`, `name`, `field`, and `logical` outputs
 
 Choose exactly one of `access`, `scope`, or `config = true`. `kind` and
 `setting` are optional; when omitted, the `field` output is null. Non-config
-service and instance pairs must be declared by exactly one zone. Config paths
-also require the service and instance pair to be declared exactly once. A
-supplied `zone` must match that declaration. Segment grammar, access values,
+service and instance pairs must be declared by exactly one zone, and a
+supplied `zone` must match that declaration. Config paths never need a
+declaration, as in the Ansible filter. Segment grammar, access values,
 and field words are validated against `schemas/secrets-arrangement-v1.json`.
 
 ```hcl

@@ -112,6 +112,8 @@
           inherit version;
           src = ./.;
           nativeBuildInputs = [ pkgs.makeWrapper ];
+          # patchShebangs points the script at this python3 during fixup.
+          buildInputs = [ pkgs.python3 ];
           installPhase = ''
             install -Dm755 bin/secret-path $out/bin/secret-path
             install -Dm644 ansible/plugins/filter/secret_path.py \
