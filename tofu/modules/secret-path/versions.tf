@@ -4,7 +4,7 @@ terraform {
   required_providers {
     vault = {
       source  = "hashicorp/vault"
-      version = ">= 4.0.0, < 5.0.0"
+      version = "< 6.0.0"
     }
   }
 }
