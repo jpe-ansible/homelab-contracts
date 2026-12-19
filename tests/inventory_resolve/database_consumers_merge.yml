@@ -54,3 +54,23 @@
             that:
               - "'conflicts with one already loaded' in (ansible_failed_result | to_json)"
             quiet: true
+
+    - name: Reject a source that repeats a consumer name
+      block:
+        - name: Merge a source with two same-name consumers
+          ansible.builtin.include_role:
+            name: inventory_resolve
+            tasks_from: merge_ingress_source
+          vars:
+            inventory_resolve_ingress_source:
+              path: "{{ consumers_fixtures }}/consumers_duplicate.json"
+
+        - name: Fail if the repeated name was accepted
+          ansible.builtin.fail:
+            msg: A source repeating a database consumer name was not rejected.
+      rescue:
+        - name: Confirm the uniqueness check caused the failure
+          ansible.builtin.assert:
+            that:
+              - "'same database consumer name more than once' in (ansible_failed_result | to_json)"
+            quiet: true

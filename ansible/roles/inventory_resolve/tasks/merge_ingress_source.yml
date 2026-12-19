@@ -89,6 +89,17 @@
 
     # Every apps root publishes the shared catalog, so the same consumer can
     # arrive from several sources: keep one copy, reject conflicting copies.
+    - name: Require unique database consumer names within this source
+      ansible.builtin.assert:
+        that:
+          - >-
+            _source_consumers | map(attribute='name') | unique | list | length
+            == _source_consumers | length
+        fail_msg: An imported apps inventory lists the same database consumer name more than once.
+        quiet: true
+      vars:
+        _source_consumers: "{{ inventory_resolve_ingress_data.apps_catalog.database_consumers | default([]) }}"
+
     - name: Reject a database consumer that conflicts with an earlier source
       ansible.builtin.assert:
         that:
