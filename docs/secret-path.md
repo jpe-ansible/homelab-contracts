@@ -81,8 +81,9 @@ All three resolvers reject malformed segments, invalid field words, and
 incompatible selectors. The two-part config form resolves from service and
 instance alone; the mirrored form requires an access value and resolves its
 zone from the arrangement when a path form omits it. Config mappings reject
-`scope`. For ordinary and mirrored config paths without a zone, the filter
-uses `services` to find the declared zone; the CLI and OpenTofu module require
-each service and instance to resolve to exactly one declared zone and validate
-any supplied zone against it. The CLI never prints the arrangement or secret
-values.
+`scope`. For the logical, path, data and metadata forms without a zone, the
+filter and the CLI use the arrangement to find the declared zone and validate
+any supplied zone against it; the mount and field forms need no zone. The
+OpenTofu module returns every form together, so it requires each service and
+instance to resolve to exactly one declared zone. The CLI never prints the
+arrangement or secret values.
