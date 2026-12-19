@@ -1,6 +1,6 @@
 ---
 # Fail-open contract for the apply-owed check when the artifact's fingerprint is
-# a desired-state document version (`kv:<n>`) instead of an object-store ETag.
+# the creation time of the desired-state document's revision (`kv:<time>`) instead of an object-store ETag.
 #
 # Two ways the live read cannot happen, and neither may produce a verdict:
 #   1. no OpenBao address or token at all (a pinned local artifact, a test);
@@ -27,10 +27,10 @@
         inventory_resolve_openbao_addr: ""
         inventory_resolve_openbao_token: ""
 
-    - name: The fixture carries a document-version fingerprint
+    - name: The fixture carries a document-revision fingerprint
       ansible.builtin.assert:
         that:
-          - tofu_data.desired_state.etag == 'kv:3'
+          - tofu_data.desired_state.etag == 'kv:2026-12-01T00:00:00.000000000Z'
         quiet: true
 
     - name: No verdict was reached without credentials

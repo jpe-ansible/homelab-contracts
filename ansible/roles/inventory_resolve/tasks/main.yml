@@ -355,9 +355,10 @@
 # the LIVE document answers the question exactly: equal means this artifact was
 # built from the desired state that exists right now.
 #
-# The fingerprint names its source. `kv:<n>` is the current version of the
-# document in OpenBao KV (read from its metadata, which needs no access to the
-# content); anything else is the object-store ETag of the S3 copy.
+# The fingerprint names its source. `kv:<time>` is the creation time of the
+# document's current revision in OpenBao KV (read from its metadata, which needs
+# no access to the content); anything else is the object-store ETag of the S3
+# copy.
 #
 # WARN, never fail. This is a detector, and a detector that can block every
 # converge in the estate is a worse outage than the drift it watches for. It
@@ -396,7 +397,7 @@
       no_log: true
       when: not (inventory_resolve_published_in_kv | bool)
 
-    - name: Read the live version of the desired-state document from OpenBao
+    - name: Read the live revision of the desired-state document from OpenBao
       community.hashi_vault.vault_read:
         url: "{{ inventory_resolve_openbao_addr }}"
         token: "{{ inventory_resolve_openbao_token }}"
@@ -429,11 +430,12 @@
               | first | default({})).object_data | default({}) }}
         inventory_resolve_live_kv: >-
           {{ (inventory_resolve_desired_state_kv.data | default({})).data | default({}) }}
+        inventory_resolve_live_kv_time: >-
+          {{ ((inventory_resolve_live_kv.versions | default({}))
+              [inventory_resolve_live_kv.current_version | default('') | string]
+              | default({})).created_time | default('') }}
         inventory_resolve_live_etag: >-
-          {{ ('kv:' ~ inventory_resolve_live_kv.current_version)
-             if (inventory_resolve_published_in_kv | bool
-                 and inventory_resolve_live_kv.current_version is defined)
-             else ''
+          {{ ('kv:' ~ inventory_resolve_live_kv_time if inventory_resolve_live_kv_time | length > 0 else '')
              if inventory_resolve_published_in_kv | bool
              else inventory_resolve_live.e_tag | default('') | regex_replace('\"', '') }}
       ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — contract fact
@@ -442,7 +444,7 @@
              | default('') | regex_replace('\"', '') }}
         tofu_desired_state_live: "{{ inventory_resolve_live_etag }}"
         tofu_desired_state_changed_at: >-
-          {{ (inventory_resolve_live_kv.updated_time
+          {{ (inventory_resolve_live_kv_time
               if inventory_resolve_published_in_kv | bool
               else inventory_resolve_live.last_modified) | default('unknown', true) }}
       when:

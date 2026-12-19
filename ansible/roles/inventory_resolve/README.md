@@ -105,9 +105,10 @@ contradicts it — producing a confidently wrong result rather than an error. Th
 ordering that avoids it is **apply, then converge**; doing them the other way
 round is silently wrong.
 
-The producer stamps the desired-state object's ETag into the artifact
-(`desired_state.etag`, schema 2.1.0+). The role re-reads the live object with
-the credentials it already holds and compares. Only the ETag is published: the
+The producer stamps a fingerprint of the desired-state document into the
+artifact (`desired_state.etag`, schema 2.1.0+): the object's ETag, or `kv:<time>`
+for the OpenBao KV copy. The role re-reads the live document with the
+credentials it already holds and compares. Only the ETag is published: the
 timestamp worth reporting is when desired state last *changed*, which the same
 live read returns, whereas a copy inside the artifact could only describe the
 state it was already built from. Exports:
@@ -126,12 +127,13 @@ are left unset rather than reporting "current", because a check that could not
 run must never be reported as a check that passed.
 `tests/inventory_resolve/apply_owed_fail_open.yml` pins that.
 
-The fingerprint names its source. `kv:<n>` is the current version of the
-desired-state document in OpenBao KV (`inventory_resolve_desired_state_kv_mount`
-and `_kv_path`); the role reads it from the document's metadata, so the identity
-running it needs no access to the content. Any other value is the ETag of the S3
-copy, compared as before. `apply_owed_kv_fail_open.yml` pins the same fail-open
-contract for the `kv:` form.
+The fingerprint names its source. `kv:<time>` is the creation time of the
+current revision of the desired-state document in OpenBao KV
+(`inventory_resolve_desired_state_kv_mount` and `_kv_path`); the role reads it
+from the document's metadata, so the identity running it needs no access to the
+content. Any other value is the ETag of the S3 copy, compared as before.
+`apply_owed_kv_fail_open.yml` pins the same fail-open contract for the `kv:`
+form.
 
 An ETag rather than a timestamp, deliberately: the publish rewrites the artifact
 only when its content changes, so a desired-state edit that altered nothing else

@@ -56,7 +56,8 @@ inventory_resolve_desired_state_bucket: >-
      | regex_replace('^s3://([^/]+)/.*$', '\1') }}
 inventory_resolve_desired_state_key: deployment.json
 # Where the same document lives in OpenBao KV. An artifact whose fingerprint is
-# `kv:<n>` is checked against this document's current version.
+# `kv:<time>` is checked against the creation time of this document's current
+# revision.
 inventory_resolve_desired_state_kv_mount: config
 inventory_resolve_desired_state_kv_path: iac/deployment
 
