@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "apps": {},
+  "dependencies": {},
+  "database_consumers": [
+    {
+      "name": "ExampleAppDb",
+      "cluster": "example-postgres",
+      "source_area": "example_area",
+      "password_secret": {
+        "service": "example",
+        "instance": "app",
+        "access": "rw",
+        "kind": "PASSWORD"
+      }
+    }
+  ]
+}

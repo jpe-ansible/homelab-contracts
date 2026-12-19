@@ -1,0 +1,31 @@
+{
+  "domain": "consumers.example.invalid",
+  "containers": {},
+  "ingress": [],
+  "apps_catalog": {
+    "database_consumers": [
+      {
+        "name": "synthetic_app",
+        "cluster": "synthetic-pg",
+        "source_area": "synthetic",
+        "password_secret": {
+          "service": "postgres",
+          "instance": "synthetic-app",
+          "access": "rw",
+          "kind": "PASSWORD"
+        }
+      },
+      {
+        "name": "synthetic_app",
+        "cluster": "other-pg",
+        "source_area": "synthetic",
+        "password_secret": {
+          "service": "postgres",
+          "instance": "synthetic-app",
+          "access": "rw",
+          "kind": "PASSWORD"
+        }
+      }
+    ]
+  }
+}

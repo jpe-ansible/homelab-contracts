@@ -103,25 +103,26 @@ Pinning by tag or SHA keeps the resolution deterministic.
 
 ### Application deployment catalog
 
-`schemas/apps-catalog-v1.json` defines a version 1 file contract for application
-selection, infrastructure references, and flat shared dependencies. Each app
-declares its area, enabled state, role, inventory group, infrastructure keys, and
-dependency keys. Every field is required; reference lists may be empty but cannot
-contain duplicates. Dependency records declare infrastructure, role, and group
-only, so dependencies cannot form cycles.
+`schemas/apps-catalog-v1.json` defines app selection and deployment metadata.
+Apps require `area`, `enabled`, `role`, `host_group`, `infrastructure`, and
+`dependencies`; reference lists reject duplicates. Dependency records contain
+infrastructure, role, and group only.
 
-App, area, role, group, and dependency identifiers use lowercase Ansible names.
-Infrastructure-unit IDs match `^[a-z][a-z0-9_]*$`: a lowercase letter followed by
-lowercase letters, digits, or underscores.
-Consumers check that referenced dependencies, infrastructure, roles, and inventory
-groups exist. The schema validates the document shape without resolving these
-references. The example contains synthetic names only.
+`areas.<area>` maps `opentofu.{repo,root}` and `ansible.repo`. Optional app fields
+are `hostname_label`, `auth.{provider,policy,bypass_paths}` (for the UI route),
+`monitoring.probe.{path,expect_status}`, and `database_consumers` (consumer
+names). Root `database_consumers[]` entries require `name` matching
+`^[a-z][a-z0-9_]{1,30}$`, `cluster`, `source_area`, and
+`password_secret.{mount,path,field}`. `extensions` and `connection_limit` are
+optional; `connection_limit` is at least 1. Secret fields use lowercase snake
+case. Paths accept `apps/<slug>` or the existing
+`<group>/<service>/(ro|rw|self)` form. The catalog stores references only;
+consumers resolve them at runtime.
 
-`examples/apps_catalog.json` is the shared selection fixture: `all` selects
-`example_app`, `example_worker`, and `other_app`; `area/example_area` selects the
-first 2; `app/example_area/example_app` selects only `example_app`.
-`example_optional` is disabled. The first 2 apps share `example_database`;
-`example_worker` also needs `example_shared`, whose infrastructure list is empty.
+`examples/apps_catalog.json` uses synthetic names and repository references; it
+shows both secret path forms. `all` selects `example_app`, `example_worker`, and `other_app`;
+`area/example_area` selects the first 2; `app/example_area/example_app` selects
+only `example_app`. `example_optional` is disabled.
 
 ```sh
 check-jsonschema --schemafile schemas/apps-catalog-v1.json examples/apps_catalog.json
