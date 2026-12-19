@@ -14,7 +14,7 @@ options:
   _input:
     description:
       - Mapping containing the named parts of an ordinary secret, admin secret,
-        or config path, and optionally C(kind) or C(setting).
+        or two-part or mirrored config path, and optionally C(kind) or C(setting).
     type: dict
     required: true
   form:
@@ -32,9 +32,10 @@ options:
     default: logical
   services:
     description:
-      - The arrangement's C(services) list. When the input has no zone, the
+      - The arrangement's C(services) list. When a path form has no zone, the
         filter uses the one zone that declares the service and instance pair,
-        and fails when zero or several zones declare it.
+        and fails when zero or several zones declare it. A field form does not
+        require a zone.
     type: list
     elements: dict
 """
@@ -68,6 +69,18 @@ EXAMPLES = r"""
       instance: main
   ansible.builtin.debug:
     msg: "{{ secret_parts | dryvist.homelab.secret_path(form='metadata') }}"
+
+- name: Build a mirrored config path
+  vars:
+    config_parts:
+      config: true
+      zone: ext-saas
+      service: example-device
+      instance: main
+      access: rw
+      setting: SERIAL_NUMBER
+  ansible.builtin.debug:
+    msg: "{{ config_parts | dryvist.homelab.secret_path }}"
 
 - name: Read a field by its four words; the arrangement supplies the zone
   vars:
@@ -115,7 +128,7 @@ _KIND_VALUES = (
 )
 _SETTING_VALUES = (
     "URL", "HOSTNAME", "PORT", "PATH", "ACCOUNT_ID", "APP_ID", "ORG_ID", "PROJECT_ID",
-    "FREE_RESPONSE_CHANNELS",
+    "FREE_RESPONSE_CHANNELS", "SERIAL_NUMBER",
 )
 _FORMS = ("logical", "mount", "path", "data", "metadata", "field")
 
@@ -170,18 +183,22 @@ def secret_path(value: object, form: str = "logical", services: object = None) -
         if value["config"] is not True:
             raise AnsibleFilterError("config must be true to select the config form")
 
+        if "scope" in value:
+            raise AnsibleFilterError(
+                "scope is not allowed when config is true; config paths accept only "
+                "config, zone, service, instance, access, and setting"
+            )
+
         extra_key = next(
-            (
-                key
-                for key in value
-                if key not in {"config", "service", "instance", "setting"}
-            ),
+            (key for key in value if key not in {
+                "config", "zone", "service", "instance", "access", "setting",
+            }),
             None,
         )
         if extra_key is not None:
             raise AnsibleFilterError(
                 f"{extra_key!r} is not allowed when config is true; "
-                "config paths accept only config, service, instance, and setting"
+                "config paths accept only config, zone, service, instance, access, and setting"
             )
 
         for key in ("service", "instance"):
@@ -190,8 +207,46 @@ def secret_path(value: object, form: str = "logical", services: object = None) -
                     f"{key} is required for config paths"
                 )
 
+        mirrored = "access" in value
+        if "zone" in value and not mirrored:
+            raise AnsibleFilterError(
+                "zone requires access when config is true; config paths accept only "
+                "config, service, instance, and setting without access"
+            )
+        if mirrored and "zone" not in value:
+            if services is not None:
+                value = {**value, "zone": _zone_from_services(value, services)}
+            elif form != "field":
+                raise AnsibleFilterError(
+                    "zone is required for mirrored config paths unless services "
+                    "is the arrangement's services list"
+                )
+
+        if mirrored and "access" in value and (
+            not isinstance(value["access"], str)
+            or value["access"] not in _ACCESS_VALUES
+        ):
+            raise AnsibleFilterError("access must be one of ro, rw, or self")
+
+        zone = value.get("zone")
+        if "zone" in value and (
+            not isinstance(zone, str) or _SEGMENT_PATTERN.fullmatch(zone) is None
+        ):
+            raise AnsibleFilterError(
+                "zone must be a string matching the segment pattern "
+                "^[a-z0-9][a-z0-9-]*$"
+            )
+        if zone in _RESERVED_ZONES:
+            raise AnsibleFilterError("zone must not be a reserved mount name")
+
         mount = "config"
-        parts = ("service", "instance")
+        parts = (
+            ("zone", "service", "instance", "access")
+            if mirrored and form != "field"
+            else ("service", "instance", "access")
+            if mirrored
+            else ("service", "instance")
+        )
     else:
         selectors = tuple(key for key in ("access", "scope") if key in value)
         if len(selectors) == 0:
@@ -261,7 +316,13 @@ def secret_path(value: object, form: str = "logical", services: object = None) -
     if form == "field":
         if word_key not in value:
             raise AnsibleFilterError(f"{word_key} is required for the field form")
-        level = () if mount == "config" else (value.get("access") or value.get("scope"),)
+        level = (
+            (value["access"],)
+            if mount == "config" and "access" in value
+            else ()
+            if mount == "config"
+            else (value.get("access") or value.get("scope"),)
+        )
         segments = (value["service"], value["instance"], *level)
         return "_".join(s.upper().replace("-", "_") for s in segments) + "_" + value[word_key]
     path = "/".join(value[key] for key in parts)

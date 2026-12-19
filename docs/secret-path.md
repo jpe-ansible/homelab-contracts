@@ -2,26 +2,47 @@
 
 The `dryvist.homelab.secret_path` Ansible filter, `bin/secret-path` command,
 and `tofu/modules/secret-path` module resolve paths from named components,
-using the secrets arrangement's `services` list for non-config paths. They use
-the grammar and closed field vocabularies in
+using the secrets arrangement's `services` list for ordinary paths and
+mirrored config paths when their zone is omitted. They use the grammar and
+closed field vocabularies in
 `schemas/secrets-arrangement-v1.json`.
 
 ## Ansible filter
 
 Pass a mapping and the arrangement's service declarations. For ordinary paths
 without a supplied zone, the filter determines the zone from the arrangement.
-Config paths never require a service and instance declaration; they resolve
-from those two components alone:
+The two-part config form remains available for `config/<service>/<instance>`
+and does not require a service declaration. Non-secret values belong in the
+`config` mount; secret values stay in their secret leaves. A config leaf can
+also mirror a secret leaf's zone, service, instance, and access path:
 
 ```yaml
-secret_parts:
+config_parts:
+  config: true
+  zone: ext-saas
+  service: example-device
+  instance: main
+  access: rw
+  setting: SERIAL_NUMBER
+```
+
+The mirrored form resolves as `config/ext-saas/example-device/main/rw`. When a
+path form omits `zone`, pass the arrangement's `services` list to resolve it,
+just as for an ordinary secret path. The field form does not need a zone and
+includes access for a mirrored config leaf:
+
+```yaml
+config_field:
+  config: true
   service: example-svc
   instance: example-instance
   access: ro
+  setting: URL
 ```
 
 ```jinja2
-{{ secret_parts | dryvist.homelab.secret_path(services=arrangement.services) }}
+{{ config_parts | dryvist.homelab.secret_path(services=arrangement.services) }}
+{{ config_field | dryvist.homelab.secret_path(form='field') }}
 ```
 
 ## CLI
@@ -54,9 +75,11 @@ module "secret_path" {
 ```
 
 All three resolvers reject malformed segments, invalid field words, and
-incompatible selectors. Config paths never require an arrangement declaration
-and resolve from service and instance alone. For ordinary paths without a
-zone, the filter uses services to find the declared zone; the CLI and OpenTofu
-module require each service and instance to resolve to exactly one declared
-zone and validate any supplied zone against it. The CLI never prints the
-arrangement or secret values.
+incompatible selectors. The two-part config form resolves from service and
+instance alone; the mirrored form requires an access value and resolves its
+zone from the arrangement when a path form omits it. Config mappings reject
+`scope`. For ordinary and mirrored config paths without a zone, the filter
+uses `services` to find the declared zone; the CLI and OpenTofu module require
+each service and instance to resolve to exactly one declared zone and validate
+any supplied zone against it. The CLI never prints the arrangement or secret
+values.

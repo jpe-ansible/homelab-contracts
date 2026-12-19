@@ -16,6 +16,8 @@
       {{ {'zone': 'ext-saas', 'service': 'slack', 'instance': 'pepper', 'scope': 'owner'} | secret_path }}
     config_logical: >-
       {{ {'config': true, 'service': 'example-app', 'instance': 'main'} | secret_path }}
+    mirrored_config_logical: >-
+      {{ {'config': true, 'zone': 'ext-saas', 'service': 'example-device', 'instance': 'main', 'access': 'rw'} | secret_path }}
   tasks:
     - name: Resolve every shared accepted case
       ansible.builtin.assert:
@@ -55,6 +57,7 @@
             config_logical is match(grant_path_patterns[0])
             or config_logical is match(grant_path_patterns[1])
             or config_logical is match(grant_path_patterns[2])
+          - mirrored_config_logical is match(grant_path_patterns[3])
 
     - name: Verify every shared invalid case is refused
       ansible.builtin.include_tasks: refuse_case.yml
