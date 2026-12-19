@@ -324,7 +324,7 @@ SH
   [ ! -s "$FIXTURE_SLEEP_LOG" ]
 }
 
-@test "wait interprets a bare timeout as minutes and accepts a duration suffix" {
+@test "wait interprets bare timeout seconds and duration suffixes equivalently" {
   cat > "$STUB/date" <<'SH'
 #!/usr/bin/env bash
 n=0
@@ -335,7 +335,7 @@ SH
   chmod +x "$STUB/date"
   export FIXTURE_CLOCK="$BATS_TEST_TMPDIR/clock"
   export FIXTURE_TASK_STATUSES="running"
-  for timeout in 1 1m; do
+  for timeout in 60 1m; do
     rm -f "$FIXTURE_CLOCK" "$FIXTURE_COUNTER"
     : > "$FIXTURE_SLEEP_LOG"
     run "$SEMAPHORE_RUN" wait 42 --project 1 --timeout "$timeout"

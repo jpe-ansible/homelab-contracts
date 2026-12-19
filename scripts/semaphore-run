@@ -10,7 +10,7 @@
 #   semaphore-run list [--project NAME|ID]
 #   semaphore-run start --project NAME|ID TEMPLATE [-- ANSIBLE_ARGS...]
 #   semaphore-run status ID [--project NAME|ID]
-#   semaphore-run wait ID [--project NAME|ID] [--timeout MINUTES]
+#   semaphore-run wait ID [--project NAME|ID] [--timeout DURATION]
 #   semaphore-run log ID [N] [--project NAME|ID]
 #   semaphore-run stop ID [--project NAME|ID]
 #
@@ -65,7 +65,7 @@ Usage:
   semaphore-run list [--project NAME|ID]
   semaphore-run start --project NAME|ID TEMPLATE [-- ANSIBLE_ARGS...]
   semaphore-run status ID [--project NAME|ID]
-  semaphore-run wait ID [--project NAME|ID] [--timeout MINUTES]
+  semaphore-run wait ID [--project NAME|ID] [--timeout DURATION]
   semaphore-run log ID [N] [--project NAME|ID]
   semaphore-run stop ID [--project NAME|ID]
   semaphore-run help
@@ -74,18 +74,18 @@ list     Projects, or the templates of --project.
 start    Queue TEMPLATE in --project and print the task ID.
 status   Print the task ID, template ID, status, start and end times (- when unset).
 wait     Poll until the task succeeds (exit 0), or errors, stops or is rejected (exit 1).
-         Timeout defaults to 30 minutes; h, m and s suffixes are also accepted.
+         Timeout defaults to 30m; a bare number is seconds; h, m and s suffixes are accepted.
 log      Print the last N output lines of a task (default 40).
 stop     Ask a running task to stop.
 EOF
 }
 
-# "30m" / "2h" / "90s" / bare minutes -> seconds
+# "30m" / "2h" / "90s" / bare seconds -> seconds
 duration_to_seconds() {
   local v="$1" n unit
   case "$v" in
     *[hms]) n="${v%?}"; unit="${v#"${v%?}"}" ;;
-    *) n="$v"; unit="m" ;;
+    *) n="$v"; unit="s" ;;
   esac
   case "$n" in
     ''|*[!0-9]*) die "invalid duration: $v" "$EX_USAGE" ;;
