@@ -83,7 +83,7 @@ locals {
   )
 
   errors = compact([
-    var.zone == null ? local.arrangement_error : "",
+    !var.config && var.zone == null ? local.arrangement_error : "",
     local.config_error,
     local.selector_error,
     local.zone_error,
@@ -92,7 +92,7 @@ locals {
     local.instance_valid ? "" : "instance must be a string matching the segment pattern ^[a-z0-9][a-z0-9-]*$",
     local.field_error,
     local.zone_mismatch_error,
-    var.zone == null ? "" : local.arrangement_error,
+    !var.config && var.zone != null ? local.arrangement_error : "",
   ])
 
   mount = var.config ? "config" : (
