@@ -1,6 +1,17 @@
 {
   "domain": "consumers.example.invalid",
-  "containers": {},
+  "containers": {
+    "app-guest": {
+      "ip": "app-guest.consumers.example.invalid",
+      "node": "node-a",
+      "tags": [
+        "apps",
+        "docker"
+      ],
+      "vmid": 1,
+      "ansible_connection": "local"
+    }
+  },
   "ingress": [],
   "apps_catalog": {
     "database_consumers": [

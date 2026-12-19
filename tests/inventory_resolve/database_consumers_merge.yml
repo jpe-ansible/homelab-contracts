@@ -1,5 +1,5 @@
 ---
-- name: Merge catalog database consumers from several apps inventory objects
+- name: Merge catalog database consumers and guest scrape views from apps inventory objects
   hosts: localhost
   connection: local
   gather_facts: false
@@ -24,11 +24,15 @@
       loop_control:
         loop_var: inventory_resolve_ingress_source
 
-    - name: Require one copy of the shared consumer
+    - name: Require one copy of the shared consumer and a scrape-only guest view
       ansible.builtin.assert:
         that:
           - tofu_data.database_consumers | length == 1
           - tofu_data.database_consumers[0].name == 'synthetic_app'
+          - tofu_data.apps_guests | length == 1
+          - >-
+            tofu_data.apps_guests['app-guest']
+            == {'ip': 'app-guest.consumers.example.invalid', 'node': 'node-a', 'tags': ['apps', 'docker']}
         quiet: true
 
     - name: Reject a conflicting consumer with the same name

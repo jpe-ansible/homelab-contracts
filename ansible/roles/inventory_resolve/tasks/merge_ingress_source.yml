@@ -111,6 +111,37 @@
                   | list)}) }}
       when: inventory_resolve_ingress_data.apps_catalog.database_consumers | default([]) | length > 0
 
+    # Scrape view only: address, node and tags, never connection or ownership.
+    - name: Reject an apps guest name that another inventory already owns
+      ansible.builtin.assert:
+        that:
+          - >-
+            item.key not in ((tofu_data.containers | default({})) | combine(tofu_data.vms | default({}),
+              tofu_data.docker_vms | default({}), tofu_data.splunk_vm | default({}))).keys()
+          - >-
+            tofu_data.apps_guests[item.key] | default(_apps_guest_view) == _apps_guest_view
+        fail_msg: An imported apps guest name conflicts with a guest already loaded.
+        quiet: true
+      vars:
+        _apps_guest_view:
+          ip: "{{ item.value.ip | default('') }}"
+          node: "{{ item.value.node | default('') }}"
+          tags: "{{ item.value.tags | default([]) }}"
+      loop: "{{ inventory_resolve_ingress_data.containers | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Publish each addressed apps guest's scrape view
+      ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — existing consumer contract
+        tofu_data: >-
+          {%- set views = dict(tofu_data.apps_guests | default({})) -%}
+          {%- for name, guest in inventory_resolve_ingress_data.containers | dictsort
+              if (guest.ip | default('')) | length > 0 -%}
+          {%- set _ = views.update({name: {'ip': guest.ip, 'node': guest.node | default(''),
+                                           'tags': guest.tags | default([])}}) -%}
+          {%- endfor -%}
+          {{ tofu_data | combine({'apps_guests': views}) if views else tofu_data }}
+
   always:
     - name: Remove the temporary ingress download
       ansible.builtin.file:
