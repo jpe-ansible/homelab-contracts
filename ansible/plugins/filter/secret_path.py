@@ -176,7 +176,12 @@ def secret_path(value: object, form: str = "logical", services: object = None) -
             "form must be one of logical, mount, path, data, metadata, or field"
         )
 
-    if "config" not in value and "zone" not in value and services is not None:
+    if (
+        "config" not in value
+        and "zone" not in value
+        and services is not None
+        and form != "field"
+    ):
         value = {**value, "zone": _zone_from_services(value, services)}
 
     if "config" in value:
@@ -213,7 +218,9 @@ def secret_path(value: object, form: str = "logical", services: object = None) -
                 "zone requires access when config is true; config paths accept only "
                 "config, service, instance, and setting without access"
             )
-        if mirrored and "zone" not in value:
+        if mirrored and "zone" not in value and form in {
+            "logical", "path", "data", "metadata",
+        }:
             if services is not None:
                 value = {**value, "zone": _zone_from_services(value, services)}
             elif form != "field":
@@ -325,9 +332,9 @@ def secret_path(value: object, form: str = "logical", services: object = None) -
         )
         segments = (value["service"], value["instance"], *level)
         return "_".join(s.upper().replace("-", "_") for s in segments) + "_" + value[word_key]
-    path = "/".join(value[key] for key in parts)
     if form == "mount":
         return mount
+    path = "/".join(value[key] for key in parts)
     if form == "path":
         return path
     if form == "data":

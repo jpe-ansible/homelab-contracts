@@ -60,6 +60,9 @@ bin/secret-path --service example-svc --instance example-instance --access ro \
 
 ## OpenTofu module
 
+The module needs a resolvable zone for mirrored config because it returns every
+form together.
+
 The module uses the consumer-configured `hashicorp/vault` provider and reads
 the same arrangement document. It returns `mount`, mount-relative `name`,
 optional `field`, and `logical` outputs:
