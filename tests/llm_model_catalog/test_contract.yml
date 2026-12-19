@@ -68,6 +68,40 @@
           qwen4-max-preview must contain only its identity and serving limits.
         quiet: true
 
+    - name: Qwen Cloud Token Plan models have one row with only identity and serving limits
+      ansible.builtin.assert:
+        that:
+          - >-
+            llm_model_catalog_models
+            | selectattr('name', 'equalto', item.name)
+            | list | length == 1
+          - >-
+            (llm_model_catalog_models
+             | selectattr('name', 'equalto', item.name)
+             | first).context_window == item.context_window
+          - >-
+            (llm_model_catalog_models
+             | selectattr('name', 'equalto', item.name)
+             | first).max_output_tokens == item.max_output_tokens
+          - >-
+            ((llm_model_catalog_models
+              | selectattr('name', 'equalto', item.name)
+              | first).keys() | sort) ==
+            ['context_window', 'max_output_tokens', 'name']
+        fail_msg: >-
+          {{ item.name }} must contain only its identity and serving limits.
+        quiet: true
+      loop:
+        - name: qwen3.8-flash
+          context_window: 1000000
+          max_output_tokens: 65536
+        - name: qwen3.8-max
+          context_window: 1000000
+          max_output_tokens: 65536
+        - name: qwen4-max
+          context_window: 1000000
+          max_output_tokens: 131072
+
     - name: >-
         Every entry has a name, complete optional artifacts, and valid numeric
         limits
