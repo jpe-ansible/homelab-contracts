@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.98.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.98.0...v5.98.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deployment-json:** default to the S3 backend until consumers read KV ([#509](https://github.com/jpe-ansible/homelab-contracts/issues/509)) ([63641f7](https://github.com/jpe-ansible/homelab-contracts/commit/63641f708bd2a66b3dde66c1a41ea80d30d4a2f9))
+
 ## [5.98.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.97.0...v5.98.0) (2026-12-19)
 
 
