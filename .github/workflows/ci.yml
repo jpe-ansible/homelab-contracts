@@ -418,6 +418,18 @@ jobs:
         env:
           ANSIBLE_ROLES_PATH: ansible/roles
         run: ansible-playbook -i localhost, tests/llm_router_key_catalog/test_contract.yml
+      - name: Verify the catalog_scope selector and dispatch contract
+        env:
+          ANSIBLE_ROLES_PATH: ansible/roles:tests/catalog_scope/roles
+        run: |
+          ansible-playbook -i localhost, tests/catalog_scope/selection.yml
+          ansible-playbook -i localhost, tests/catalog_scope/cli.yml --tags all
+          ansible-playbook -i localhost, tests/catalog_scope/cli.yml --tags area_biz
+          ansible-playbook -i localhost, tests/catalog_scope/cli.yml --tags app_biz_example_app
+          ansible-playbook -i localhost, tests/catalog_scope/cli.yml --tags zone_biz -e catalog_scope_area_tag_prefix=zone_
+          ansible-playbook -i localhost, tests/catalog_scope/cli.yml --tags service_biz_example_app -e catalog_scope_app_tag_prefix=service_
+          ansible-playbook -i localhost, tests/catalog_scope/cli_failures.yml
+          ansible-playbook -i localhost, tests/catalog_scope/runtime_source.yml
       - name: Verify the llm_roles contract
         env:
           ANSIBLE_ROLES_PATH: ansible/roles

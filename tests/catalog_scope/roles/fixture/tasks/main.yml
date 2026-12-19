@@ -1,0 +1,7 @@
+---
+- name: Record the application identity and isolated runtime settings
+  ansible.builtin.set_fact:
+    fixture_runs: >-
+      {{ fixture_runs | default([]) +
+         [{'id': catalog_scope_current_id,
+           'settings': catalog_scope_current_settings}] }}

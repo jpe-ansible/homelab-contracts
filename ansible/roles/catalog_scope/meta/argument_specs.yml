@@ -1,0 +1,78 @@
+---
+argument_specs:
+  main:
+    short_description: >-
+      Validate an application catalog and select its execution scope
+    description:
+      - >-
+        Validates catalog declarations, resolves one scope, and publishes
+        selected applications, dependencies, and hosts as catalog_scope_* facts.
+      - Tag names default to area_ and app_ prefixes.
+    options:
+      catalog_scope_catalog:
+        type: dict
+        required: true
+        description: Version 1 catalog mapping containing apps and dependencies.
+      catalog_scope_scope:
+        type: str
+        description: >-
+          Optional explicit selector in all, area/<area>, or app/<area>/<app>
+          form.
+      catalog_scope_runtime:
+        type: dict
+        description: Optional application runtime map keyed by application id.
+      catalog_scope_dependency_runtime:
+        type: dict
+        description: Optional dependency runtime map keyed by dependency id.
+      catalog_scope_runtime_secret_path:
+        type: str
+        description: >-
+          Optional OpenBao KV path; empty when runtime lookup is disabled.
+      catalog_scope_runtime_secret_mount:
+        type: str
+        description: >-
+          Optional OpenBao KV mount; empty when runtime lookup is disabled.
+      catalog_scope_selected_hosts_group:
+        type: str
+        description: >-
+          Inventory group populated with selected application and dependency
+          hosts.
+      catalog_scope_area_tag_prefix:
+        type: str
+        description: Prefix used to form area tags. Defaults to area_.
+      catalog_scope_app_tag_prefix:
+        type: str
+        description: Prefix used to form application tags. Defaults to app_.
+  dependency:
+    short_description: Dispatch one selected dependency
+    options:
+      catalog_scope_dependency:
+        type: dict
+        required: true
+        description: One selected dependency item with key and value fields.
+      catalog_scope_dependency_runtime:
+        type: dict
+        description: Optional dependency runtime map keyed by dependency id.
+  dispatch:
+    short_description: Dispatch selected applications
+    options:
+      catalog_scope_selected:
+        type: list
+        elements: dict
+        required: true
+        description: >-
+          Selected application items produced by the main entry point.
+      catalog_scope_runtime:
+        type: dict
+        description: Optional application runtime map keyed by application id.
+  runtime_source:
+    short_description: Validate optional runtime secret coordinates
+    options:
+      catalog_scope_runtime_secret_path:
+        type: str
+        description: >-
+          Optional OpenBao KV path; empty when runtime lookup is disabled.
+      catalog_scope_runtime_secret_mount:
+        type: str
+        description: >-
+          Optional OpenBao KV mount; empty when runtime lookup is disabled.

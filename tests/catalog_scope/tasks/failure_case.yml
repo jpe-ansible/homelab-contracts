@@ -1,0 +1,26 @@
+---
+- name: Exercise a rejected selection
+  block:
+    - name: Select the invalid scenario
+      ansible.builtin.include_role:
+        name: catalog_scope
+      vars:
+        catalog_scope_catalog: '{{ catalog_scope_test_catalog }}'
+        catalog_scope_scope: '{{ failure_case.scope }}'
+
+    - name: Mark unexpected selection success
+      ansible.builtin.fail:
+        msg: The catalog scope selector accepted an invalid scope.
+  rescue:
+    - name: Capture the selector rejection
+      ansible.builtin.set_fact:
+        catalog_scope_test_rejected: >-
+          {{ (ansible_failed_result.msg | default('') ~ ' ' ~
+              (ansible_failed_result.results | default([]) |
+               map(attribute='msg') | join(' ')))
+             is search(failure_case.message) }}
+
+- name: Require the intended scope rejection
+  ansible.builtin.assert:
+    that:
+      - catalog_scope_test_rejected

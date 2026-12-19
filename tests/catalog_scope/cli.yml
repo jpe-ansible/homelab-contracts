@@ -1,0 +1,54 @@
+---
+- name: Verify real CLI tags select exact catalog scopes
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: always
+  vars:
+    catalog_scope_catalog: >-
+      {{ lookup("ansible.builtin.file",
+         playbook_dir ~ "/fixtures/catalog.json") | from_json }}
+    catalog_scope_expected:
+      all:
+        app_ids: [example_app, example_worker, other_app]
+        dependency_ids: [database, cache, other]
+      area_biz:
+        app_ids: [example_app, example_worker]
+        dependency_ids: [database, cache]
+      app_biz_example_app:
+        app_ids: [example_app]
+        dependency_ids: [database]
+      zone_biz:
+        app_ids: [example_app, example_worker]
+        dependency_ids: [database, cache]
+      service_biz_example_app:
+        app_ids: [example_app]
+        dependency_ids: [database]
+  tasks:
+    - name: Add synthetic catalog groups
+      ansible.builtin.add_host:
+        name: localhost
+        groups: >-
+          {{ (catalog_scope_catalog.apps.values() | list +
+              catalog_scope_catalog.dependencies.values() | list)
+             | map(attribute='host_group') | unique | list }}
+      changed_when: false
+
+    - name: Select the CLI scope
+      ansible.builtin.include_role:
+        name: catalog_scope
+        apply:
+          tags: always
+
+    - name: Verify exact CLI selection and dependencies
+      ansible.builtin.assert:
+        that:
+          - >-
+            catalog_scope_selected | map(attribute='key') | sort ==
+            catalog_scope_expected[ansible_run_tags[0]].app_ids | sort
+          - >-
+            catalog_scope_dependency_ids | sort ==
+            catalog_scope_expected[ansible_run_tags[0]].dependency_ids | sort
+          - >-
+            catalog_scope_selected_dependencies | map(attribute='key') | sort ==
+            catalog_scope_expected[ansible_run_tags[0]].dependency_ids | sort

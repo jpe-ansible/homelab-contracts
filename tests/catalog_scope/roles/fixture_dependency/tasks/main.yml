@@ -1,0 +1,7 @@
+---
+- name: Record the dispatched dependency identity
+  ansible.builtin.set_fact:
+    fixture_dependency_runs: >-
+      {{ fixture_dependency_runs | default([]) +
+         [{'id': catalog_scope_current_dependency_id,
+           'settings': catalog_scope_current_dependency_settings}] }}

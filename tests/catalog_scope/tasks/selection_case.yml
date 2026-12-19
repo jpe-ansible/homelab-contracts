@@ -1,0 +1,28 @@
+---
+- name: Select the scenario
+  ansible.builtin.include_role:
+    name: catalog_scope
+  vars:
+    catalog_scope_catalog: '{{ catalog_scope_test_catalog }}'
+    catalog_scope_scope: '{{ selection_case.scope }}'
+
+- name: Assert exact selected applications and prerequisites
+  ansible.builtin.assert:
+    that:
+      - >-
+        catalog_scope_selected | map(attribute='key') | sort ==
+        selection_case.app_ids | sort
+      - >-
+        catalog_scope_dependency_ids | sort ==
+        selection_case.dependency_ids | sort
+      - >-
+        catalog_scope_selected_dependencies | map(attribute='key') | sort ==
+        selection_case.dependency_ids | sort
+
+- name: Assert selected hosts are published and grouped
+  ansible.builtin.assert:
+    that:
+      - catalog_scope_selected_hosts | sort == selection_case.hosts | sort
+      - >-
+        groups['catalog_scope_selected_hosts'] | sort ==
+        selection_case.hosts | sort

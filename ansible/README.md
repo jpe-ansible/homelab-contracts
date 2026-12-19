@@ -10,6 +10,7 @@ This directory is the collection root: `galaxy.yml` sits beside `roles/`.
 
 | Role | Purpose | Consumers |
 | --- | --- | --- |
+| `catalog_scope` | Validate a catalog and select one application execution scope | `ansible-homelab-apps`, `ansible-homelab-ai` |
 | `cribl_edge` | Install and configure Cribl Edge (native, non-Docker) | `ansible-proxmox` (hosts), `ansible-proxmox-apps` (LXC) |
 | `cribl_packs` | Install versioned `.crbl` pack assets onto Edge/Stream | `ansible-proxmox`, `ansible-proxmox-apps` |
 | `inventory_resolve` | Resolve the published OpenTofu inventory (RustFS/S3) | `ansible-proxmox`, `ansible-proxmox-apps` |

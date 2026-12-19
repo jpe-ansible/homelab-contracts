@@ -1,0 +1,8 @@
+---
+catalog_scope_runtime: {}
+catalog_scope_dependency_runtime: {}
+catalog_scope_runtime_secret_path: ''
+catalog_scope_runtime_secret_mount: ''
+catalog_scope_selected_hosts_group: catalog_scope_selected_hosts
+catalog_scope_area_tag_prefix: area_
+catalog_scope_app_tag_prefix: app_

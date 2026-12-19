@@ -1,0 +1,25 @@
+---
+- name: Reject invalid runtime coordinates
+  block:
+    - name: Validate the incomplete runtime source pair
+      ansible.builtin.include_role:
+        name: catalog_scope
+        tasks_from: runtime_source
+      vars:
+        catalog_scope_runtime_secret_path: '{{ runtime_case.path }}'
+        catalog_scope_runtime_secret_mount: '{{ runtime_case.mount }}'
+
+    - name: Mark unexpected runtime coordinate acceptance
+      ansible.builtin.fail:
+        msg: The runtime source validator accepted an incomplete pair.
+  rescue:
+    - name: Capture the runtime source rejection
+      ansible.builtin.set_fact:
+        catalog_scope_runtime_source_rejected: >-
+          {{ ansible_failed_result.msg | default('') is
+             search('Set both catalog_scope_runtime_secret_path') }}
+
+- name: Require the runtime source rejection
+  ansible.builtin.assert:
+    that:
+      - catalog_scope_runtime_source_rejected
