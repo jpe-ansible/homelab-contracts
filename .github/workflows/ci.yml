@@ -185,6 +185,7 @@ jobs:
           tests/secrets_arrangement/fixtures/valid-sectioned-access.json
           tests/secrets_arrangement/fixtures/valid-sectioned-admin-scope.json
           tests/secrets_arrangement/fixtures/valid-sectioned-config.json
+          tests/secrets_arrangement/fixtures/valid-sectioned-config-mirrored.json
       - name: Negative - an access word outside the vocabulary must fail the secrets arrangement schema
         run: |
           if check-jsonschema --schemafile schemas/secrets-arrangement-v1.json tests/secrets_arrangement/fixtures/bad-access-word.json; then
