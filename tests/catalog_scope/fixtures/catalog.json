@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "apps": {
+    "example_app": {
+      "area": "biz",
+      "enabled": true,
+      "role": "fixture",
+      "host_group": "synthetic_apps",
+      "infrastructure": ["example_app"],
+      "dependencies": ["database"]
+    },
+    "example_worker": {
+      "area": "biz",
+      "enabled": true,
+      "role": "fixture",
+      "host_group": "synthetic_apps",
+      "infrastructure": ["example_worker"],
+      "dependencies": ["database", "cache"]
+    },
+    "other_app": {
+      "area": "home_space",
+      "enabled": true,
+      "role": "fixture",
+      "host_group": "synthetic_other",
+      "infrastructure": ["other_app"],
+      "dependencies": ["other"]
+    },
+    "disabled_app": {
+      "area": "biz",
+      "enabled": false,
+      "role": "fixture",
+      "host_group": "synthetic_missing",
+      "infrastructure": ["disabled_app"],
+      "dependencies": []
+    }
+  },
+  "dependencies": {
+    "database": {
+      "role": "fixture_dependency",
+      "host_group": "synthetic_dependencies",
+      "infrastructure": ["database"]
+    },
+    "cache": {
+      "role": "fixture_dependency",
+      "host_group": "synthetic_dependencies",
+      "infrastructure": ["cache"]
+    },
+    "other": {
+      "role": "fixture_dependency",
+      "host_group": "synthetic_other",
+      "infrastructure": ["other"]
+    }
+  }
+}

@@ -1,0 +1,30 @@
+---
+- name: Validate optional runtime secret coordinates
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Accept absent runtime source coordinates
+      ansible.builtin.include_role:
+        name: catalog_scope
+        tasks_from: runtime_source
+      vars:
+        catalog_scope_runtime_secret_path: ''
+        catalog_scope_runtime_secret_mount: ''
+
+    - name: Accept a complete runtime source pair
+      ansible.builtin.include_role:
+        name: catalog_scope
+        tasks_from: runtime_source
+      vars:
+        catalog_scope_runtime_secret_path: synthetic/runtime
+        catalog_scope_runtime_secret_mount: synthetic
+
+    - name: Check incomplete and whitespace-only coordinates fail
+      ansible.builtin.include_tasks: tasks/runtime_source_failure_case.yml
+      loop:
+        - {path: synthetic/runtime, mount: ''}
+        - {path: ' ', mount: synthetic}
+      loop_control:
+        loop_var: runtime_case
+        label: '{{ runtime_case.path }} / {{ runtime_case.mount }}'

@@ -1,0 +1,28 @@
+---
+- name: Verify an explicit scope resolves a tag shared by two scopes
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: always
+  vars:
+    # app/foo/bar_baz and app/foo_bar/baz both produce the tag app_foo_bar_baz.
+    catalog_scope_catalog: >-
+      {{ lookup("ansible.builtin.file",
+         playbook_dir ~ "/fixtures/collision_catalog.json") | from_json }}
+  tasks:
+    - name: Add synthetic catalog groups
+      ansible.builtin.add_host:
+        name: localhost
+        groups: synthetic_apps
+      changed_when: false
+
+    - name: Select the requested scope
+      ansible.builtin.include_role:
+        name: catalog_scope
+        apply:
+          tags: always
+
+    - name: Verify the explicit scope selects exactly its application
+      ansible.builtin.assert:
+        that:
+          - catalog_scope_selected | map(attribute='key') | list == ['bar_baz']

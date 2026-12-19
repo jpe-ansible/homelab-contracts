@@ -1,0 +1,108 @@
+---
+- name: Verify catalog scope selection and dispatch with synthetic inputs
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    catalog_scope_test_catalog: >-
+      {{ lookup("ansible.builtin.file",
+         playbook_dir ~ "/fixtures/catalog.json") | from_json }}
+    catalog_scope_catalog: '{{ catalog_scope_test_catalog }}'
+  tasks:
+    - name: Add synthetic catalog groups to localhost
+      ansible.builtin.add_host:
+        name: localhost
+        groups: >-
+          {{ (catalog_scope_test_catalog.apps.values() | list +
+              catalog_scope_test_catalog.dependencies.values() | list)
+             | map(attribute='host_group') | unique | list }}
+      changed_when: false
+
+    - name: Check exact scope selections and deduplicated dependencies
+      ansible.builtin.include_tasks: tasks/selection_case.yml
+      loop:
+        - scope: all
+          app_ids: [example_app, example_worker, other_app]
+          dependency_ids: [database, cache, other]
+          hosts: [localhost]
+        - scope: area/biz
+          app_ids: [example_app, example_worker]
+          dependency_ids: [database, cache]
+          hosts: [localhost]
+        - scope: app/biz/example_app
+          app_ids: [example_app]
+          dependency_ids: [database]
+          hosts: [localhost]
+      loop_control:
+        loop_var: selection_case
+        label: '{{ selection_case.scope }}'
+
+    - name: Check unknown and unsupported scopes fail closed
+      ansible.builtin.include_tasks: tasks/failure_case.yml
+      loop:
+        - {scope: area/unknown, message: 'at least one enabled application'}
+        - {scope: invalid, message: 'Use all, area'}
+      loop_control:
+        loop_var: failure_case
+        label: '{{ failure_case.scope }}'
+
+    - name: Select a custom selected-hosts group
+      ansible.builtin.include_role:
+        name: catalog_scope
+      vars:
+        catalog_scope_scope: app/biz/example_app
+        catalog_scope_selected_hosts_group: catalog_scope_test_selected_hosts
+
+    - name: Assert the configured selected-hosts group contains selected hosts
+      ansible.builtin.assert:
+        that:
+          - groups['catalog_scope_test_selected_hosts'] | sort == ['localhost']
+
+    - name: Select the business area for role dispatch checks
+      ansible.builtin.include_role:
+        name: catalog_scope
+      vars:
+        catalog_scope_scope: area/biz
+
+    - name: Reset the fixture role execution records
+      ansible.builtin.set_fact:
+        fixture_runs: []
+        fixture_dependency_runs: []
+
+    - name: Dispatch the selected dependencies
+      ansible.builtin.include_role:
+        name: catalog_scope
+        tasks_from: dependency
+      loop: '{{ catalog_scope_selected_dependencies }}'
+      loop_control:
+        loop_var: catalog_scope_dependency
+        label: '{{ catalog_scope_dependency.key }}'
+      vars:
+        catalog_scope_dependency_runtime:
+          database: {pool: 5}
+          cache: {pool: 7}
+
+    - name: Dispatch the selected applications with their own runtime values
+      ansible.builtin.include_role:
+        name: catalog_scope
+        tasks_from: dispatch
+      vars:
+        catalog_scope_runtime:
+          example_app: {port: 3101}
+          example_worker: {port: 3102}
+
+    - name: Assert dependency execution excludes the unrelated area
+      ansible.builtin.assert:
+        that:
+          - >-
+            {{ fixture_dependency_runs | sort(attribute='id') ==
+               [{'id': 'cache', 'settings': {'pool': 7}},
+                {'id': 'database', 'settings': {'pool': 5}}] }}
+
+    - name: Assert application dispatch keeps each runtime value isolated
+      ansible.builtin.assert:
+        that:
+          - >-
+            {{ fixture_runs | sort(attribute='id') ==
+               [{'id': 'example_app', 'settings': {'port': 3101}},
+                {'id': 'example_worker', 'settings': {'port': 3102}}] }}

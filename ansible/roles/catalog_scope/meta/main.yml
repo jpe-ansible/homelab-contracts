@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  role_name: catalog_scope
+  author: JacobPEvans
+  description: Validate a catalog and select one application execution scope.
+  license: MIT
+  min_ansible_version: "2.16"
+  galaxy_tags:
+    - ansible
+dependencies: []

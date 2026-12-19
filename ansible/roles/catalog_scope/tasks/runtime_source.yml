@@ -1,0 +1,18 @@
+---
+- name: Require both optional runtime secret coordinates or neither
+  ansible.builtin.assert:
+    that:
+      - catalog_scope_runtime_secret_path is string
+      - catalog_scope_runtime_secret_mount is string
+      - >-
+        (catalog_scope_runtime_secret_path | length > 0) ==
+        (catalog_scope_runtime_secret_mount | length > 0)
+      - >-
+        catalog_scope_runtime_secret_path | length == 0 or
+        catalog_scope_runtime_secret_path | trim | length > 0
+      - >-
+        catalog_scope_runtime_secret_mount | length == 0 or
+        catalog_scope_runtime_secret_mount | trim | length > 0
+    fail_msg: >-
+      Set both catalog_scope_runtime_secret_path and
+      catalog_scope_runtime_secret_mount, or neither.

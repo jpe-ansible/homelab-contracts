@@ -1,0 +1,47 @@
+---
+- name: Verify invalid CLI tag requests fail closed
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Invoke each invalid request without service access
+      ansible.builtin.command:
+        chdir: '{{ playbook_dir }}/../..'
+        argv: >-
+          {{ ['ansible-playbook', '-i', 'localhost,',
+              item.playbook | default('tests/catalog_scope/cli.yml')] +
+             item.arguments }}
+      changed_when: false
+      failed_when: false
+      register: catalog_scope_cli_results
+      loop:
+        - arguments:
+            - --tags
+            - area_biz,app_biz_example_app
+          message: Use one all
+        - arguments:
+            - --tags
+            - unknown
+          message: Use one unambiguous catalog tag
+        - arguments:
+            - --tags
+            - area_biz
+            - --skip-tags
+            - app_biz_example_app
+          message: Use one all
+        - playbook: tests/catalog_scope/collision_cli.yml
+          arguments:
+            - --tags
+            - app_foo_bar_baz
+          message: Use one unambiguous catalog tag
+      loop_control:
+        label: '{{ item.arguments }}'
+
+    - name: Assert each request failed at the intended tag guard
+      ansible.builtin.assert:
+        that:
+          - item.rc != 0
+          - item.stdout is search(item.item.message)
+      loop: '{{ catalog_scope_cli_results.results }}'
+      loop_control:
+        label: '{{ item.item.arguments }}'

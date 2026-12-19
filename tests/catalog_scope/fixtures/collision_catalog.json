@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "apps": {
+    "bar_baz": {
+      "area": "foo",
+      "enabled": true,
+      "role": "fixture",
+      "host_group": "synthetic_apps",
+      "infrastructure": [],
+      "dependencies": []
+    },
+    "baz": {
+      "area": "foo_bar",
+      "enabled": true,
+      "role": "fixture",
+      "host_group": "synthetic_apps",
+      "infrastructure": [],
+      "dependencies": []
+    }
+  },
+  "dependencies": {}
+}

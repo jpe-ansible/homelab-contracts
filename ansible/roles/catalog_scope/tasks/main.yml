@@ -1,0 +1,186 @@
+---
+- name: Validate catalog envelope
+  ansible.builtin.assert:
+    that:
+      - catalog_scope_catalog is mapping
+      - catalog_scope_catalog.version == 1
+      - catalog_scope_catalog.apps is mapping
+      - catalog_scope_catalog.dependencies is mapping
+    fail_msg: A version 1 catalog_scope_catalog is required.
+
+- name: Validate application declarations
+  ansible.builtin.assert:
+    that:
+      - item.key is match('^[a-z_][a-z0-9_]*$')
+      - item.value is mapping
+      - item.value.area is match('^[a-z_][a-z0-9_]*$')
+      - item.value.enabled is boolean
+      - item.value.role is match('^[a-z_][a-z0-9_]*$')
+      - item.value.host_group is match('^[a-z_][a-z0-9_]*$')
+      - >-
+        item.value.infrastructure is sequence and
+        item.value.infrastructure is not string
+      - >-
+        item.value.infrastructure | select('string') | list | length ==
+        item.value.infrastructure | length
+      - >-
+        item.value.dependencies is sequence and
+        item.value.dependencies is not string
+      - >-
+        item.value.dependencies | select('string') | list | length ==
+        item.value.dependencies | length
+      - >-
+        item.value.dependencies |
+        difference(
+        catalog_scope_catalog.dependencies.keys() | list) | length == 0
+  loop: '{{ catalog_scope_catalog.apps | dict2items }}'
+  loop_control:
+    label: '{{ item.key }}'
+
+- name: Validate dependency declarations
+  ansible.builtin.assert:
+    that:
+      - item.key is match('^[a-z_][a-z0-9_]*$')
+      - item.value is mapping
+      - item.value.role is match('^[a-z_][a-z0-9_]*$')
+      - item.value.host_group is match('^[a-z_][a-z0-9_]*$')
+      - >-
+        item.value.infrastructure is sequence and
+        item.value.infrastructure is not string
+      - >-
+        item.value.infrastructure | select('string') | list | length ==
+        item.value.infrastructure | length
+  loop: '{{ catalog_scope_catalog.dependencies | dict2items }}'
+  loop_control:
+    label: '{{ item.key }}'
+
+- name: Read the single requested tag
+  ansible.builtin.set_fact:
+    catalog_scope_requested_tags: '{{ ansible_run_tags | default(["all"]) }}'
+    catalog_scope_scope_options: [{tag: all, scope: all}]
+
+- name: Construct exact scope tags from the trusted catalog
+  ansible.builtin.set_fact:
+    catalog_scope_scope_options: >-
+      {{ (catalog_scope_scope_options +
+          [{'tag': catalog_scope_area_tag_prefix ~ item.value.area,
+            'scope': 'area/' ~ item.value.area},
+           {'tag': catalog_scope_app_tag_prefix ~ item.value.area ~ '_' ~
+                   item.key,
+            'scope': 'app/' ~ item.value.area ~ '/' ~ item.key}])
+         | unique(attribute='scope') }}
+  loop: '{{ catalog_scope_catalog.apps | dict2items }}'
+  loop_control:
+    label: '{{ item.key }}'
+
+- name: Reject ambiguous or unsupported tag selections
+  ansible.builtin.assert:
+    that:
+      - catalog_scope_requested_tags | length == 1
+      - ansible_skip_tags | default([]) | length == 0
+    fail_msg: >-
+      Use one all, area_<area>, or app_<area>_<app> tag without skip-tags.
+
+- name: Find exact catalog matches for the requested tag
+  ansible.builtin.set_fact:
+    catalog_scope_tag_matches: >-
+      {{ catalog_scope_scope_options | selectattr(
+         "tag", "equalto", catalog_scope_requested_tags[0]) | list }}
+
+- name: Reject unknown or ambiguous catalog tags
+  ansible.builtin.assert:
+    that:
+      - catalog_scope_tag_matches | length == 1
+    fail_msg: >-
+      Use one unambiguous catalog tag. When a tag matches more than one
+      scope, run with no tag and set catalog_scope_scope.
+
+- name: Resolve the tag to the exact catalog scope
+  ansible.builtin.set_fact:
+    catalog_scope_tag_scope: '{{ catalog_scope_tag_matches[0].scope }}'
+
+- name: Reject a conflicting explicit scope
+  ansible.builtin.assert:
+    that:
+      - >-
+        catalog_scope_scope is not defined or
+        catalog_scope_tag_scope == 'all' or
+        catalog_scope_scope == catalog_scope_tag_scope
+    fail_msg: The scope and tag must select exactly the same scope.
+
+- name: Resolve the effective scope
+  ansible.builtin.set_fact:
+    catalog_scope_effective_scope: >-
+      {{ catalog_scope_scope if catalog_scope_scope is defined
+         else catalog_scope_tag_scope }}
+
+- name: Validate the scope syntax
+  ansible.builtin.assert:
+    that:
+      - >-
+        catalog_scope_effective_scope is match(
+        '^(all|area/[a-z_][a-z0-9_]*|app/[a-z_][a-z0-9_]*/[a-z_][a-z0-9_]*)$')
+    fail_msg: Use all, area/<area>, or app/<area>/<app>.
+
+- name: Select enabled applications
+  ansible.builtin.set_fact:
+    catalog_scope_selected: >-
+      {{ (catalog_scope_catalog.apps | dict2items |
+          selectattr('value.enabled') | list)
+         if catalog_scope_effective_scope == 'all' else
+         (catalog_scope_catalog.apps | dict2items |
+          selectattr('value.enabled') |
+          selectattr('value.area', 'equalto',
+                     catalog_scope_effective_scope.split('/')[1]) | list)
+         if catalog_scope_effective_scope.startswith('area/') else
+         (catalog_scope_catalog.apps | dict2items |
+          selectattr('value.enabled') |
+          selectattr('value.area', 'equalto',
+                     catalog_scope_effective_scope.split('/')[1]) |
+          selectattr('key', 'equalto',
+                     catalog_scope_effective_scope.split('/')[2]) | list) }}
+
+- name: Reject empty, missing, or disabled selections
+  ansible.builtin.assert:
+    that:
+      - catalog_scope_selected | length > 0
+    fail_msg: The scope must select at least one enabled application.
+
+- name: Resolve only the selected prerequisites
+  ansible.builtin.set_fact:
+    catalog_scope_dependency_ids: >-
+      {{ catalog_scope_selected | map(attribute="value.dependencies") |
+         flatten | unique | sort }}
+
+- name: Select dependency declarations
+  ansible.builtin.set_fact:
+    catalog_scope_selected_dependencies: >-
+      {{ catalog_scope_catalog.dependencies | dict2items |
+         selectattr("key", "in", catalog_scope_dependency_ids) | list }}
+
+- name: Resolve hosts for the selected applications and dependencies
+  ansible.builtin.set_fact:
+    catalog_scope_selected_hosts: >-
+      {{ (catalog_scope_selected + catalog_scope_selected_dependencies)
+         | map(attribute='value.host_group') | map('extract', groups) |
+         flatten | unique | sort }}
+
+- name: Validate every selected host group before convergence
+  ansible.builtin.assert:
+    that:
+      - groups[item.value.host_group] | default([]) | length > 0
+    fail_msg: >-
+      The selected host group {{ item.value.host_group }} is missing or empty.
+  loop: '{{ catalog_scope_selected + catalog_scope_selected_dependencies }}'
+  loop_control:
+    label: '{{ item.key }}'
+
+- name: Add selected hosts to the configured group
+  ansible.builtin.add_host:
+    name: '{{ catalog_scope_selected_host }}'
+    groups: '{{ catalog_scope_selected_hosts_group }}'
+  loop: '{{ catalog_scope_selected_hosts }}'
+  loop_control:
+    loop_var: catalog_scope_selected_host
+    label: '{{ catalog_scope_selected_host }}'
+  run_once: true

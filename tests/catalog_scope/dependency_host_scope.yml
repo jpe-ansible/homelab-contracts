@@ -1,0 +1,71 @@
+---
+- name: Select an app and dependency with distinct host groups
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    catalog_scope_catalog:
+      version: 1
+      apps:
+        scoped_app:
+          area: test_area
+          enabled: true
+          role: fixture
+          host_group: catalog_scope_test_app_hosts
+          infrastructure: []
+          dependencies: [scoped_dependency]
+      dependencies:
+        scoped_dependency:
+          role: fixture_dependency
+          host_group: catalog_scope_test_dependency_hosts
+          infrastructure: []
+  tasks:
+    - name: Add a host for the application group
+      ansible.builtin.add_host:
+        name: catalog_scope_test_app
+        groups: catalog_scope_test_app_hosts
+        ansible_connection: local
+      changed_when: false
+
+    - name: Add a host for the dependency group
+      ansible.builtin.add_host:
+        name: catalog_scope_test_dependency
+        groups: catalog_scope_test_dependency_hosts
+        ansible_connection: local
+      changed_when: false
+
+    - name: Resolve the selected dependency and hosts
+      ansible.builtin.include_role:
+        name: catalog_scope
+      vars:
+        catalog_scope_selected_hosts_group: catalog_scope_test_selected_hosts
+
+- name: Run the selected dependency role on selected hosts
+  hosts: catalog_scope_test_selected_hosts
+  gather_facts: false
+  tasks:
+    - name: Dispatch the selected dependency
+      ansible.builtin.include_role:
+        name: catalog_scope
+        tasks_from: dependency
+      loop: '{{ hostvars["localhost"].catalog_scope_selected_dependencies }}'
+      loop_control:
+        loop_var: catalog_scope_dependency
+      vars:
+        catalog_scope_dependency_runtime:
+          scoped_dependency: {}
+
+- name: Verify dependency dispatch stays on its declared host group
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Assert only the dependency host ran the dependency role
+      ansible.builtin.assert:
+        that:
+          - >-
+            hostvars['catalog_scope_test_dependency'].fixture_dependency_runs ==
+            [{'id': 'scoped_dependency', 'settings': {}}]
+          - >-
+            'fixture_dependency_runs' not in
+            hostvars['catalog_scope_test_app']

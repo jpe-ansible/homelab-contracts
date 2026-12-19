@@ -1,0 +1,12 @@
+---
+- name: Run the dependency role declared by the trusted catalog
+  ansible.builtin.include_role:
+    name: '{{ catalog_scope_dependency.value.role }}'
+    apply:
+      tags: always
+  vars:
+    catalog_scope_current_dependency_id: '{{ catalog_scope_dependency.key }}'
+    catalog_scope_current_dependency_settings: >-
+      {{ catalog_scope_dependency_runtime.get(
+         catalog_scope_dependency.key, {}) }}
+  when: inventory_hostname in groups[catalog_scope_dependency.value.host_group]
