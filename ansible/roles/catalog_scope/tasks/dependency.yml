@@ -9,3 +9,4 @@
     catalog_scope_current_dependency_settings: >-
       {{ catalog_scope_dependency_runtime.get(
          catalog_scope_dependency.key, {}) }}
+  when: inventory_hostname in groups[catalog_scope_dependency.value.host_group]

@@ -17,9 +17,11 @@ and per-dependency settings. Optional OpenBao coordinates use
 set both or leave both empty. `catalog_scope_area_tag_prefix` and
 `catalog_scope_app_tag_prefix` default to `area_` and `app_`.
 
-The `dispatch` task file includes each selected application role and passes
+The `dispatch` task file includes each selected application role only on hosts
+in that application's declared `host_group`. It passes
 `catalog_scope_current_id` and `catalog_scope_current_settings`. The
-`dependency` task file includes one dependency role and passes
+`dependency` task file includes one dependency role only on hosts in that
+dependency's declared `host_group`. It passes
 `catalog_scope_current_dependency_id` and
 `catalog_scope_current_dependency_settings`.
 

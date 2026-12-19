@@ -423,6 +423,7 @@ jobs:
           ANSIBLE_ROLES_PATH: ansible/roles:tests/catalog_scope/roles
         run: |
           ansible-playbook -i localhost, tests/catalog_scope/selection.yml
+          ansible-playbook -i localhost, tests/catalog_scope/dependency_host_scope.yml
           ansible-playbook -i localhost, tests/catalog_scope/cli.yml --tags all
           ansible-playbook -i localhost, tests/catalog_scope/cli.yml --tags area_biz
           ansible-playbook -i localhost, tests/catalog_scope/cli.yml --tags app_biz_example_app
