@@ -11,7 +11,7 @@
 # (i.e. outside `flow-lock run`), except in FLOW_LOCK_BOOTSTRAP=1 mode.
 #
 # Environment:
-#   DEPLOYMENT_JSON_BACKEND=kv|s3  storage backend (default: kv)
+#   DEPLOYMENT_JSON_BACKEND=kv|s3  storage backend (default: s3 until consumers read KV)
 #   DEPLOYMENT_JSON_KV_MOUNT       KV v2 mount (default: config)
 #   DEPLOYMENT_JSON_KV_PATH        KV v2 key (default: iac/deployment)
 #   BAO_ADDR / BAO_TOKEN           OpenBao session (passed by flow-lock --kv-session)
@@ -28,7 +28,7 @@ EX_USAGE=64
 EX_DATAERR=65
 EX_SOFTWARE=70
 
-BACKEND="${DEPLOYMENT_JSON_BACKEND:-kv}"
+BACKEND="${DEPLOYMENT_JSON_BACKEND:-s3}"
 KV_MOUNT="${DEPLOYMENT_JSON_KV_MOUNT:-config}"
 KV_PATH="${DEPLOYMENT_JSON_KV_PATH:-iac/deployment}"
 # Keep the S3 location as the compatibility backend's single default object.

@@ -950,11 +950,11 @@ SH
   export DEPLOYMENT_JSON_BACKEND=kv FLOW_LOCK_LEASE_ID=test-lease
 }
 
-@test "deployment-json defaults to KV and fetches the json field from the data endpoint" {
+@test "deployment-json uses the KV backend when asked and fetches the json field from the data endpoint" {
   pub="$BATS_TEST_TMPDIR/pub.json"
   printf '{"containers":{"keep":{}}}\n\n' > "$pub"
   fake_kv_store "$pub"
-  unset DEPLOYMENT_JSON_BACKEND
+  export DEPLOYMENT_JSON_BACKEND=kv
 
   run "$DEPLOYMENT_JSON" fetch "$BATS_TEST_TMPDIR/out.json"
 
@@ -962,6 +962,19 @@ SH
   cmp "$pub" "$BATS_TEST_TMPDIR/out.json"
   grep -Fx $'GET\tconfig/data/iac/deployment' "$DEPLOYMENT_KV_FIXTURE_CALLS"
   [[ "$output" != *"kv-session-token"* ]]
+}
+
+@test "deployment-json reads the S3 object when no backend is set" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  echo '{}' > "$pub"
+  fake_kv_store "$pub"
+  unset DEPLOYMENT_JSON_BACKEND
+
+  run "$DEPLOYMENT_JSON" fetch "$BATS_TEST_TMPDIR/out.json"
+
+  [ "$status" -eq 64 ]
+  [[ "$output" == *"S3_ENDPOINT"* ]]
+  ! grep -q 'config/data' "$DEPLOYMENT_KV_FIXTURE_CALLS"
 }
 
 @test "deployment-json KV fetch honors the configured mount and path" {
