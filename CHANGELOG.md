@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.98.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.97.0...v5.98.0) (2026-12-19)
+
+
+### Features
+
+* **catalog:** add qwen3.8-flash, qwen3.8-max and qwen4-max ([#504](https://github.com/jpe-ansible/homelab-contracts/issues/504)) ([8b40f78](https://github.com/jpe-ansible/homelab-contracts/commit/8b40f7857f963efe99d53732f3987619030b96ff))
+* **deployment-json:** store the document in OpenBao KV ([#496](https://github.com/jpe-ansible/homelab-contracts/issues/496)) ([7ed1660](https://github.com/jpe-ansible/homelab-contracts/commit/7ed1660a80f4e601f5c21d3e2d195edb05acf277))
+* **inventory_resolve:** check an artifact against the document version in OpenBao KV ([#508](https://github.com/jpe-ansible/homelab-contracts/issues/508)) ([fd4b21c](https://github.com/jpe-ansible/homelab-contracts/commit/fd4b21c7c596de545a5be87f3cf08641d9fc8c34))
+* **secret-path:** add shell and OpenTofu resolvers over the shared grammar ([#501](https://github.com/jpe-ansible/homelab-contracts/issues/501)) ([db6665e](https://github.com/jpe-ansible/homelab-contracts/commit/db6665e8a92331cfb29c14707e02c2c28b8bdd7d))
+
+
+### Bug Fixes
+
+* **ci:** drop the label trigger the event policy blocks ([#503](https://github.com/jpe-ansible/homelab-contracts/issues/503)) ([1a4f5ef](https://github.com/jpe-ansible/homelab-contracts/commit/1a4f5ef5dd99a95ddf213362dc9e3e76ed193446))
+
 ## [5.97.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.96.0...v5.97.0) (2026-12-19)
 
 
