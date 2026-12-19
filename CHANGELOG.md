@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.99.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.98.2...v5.99.0) (2026-12-19)
+
+
+### Features
+
+* **secret-path:** add the mirrored config form and the SERIAL_NUMBER setting ([#513](https://github.com/jpe-ansible/homelab-contracts/issues/513)) ([41aa40b](https://github.com/jpe-ansible/homelab-contracts/commit/41aa40b3a894ceb5569fc001b3b23252fe07ca89))
+
 ## [5.98.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.98.1...v5.98.2) (2026-12-19)
 
 
