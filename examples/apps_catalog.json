@@ -1,14 +1,14 @@
 {
   "version": 1,
   "apps": {
-    "example_app": {
-      "area": "example_area",
+    "twenty": {
+      "area": "biz",
       "enabled": true,
-      "role": "example_app",
+      "role": "twenty",
       "host_group": "example_apps",
-      "infrastructure": ["example_app"],
+      "infrastructure": ["twenty"],
       "dependencies": ["example_database"],
-      "hostname_label": "example-app",
+      "hostname_label": "twenty",
       "auth": {
         "provider": "example-auth",
         "policy": "example-policy",
@@ -20,10 +20,10 @@
           "expect_status": 200
         }
       },
-      "database_consumers": ["example_app_db"]
+      "database_consumers": ["twenty"]
     },
     "example_worker": {
-      "area": "example_area",
+      "area": "biz",
       "enabled": true,
       "role": "example_worker",
       "host_group": "example_apps",
@@ -40,7 +40,7 @@
       "database_consumers": ["example_service_db"]
     },
     "example_optional": {
-      "area": "example_area",
+      "area": "biz",
       "enabled": false,
       "role": "example_optional",
       "host_group": "example_apps",
@@ -49,7 +49,7 @@
     }
   },
   "areas": {
-    "example_area": {
+    "biz": {
       "opentofu": {
         "repo": "example/tf-example-apps",
         "root": "deployments/example/docker"
@@ -70,13 +70,14 @@
   },
   "database_consumers": [
     {
-      "name": "example_app_db",
-      "cluster": "example-postgres",
-      "source_area": "example_area",
+      "name": "twenty",
+      "cluster": "postgres-apps",
+      "source_area": "biz",
       "password_secret": {
-        "mount": "secret",
-        "path": "apps/example-app",
-        "field": "example_app_db_password"
+        "service": "postgres",
+        "instance": "twenty",
+        "access": "rw",
+        "kind": "PASSWORD"
       },
       "connection_limit": 8
     },
@@ -85,9 +86,10 @@
       "cluster": "example-postgres",
       "source_area": "other_area",
       "password_secret": {
-        "mount": "secret",
-        "path": "example/service/rw",
-        "field": "example_service_db_password"
+        "service": "example",
+        "instance": "service",
+        "access": "rw",
+        "kind": "PASSWORD"
       },
       "connection_limit": 2
     }

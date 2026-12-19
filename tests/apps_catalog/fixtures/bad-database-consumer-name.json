@@ -8,9 +8,10 @@
       "cluster": "example-postgres",
       "source_area": "example_area",
       "password_secret": {
-        "mount": "secret",
-        "path": "apps/example-app",
-        "field": "example_app_db_password"
+        "service": "example",
+        "instance": "app",
+        "access": "rw",
+        "kind": "PASSWORD"
       }
     }
   ]

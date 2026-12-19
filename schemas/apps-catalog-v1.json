@@ -85,26 +85,40 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_-]*$"
     },
+    "secret_slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
     "postgres_extension": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_-]*$"
     },
     "openbao_secret_reference": {
       "type": "object",
-      "required": ["mount", "path", "field"],
+      "required": ["service", "instance", "access", "kind"],
       "additionalProperties": false,
       "properties": {
-        "mount": {
+        "service": { "$ref": "#/$defs/secret_slug" },
+        "instance": { "$ref": "#/$defs/secret_slug" },
+        "access": {
           "type": "string",
-          "pattern": "^[a-z][a-z0-9-]*$"
+          "enum": ["ro", "rw"]
         },
-        "path": {
+        "kind": {
           "type": "string",
-          "pattern": "^(?:apps/[a-z][a-z0-9-]*|[a-z][a-z0-9-]*/[a-z][a-z0-9-]*/(?:ro|rw|self))$"
-        },
-        "field": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9_]*$"
+          "enum": [
+            "API_KEY",
+            "API_TOKEN",
+            "BOT_TOKEN",
+            "APP_TOKEN",
+            "USERNAME",
+            "PASSWORD",
+            "PRIVATE_KEY",
+            "CLIENT_ID",
+            "CLIENT_SECRET",
+            "SIGNING_SECRET",
+            "WEBHOOK_URL"
+          ]
         }
       }
     },
