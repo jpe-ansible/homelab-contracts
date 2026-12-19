@@ -126,6 +126,13 @@ are left unset rather than reporting "current", because a check that could not
 run must never be reported as a check that passed.
 `tests/inventory_resolve/apply_owed_fail_open.yml` pins that.
 
+The fingerprint names its source. `kv:<n>` is the current version of the
+desired-state document in OpenBao KV (`inventory_resolve_desired_state_kv_mount`
+and `_kv_path`); the role reads it from the document's metadata, so the identity
+running it needs no access to the content. Any other value is the ETag of the S3
+copy, compared as before. `apply_owed_kv_fail_open.yml` pins the same fail-open
+contract for the `kv:` form.
+
 An ETag rather than a timestamp, deliberately: the publish rewrites the artifact
 only when its content changes, so a desired-state edit that altered nothing else
 would never move a timestamp and the artifact would read as permanently stale.

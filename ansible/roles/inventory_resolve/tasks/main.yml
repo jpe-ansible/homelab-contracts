@@ -350,24 +350,36 @@
 # currently says, so a converge in that state produces a confidently wrong
 # result rather than an error.
 #
-# The producer stamps the desired-state object's ETag into the artifact it
-# renders (tofu-proxmox inventory_publish.tf). Comparing that against the LIVE
-# desired-state object answers the question exactly: equal means this artifact
-# was built from the desired state that exists right now.
+# The producer stamps a fingerprint of the desired-state document into the
+# artifact it renders (tofu-proxmox inventory_publish.tf). Comparing that against
+# the LIVE document answers the question exactly: equal means this artifact was
+# built from the desired state that exists right now.
+#
+# The fingerprint names its source. `kv:<n>` is the current version of the
+# document in OpenBao KV (read from its metadata, which needs no access to the
+# content); anything else is the object-store ETag of the S3 copy.
 #
 # WARN, never fail. This is a detector, and a detector that can block every
 # converge in the estate is a worse outage than the drift it watches for. It
 # also fails OPEN at every step — no store credentials, no fingerprint in the
-# artifact, an unreadable desired-state object — because a check that cannot run
+# artifact, an unreadable desired-state document — because a check that cannot run
 # must not be reported as a check that passed.
 - name: Determine whether the artifact is current with desired state
+  vars:
+    inventory_resolve_published_in_kv: >-
+      {{ ((tofu_data.desired_state | default({})).etag | default('') | string).startswith('kv:') }}
   when:
     - tofu_data is defined
     - (tofu_data.desired_state | default({})).etag | default('') | length > 0
     # Undefined whenever the artifact came from TOFU_INVENTORY_PATH instead of
     # the store, which is exactly when there are no credentials to re-read with.
-    - inventory_resolve_object_storage is defined
-    - inventory_resolve_object_storage.secret.S3_ENDPOINT | default('') | length > 0
+    - >-
+      (inventory_resolve_published_in_kv | bool
+       and inventory_resolve_openbao_addr | length > 0
+       and inventory_resolve_openbao_token | length > 0)
+      or (not (inventory_resolve_published_in_kv | bool)
+          and inventory_resolve_object_storage is defined
+          and inventory_resolve_object_storage.secret.S3_ENDPOINT | default('') | length > 0)
   block:
     - name: Read the live desired-state object's fingerprint
       amazon.aws.s3_object_info:
@@ -382,6 +394,20 @@
       failed_when: false
       check_mode: false
       no_log: true
+      when: not (inventory_resolve_published_in_kv | bool)
+
+    - name: Read the live version of the desired-state document from OpenBao
+      community.hashi_vault.vault_read:
+        url: "{{ inventory_resolve_openbao_addr }}"
+        token: "{{ inventory_resolve_openbao_token }}"
+        path: "{{ inventory_resolve_desired_state_kv_mount }}/metadata/{{ inventory_resolve_desired_state_kv_path }}"
+        validate_certs: "{{ inventory_resolve_openbao_validate_certs }}"
+      register: inventory_resolve_desired_state_kv
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      no_log: true
+      when: inventory_resolve_published_in_kv | bool
 
     # The two sides quote the ETag differently — the object store returns it
     # wrapped in double quotes, the producer's data source strips them — so a
@@ -393,25 +419,35 @@
     # object, which failed_when: false above turns into `failed: true` on
     # this registered result rather than an aborted play. Asserting "current"
     # from that incomplete read is the same silent hold this detector exists
-    # to catch, so when the read didn't produce a real ETag, all four facts
-    # are omitted — same fail-open contract as the outer gate above — rather
-    # than guessed either way.
+    # to catch, so when the read didn't produce a real fingerprint, all four
+    # facts are omitted — same fail-open contract as the outer gate above —
+    # rather than guessed either way.
     - name: Compare the published fingerprint against the live one
       vars:
         inventory_resolve_live: >-
           {{ (inventory_resolve_desired_state_info.object_info | default([])
               | first | default({})).object_data | default({}) }}
+        inventory_resolve_live_kv: >-
+          {{ (inventory_resolve_desired_state_kv.data | default({})).data | default({}) }}
         inventory_resolve_live_etag: >-
-          {{ inventory_resolve_live.e_tag | default('') | regex_replace('\"', '') }}
+          {{ ('kv:' ~ inventory_resolve_live_kv.current_version)
+             if (inventory_resolve_published_in_kv | bool
+                 and inventory_resolve_live_kv.current_version is defined)
+             else ''
+             if inventory_resolve_published_in_kv | bool
+             else inventory_resolve_live.e_tag | default('') | regex_replace('\"', '') }}
       ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — contract fact
         tofu_desired_state_published: >-
           {{ (tofu_data.desired_state | default({})).etag
              | default('') | regex_replace('\"', '') }}
         tofu_desired_state_live: "{{ inventory_resolve_live_etag }}"
         tofu_desired_state_changed_at: >-
-          {{ inventory_resolve_live.last_modified | default('unknown', true) }}
+          {{ (inventory_resolve_live_kv.updated_time
+              if inventory_resolve_published_in_kv | bool
+              else inventory_resolve_live.last_modified) | default('unknown', true) }}
       when:
         - not (inventory_resolve_desired_state_info.failed | default(false))
+        - not (inventory_resolve_desired_state_kv.failed | default(false))
         - inventory_resolve_live_etag | length > 0
 
     - name: Record whether an apply is owed
