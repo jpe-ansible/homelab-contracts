@@ -711,6 +711,17 @@ fake_store() {
   cmp "$pub" "$BATS_TEST_TMPDIR/out.json"
 }
 
+@test "deployment-json reads the S3 object when no backend is set" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  echo '{"containers":{"keep":{}}}' > "$pub"
+  fake_store "$pub"
+  unset DEPLOYMENT_JSON_BACKEND
+  run "$DEPLOYMENT_JSON" fetch "$BATS_TEST_TMPDIR/out.json"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"fetched s3://"* ]]
+  cmp "$pub" "$BATS_TEST_TMPDIR/out.json"
+}
+
 @test "deployment-json edit succeeds after an upload and cleans up safely" {
   pub="$BATS_TEST_TMPDIR/pub.json"
   echo '{"containers":{"keep":{}}}' > "$pub"
@@ -950,11 +961,11 @@ SH
   export DEPLOYMENT_JSON_BACKEND=kv FLOW_LOCK_LEASE_ID=test-lease
 }
 
-@test "deployment-json defaults to KV and fetches the json field from the data endpoint" {
+@test "deployment-json uses the KV backend when asked and fetches the json field from the data endpoint" {
   pub="$BATS_TEST_TMPDIR/pub.json"
   printf '{"containers":{"keep":{}}}\n\n' > "$pub"
   fake_kv_store "$pub"
-  unset DEPLOYMENT_JSON_BACKEND
+  export DEPLOYMENT_JSON_BACKEND=kv
 
   run "$DEPLOYMENT_JSON" fetch "$BATS_TEST_TMPDIR/out.json"
 
