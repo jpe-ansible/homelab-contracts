@@ -1,9 +1,4 @@
----
-title: Catalog scope role
-type: reference
----
-
-# Catalog scope role
+# catalog_scope
 
 The `catalog_scope` role validates a version 1 application catalog, resolves one
 execution scope from the Ansible tag or `catalog_scope_scope`, and publishes the
