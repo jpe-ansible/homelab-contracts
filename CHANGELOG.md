@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.97.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.96.0...v5.97.0) (2026-12-19)
+
+
+### Features
+
+* **apps-catalog:** add area and database consumer contracts ([#502](https://github.com/jpe-ansible/homelab-contracts/issues/502)) ([b680dd4](https://github.com/jpe-ansible/homelab-contracts/commit/b680dd4a6cdf204d4d4d5293cc0139dde3819513))
+* **inventory:** compose private routes from optional inventory sources ([#498](https://github.com/jpe-ansible/homelab-contracts/issues/498)) ([214c8b1](https://github.com/jpe-ansible/homelab-contracts/commit/214c8b1f1b44f07969b5772d3bb09dce215add0e))
+
 ## [5.96.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.95.0...v5.96.0) (2026-12-16)
 
 
