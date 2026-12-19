@@ -114,11 +114,15 @@ are `hostname_label`, `auth.{provider,policy,bypass_paths}` (for the UI route),
 names). Root `database_consumers[]` entries require `name` matching
 `^[a-z][a-z0-9_]{1,30}$`, `cluster`, `source_area`, and
 `password_secret.{mount,path,field}`; `extensions` and `connection_limit` are
-optional. The catalog stores references, never secret values. Consumers resolve
-these references against runtime inputs.
+optional. `connection_limit` must be at least 1. Secret fields use lowercase
+snake case. Secret paths accept either the app-prefetch form
+`apps/<app-slug>` or the existing `team/service/(ro|rw|self)` form. The catalog
+stores references, never secret values. Consumers resolve these references
+against runtime inputs.
 
-`examples/apps_catalog.json` demonstrates selection and the Twenty `biz` entry.
-`all` selects `example_app`, `example_worker`, `other_app`, and `twenty`;
+`examples/apps_catalog.json` demonstrates selection, optional app metadata, and
+synthetic database consumers using both accepted secret path forms. All example names and repository references are
+synthetic. `all` selects `example_app`, `example_worker`, and `other_app`;
 `area/example_area` selects the first 2; `app/example_area/example_app` selects
 only `example_app`. `example_optional` is disabled.
 

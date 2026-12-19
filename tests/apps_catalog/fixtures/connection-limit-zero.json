@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "apps": {},
+  "dependencies": {},
+  "database_consumers": [
+    {
+      "name": "example_app_db",
+      "cluster": "example-postgres",
+      "source_area": "example_area",
+      "password_secret": {
+        "mount": "secret",
+        "path": "apps/example-app",
+        "field": "example_app_db_password"
+      },
+      "connection_limit": 0
+    }
+  ]
+}

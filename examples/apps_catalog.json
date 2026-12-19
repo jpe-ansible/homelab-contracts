@@ -7,7 +7,20 @@
       "role": "example_app",
       "host_group": "example_apps",
       "infrastructure": ["example_app"],
-      "dependencies": ["example_database"]
+      "dependencies": ["example_database"],
+      "hostname_label": "example-app",
+      "auth": {
+        "provider": "example-auth",
+        "policy": "example-policy",
+        "bypass_paths": ["/api", "/healthz"]
+      },
+      "monitoring": {
+        "probe": {
+          "path": "/healthz",
+          "expect_status": 200
+        }
+      },
+      "database_consumers": ["example_app_db"]
     },
     "example_worker": {
       "area": "example_area",
@@ -23,7 +36,8 @@
       "role": "other_app",
       "host_group": "other_apps",
       "infrastructure": ["other_app"],
-      "dependencies": []
+      "dependencies": [],
+      "database_consumers": ["example_service_db"]
     },
     "example_optional": {
       "area": "example_area",
@@ -32,27 +46,6 @@
       "host_group": "example_apps",
       "infrastructure": [],
       "dependencies": []
-    },
-    "twenty": {
-      "area": "biz",
-      "enabled": true,
-      "role": "twenty",
-      "host_group": "biz_apps",
-      "infrastructure": ["twenty"],
-      "dependencies": [],
-      "hostname_label": "twenty",
-      "auth": {
-        "provider": "authelia",
-        "policy": "forward-auth",
-        "bypass_paths": ["/rest", "/graphql", "/webhooks", "/healthz"]
-      },
-      "monitoring": {
-        "probe": {
-          "path": "/healthz",
-          "expect_status": 200
-        }
-      },
-      "database_consumers": ["twenty"]
     }
   },
   "areas": {
@@ -73,27 +66,30 @@
       "ansible": {
         "repo": "example/ansible-example-apps"
       }
-    },
-    "biz": {
-      "opentofu": {
-        "repo": "jpe-opentofu/tf-homelab-apps",
-        "root": "deployments/biz/docker"
-      },
-      "ansible": {
-        "repo": "jpe-ansible/ansible-homelab-apps"
-      }
     }
   },
   "database_consumers": [
     {
-      "name": "twenty",
-      "cluster": "postgres-apps",
-      "source_area": "biz",
+      "name": "example_app_db",
+      "cluster": "example-postgres",
+      "source_area": "example_area",
       "password_secret": {
-        "mount": "int",
-        "path": "postgres/twenty/ro",
-        "field": "POSTGRES_TWENTY_RO_PASSWORD"
-      }
+        "mount": "secret",
+        "path": "apps/example-app",
+        "field": "example_app_db_password"
+      },
+      "connection_limit": 8
+    },
+    {
+      "name": "example_service_db",
+      "cluster": "example-postgres",
+      "source_area": "other_area",
+      "password_secret": {
+        "mount": "secret",
+        "path": "example/service/rw",
+        "field": "example_service_db_password"
+      },
+      "connection_limit": 2
     }
   ],
   "dependencies": {

@@ -4,13 +4,13 @@
   "dependencies": {},
   "database_consumers": [
     {
-      "name": "Twenty",
-      "cluster": "postgres-apps",
-      "source_area": "biz",
+      "name": "ExampleAppDb",
+      "cluster": "example-postgres",
+      "source_area": "example_area",
       "password_secret": {
-        "mount": "int",
-        "path": "postgres/twenty/ro",
-        "field": "POSTGRES_TWENTY_RO_PASSWORD"
+        "mount": "secret",
+        "path": "apps/example-app",
+        "field": "example_app_db_password"
       }
     }
   ]
