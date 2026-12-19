@@ -97,7 +97,9 @@ case "$method $path" in
       idx="$n"
       if [ "$idx" -ge "${#seq_arr[@]}" ]; then idx=$(( ${#seq_arr[@]} - 1 )); fi
       printf '%s' "$(( n + 1 ))" > "$FIXTURE_COUNTER"
-      response="{\"id\":42,\"status\":\"${seq_arr[$idx]}\"}"
+      end=null
+      if [ "${seq_arr[$idx]}" = success ]; then end='"2026-12-19T12:01:00Z"'; fi
+      response="{\"id\":42,\"template_id\":7,\"status\":\"${seq_arr[$idx]}\",\"start\":\"2026-12-19T12:00:00Z\",\"end\":$end}"
     else
       status=404; response='{"error":"not found"}'
     fi
@@ -160,6 +162,7 @@ SH
   run "$SEMAPHORE_RUN" help
   [ "$status" -eq 0 ]
   [[ "$output" == *"semaphore-run start --project"* ]]
+  [[ "$output" == *"semaphore-run status ID"* ]]
   [[ "$output" == *"semaphore-run wait ID"* ]]
   [[ "$output" == *"semaphore-run stop ID"* ]]
 }
@@ -282,7 +285,16 @@ SH
   [[ "$output" == *"no project named no-such-project"* ]]
 }
 
-# ---- wait -------------------------------------------------------------------
+# ---- status and wait --------------------------------------------------------
+
+@test "status prints the task fields on one line with or without a project" {
+  run "$SEMAPHORE_RUN" status 42 --project homelab-apps
+  [ "$status" -eq 0 ]
+  [ "$output" = "task 42 template 7 status success start 2026-12-19T12:00:00Z end 2026-12-19T12:01:00Z" ]
+  run "$SEMAPHORE_RUN" status 42
+  [ "$status" -eq 0 ]
+  [ "$output" = "task 42 template 7 status success start 2026-12-19T12:00:00Z end 2026-12-19T12:01:00Z" ]
+}
 
 @test "wait exits 0 once the task reaches success, polling in between" {
   export FIXTURE_TASK_STATUSES="waiting,running,success"
@@ -303,12 +315,34 @@ SH
   done
 }
 
-@test "wait exits 75 at its deadline while the task still runs" {
+@test "wait exits 75 at its deadline and prints the current task status" {
   export FIXTURE_TASK_STATUSES="running"
   run "$SEMAPHORE_RUN" wait 42 --project homelab-apps --timeout 0
   [ "$status" -eq 75 ]
+  [ "${lines[0]}" = "task 42 template 7 status running start 2026-12-19T12:00:00Z end -" ]
   [[ "$output" == *"timed out after 0"* ]]
   [ ! -s "$FIXTURE_SLEEP_LOG" ]
+}
+
+@test "wait interprets a bare timeout as minutes and accepts a duration suffix" {
+  cat > "$STUB/date" <<'SH'
+#!/usr/bin/env bash
+n=0
+if [ -f "$FIXTURE_CLOCK" ]; then n="$(cat "$FIXTURE_CLOCK")"; fi
+printf '%s\n' "$((1000 + n * 30))"
+printf '%s' "$((n + 1))" > "$FIXTURE_CLOCK"
+SH
+  chmod +x "$STUB/date"
+  export FIXTURE_CLOCK="$BATS_TEST_TMPDIR/clock"
+  export FIXTURE_TASK_STATUSES="running"
+  for timeout in 1 1m; do
+    rm -f "$FIXTURE_CLOCK" "$FIXTURE_COUNTER"
+    : > "$FIXTURE_SLEEP_LOG"
+    run "$SEMAPHORE_RUN" wait 42 --project 1 --timeout "$timeout"
+    [ "$status" -eq 75 ]
+    [ "$(cat "$FIXTURE_COUNTER")" -eq 2 ]
+    [ "$(wc -l < "$FIXTURE_SLEEP_LOG" | tr -d ' ')" -eq 1 ]
+  done
 }
 
 @test "wait finds the task in whichever project holds it when --project is absent" {

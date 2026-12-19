@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# semaphore-run — list, start, wait on, read and stop Semaphore tasks.
+# semaphore-run — list, start, inspect, wait on, read and stop Semaphore tasks.
 #
 # Each invocation takes one short-lived OpenBao token, reads the Semaphore API
 # token from KV v2 once, and revokes the minted token before any Semaphore call.
@@ -9,14 +9,15 @@
 #
 #   semaphore-run list [--project NAME|ID]
 #   semaphore-run start --project NAME|ID TEMPLATE [-- ANSIBLE_ARGS...]
-#   semaphore-run wait ID [--project NAME|ID] [--timeout 30m]
+#   semaphore-run status ID [--project NAME|ID]
+#   semaphore-run wait ID [--project NAME|ID] [--timeout MINUTES]
 #   semaphore-run log ID [N] [--project NAME|ID]
 #   semaphore-run stop ID [--project NAME|ID]
 #
 # TEMPLATE is an exact template name or its numeric id. ANSIBLE_ARGS become the
 # task's `arguments` field: a JSON array encoded once as a string. A `--limit`
 # belongs there, because Semaphore ignores a task-level limit field.
-# Without --project, wait, log and stop search every project for the task ID.
+# Without --project, status, wait, log and stop search every project for the task ID.
 #
 # Environment:
 #   BAO_ADDR            OpenBao URL (required)
@@ -63,25 +64,28 @@ usage() {
 Usage:
   semaphore-run list [--project NAME|ID]
   semaphore-run start --project NAME|ID TEMPLATE [-- ANSIBLE_ARGS...]
-  semaphore-run wait ID [--project NAME|ID] [--timeout 30m]
+  semaphore-run status ID [--project NAME|ID]
+  semaphore-run wait ID [--project NAME|ID] [--timeout MINUTES]
   semaphore-run log ID [N] [--project NAME|ID]
   semaphore-run stop ID [--project NAME|ID]
   semaphore-run help
 
 list     Projects, or the templates of --project.
 start    Queue TEMPLATE in --project and print the task ID.
+status   Print the task ID, template ID, status, start and end times (- when unset).
 wait     Poll until the task succeeds (exit 0), or errors, stops or is rejected (exit 1).
+         Timeout defaults to 30 minutes; h, m and s suffixes are also accepted.
 log      Print the last N output lines of a task (default 40).
 stop     Ask a running task to stop.
 EOF
 }
 
-# "30m" / "2h" / "90s" / bare seconds -> seconds
+# "30m" / "2h" / "90s" / bare minutes -> seconds
 duration_to_seconds() {
   local v="$1" n unit
   case "$v" in
     *[hms]) n="${v%?}"; unit="${v#"${v%?}"}" ;;
-    *) n="$v"; unit="s" ;;
+    *) n="$v"; unit="m" ;;
   esac
   case "$n" in
     ''|*[!0-9]*) die "invalid duration: $v" "$EX_USAGE" ;;
@@ -170,6 +174,15 @@ resolve_semaphore_api() {
 
 sem_call() { # METHOD PATH [BODY]
   api_call "Authorization" "Bearer $SEM_TOKEN" "$1" "$SEMAPHORE_API/$2" "${3:-}"
+}
+
+read_task() {
+  sem_call GET "project/$PROJECT_ID/tasks/$TASK_ID"
+  expect_2xx "reading task $TASK_ID"
+}
+
+print_task_status() {
+  jq -r '"task \(.id) template \(.template_id) status \(.status) start \(.start // "-") end \(.end // "-")"' <<<"$HTTP_BODY"
 }
 
 # ---- resolution -------------------------------------------------------------
@@ -288,6 +301,15 @@ cmd_start() {
   printf '%s\n' "$TASK_ID"
 }
 
+cmd_status() {
+  [ "${#POSITIONAL[@]}" -eq 1 ] || die "status needs exactly one task ID" "$EX_USAGE"
+  require_task_id status
+  load_semaphore_token
+  locate_task
+  read_task
+  print_task_status
+}
+
 cmd_wait() {
   [ "${#POSITIONAL[@]}" -eq 1 ] || die "wait needs exactly one task ID" "$EX_USAGE"
   require_task_id wait
@@ -297,14 +319,14 @@ cmd_wait() {
   locate_task
   deadline=$(( $(date +%s) + timeout_s ))
   while :; do
-    sem_call GET "project/$PROJECT_ID/tasks/$TASK_ID"
-    expect_2xx "reading task $TASK_ID"
+    read_task
     status="$(jq -r '.status // ""' <<<"$HTTP_BODY")"
     case "$status" in
       success) printf 'task %s %s\n' "$TASK_ID" "$status"; exit 0 ;;
       error|stopped|rejected) printf 'task %s %s\n' "$TASK_ID" "$status"; exit 1 ;;
     esac
     if [ "$(date +%s)" -ge "$deadline" ]; then
+      print_task_status
       die "timed out after $TIMEOUT with task $TASK_ID $status" "$EX_TEMPFAIL"
     fi
     sleep "$POLL_SECONDS"
@@ -341,7 +363,7 @@ cmd_stop() {
 main() {
   local cmd="${1:-}"
   case "$cmd" in
-    list|start|wait|log|stop) shift ;;
+    list|start|status|wait|log|stop) shift ;;
     help|--help|-h) usage; exit 0 ;;
     '') usage >&2; exit "$EX_USAGE" ;;
     *) log "unknown subcommand: $cmd"; usage >&2; exit "$EX_USAGE" ;;
@@ -358,6 +380,7 @@ main() {
   case "$cmd" in
     list) cmd_list ;;
     start) cmd_start ;;
+    status) cmd_status ;;
     wait) cmd_wait ;;
     log) cmd_log ;;
     stop) cmd_stop ;;
