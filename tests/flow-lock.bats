@@ -711,6 +711,17 @@ fake_store() {
   cmp "$pub" "$BATS_TEST_TMPDIR/out.json"
 }
 
+@test "deployment-json reads the S3 object when no backend is set" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  echo '{"containers":{"keep":{}}}' > "$pub"
+  fake_store "$pub"
+  unset DEPLOYMENT_JSON_BACKEND
+  run "$DEPLOYMENT_JSON" fetch "$BATS_TEST_TMPDIR/out.json"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"fetched s3://"* ]]
+  cmp "$pub" "$BATS_TEST_TMPDIR/out.json"
+}
+
 @test "deployment-json edit succeeds after an upload and cleans up safely" {
   pub="$BATS_TEST_TMPDIR/pub.json"
   echo '{"containers":{"keep":{}}}' > "$pub"
@@ -962,19 +973,6 @@ SH
   cmp "$pub" "$BATS_TEST_TMPDIR/out.json"
   grep -Fx $'GET\tconfig/data/iac/deployment' "$DEPLOYMENT_KV_FIXTURE_CALLS"
   [[ "$output" != *"kv-session-token"* ]]
-}
-
-@test "deployment-json reads the S3 object when no backend is set" {
-  pub="$BATS_TEST_TMPDIR/pub.json"
-  echo '{}' > "$pub"
-  fake_kv_store "$pub"
-  unset DEPLOYMENT_JSON_BACKEND
-
-  run "$DEPLOYMENT_JSON" fetch "$BATS_TEST_TMPDIR/out.json"
-
-  [ "$status" -eq 64 ]
-  [[ "$output" == *"S3_ENDPOINT"* ]]
-  ! grep -q 'config/data' "$DEPLOYMENT_KV_FIXTURE_CALLS"
 }
 
 @test "deployment-json KV fetch honors the configured mount and path" {
