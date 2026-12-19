@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "description": "A sectioned config grant that mirrors a secret leaf's zone, service, instance and access.",
+  "zones": [{ "name": "example-zone", "description": "Example KV zone." }],
+  "services": [{ "zone": "example-zone", "service": "example-service", "instances": ["main"] }],
+  "identities": { "example-identity": { "class": "service", "login": "jwt" } },
+  "grants": [{ "identity": "example-identity", "capabilities": ["read"], "config": true, "zone": "example-zone", "service": "example-service", "instance": "main", "access": "rw", "setting": "SERIAL_NUMBER" }],
+  "raw_grants": []
+}

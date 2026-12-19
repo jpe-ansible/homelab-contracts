@@ -35,3 +35,27 @@ run_bare() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"access must be one of ro, rw, or self"* ]]
 }
+
+@test "resolves a mirrored config leaf with the zone from the arrangement" {
+  run_bare --config --service example-app --instance main --access rw --setting SERIAL_NUMBER
+  [ "$status" -eq 0 ]
+  [ "$output" = "config/int/example-app/main/rw" ]
+}
+
+@test "gives the mirrored config mount without a zone" {
+  run_bare --config --service nobody --instance main --access rw --form mount
+  [ "$status" -eq 0 ]
+  [ "$output" = "config" ]
+}
+
+@test "builds a mirrored config field name without a zone" {
+  run_bare --config --service nobody --instance main --access rw --setting SERIAL_NUMBER --form field
+  [ "$status" -eq 0 ]
+  [ "$output" = "NOBODY_MAIN_RW_SERIAL_NUMBER" ]
+}
+
+@test "refuses a mirrored config zone that differs from the declared one" {
+  run_bare --config --zone ext-saas --service example-app --instance main --access rw --setting SERIAL_NUMBER
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"is not the declared zone 'int'"* ]]
+}

@@ -3,6 +3,7 @@
     "services": [
       {"zone": "int", "service": "example-app", "instances": ["main"]},
       {"zone": "ext-saas", "service": "slack", "instances": ["pepper", "example-bot", "example"]},
+      {"zone": "ext-saas", "service": "example-device", "instances": ["main"]},
       {"zone": "int", "service": "twice", "instances": ["main"]},
       {"zone": "ext-critical", "service": "twice", "instances": ["main"]}
     ]
@@ -30,7 +31,8 @@
       "APP_ID",
       "ORG_ID",
       "PROJECT_ID",
-      "FREE_RESPONSE_CHANNELS"
+      "FREE_RESPONSE_CHANNELS",
+      "SERIAL_NUMBER"
     ]
   },
   "cases": [
@@ -49,6 +51,16 @@
     {"name": "config.path", "input": {"config": true, "service": "example-app", "instance": "main"}, "form": "path", "expected": "example-app/main", "resolvers": ["ansible", "cli", "tofu"]},
     {"name": "config.data", "input": {"config": true, "service": "example-app", "instance": "main"}, "form": "data", "expected": "config/data/example-app/main", "resolvers": ["ansible", "cli", "tofu"]},
     {"name": "config.metadata", "input": {"config": true, "service": "example-app", "instance": "main"}, "form": "metadata", "expected": "config/metadata/example-app/main", "resolvers": ["ansible", "cli", "tofu"]},
+    {"name": "config.mirrored.logical", "input": {"config": true, "zone": "ext-saas", "service": "example-device", "instance": "main", "access": "rw", "setting": "SERIAL_NUMBER"}, "form": "logical", "expected": "config/ext-saas/example-device/main/rw", "resolvers": ["ansible", "cli", "tofu"]},
+    {"name": "config.mirrored.mount", "input": {"config": true, "zone": "ext-saas", "service": "example-device", "instance": "main", "access": "rw", "setting": "SERIAL_NUMBER"}, "form": "mount", "expected": "config", "resolvers": ["ansible", "cli", "tofu"]},
+    {"name": "config.mirrored.mount-no-zone", "input": {"config": true, "service": "twice", "instance": "main", "access": "rw"}, "form": "mount", "expected": "config", "resolvers": ["ansible", "cli"]},
+    {"name": "config.mirrored.path", "input": {"config": true, "zone": "ext-saas", "service": "example-device", "instance": "main", "access": "rw", "setting": "SERIAL_NUMBER"}, "form": "path", "expected": "ext-saas/example-device/main/rw", "resolvers": ["ansible", "cli", "tofu"]},
+    {"name": "config.mirrored.data", "input": {"config": true, "zone": "ext-saas", "service": "example-device", "instance": "main", "access": "rw", "setting": "SERIAL_NUMBER"}, "form": "data", "expected": "config/data/ext-saas/example-device/main/rw", "resolvers": ["ansible", "cli", "tofu"]},
+    {"name": "config.mirrored.metadata", "input": {"config": true, "zone": "ext-saas", "service": "example-device", "instance": "main", "access": "rw", "setting": "SERIAL_NUMBER"}, "form": "metadata", "expected": "config/metadata/ext-saas/example-device/main/rw", "resolvers": ["ansible", "cli", "tofu"]},
+    {"name": "config.mirrored.field", "input": {"config": true, "zone": "ext-saas", "service": "example-device", "instance": "main", "access": "rw", "setting": "SERIAL_NUMBER"}, "form": "field", "expected": "EXAMPLE_DEVICE_MAIN_RW_SERIAL_NUMBER", "resolvers": ["ansible", "cli", "tofu"]},
+    {"name": "config.mirrored.field-ambiguous-service", "input": {"config": true, "service": "twice", "instance": "main", "access": "rw", "setting": "URL"}, "form": "field", "expected": "TWICE_MAIN_RW_URL", "resolvers": ["ansible", "cli"]},
+    {"name": "config.mirrored.zone-from-arrangement", "input": {"config": true, "service": "example-device", "instance": "main", "access": "rw", "setting": "SERIAL_NUMBER"}, "form": "logical", "expected": "config/ext-saas/example-device/main/rw", "resolvers": ["ansible", "cli", "tofu"]},
+    {"name": "field.config-mirrored-no-zone", "input": {"config": true, "service": "example-device", "instance": "main", "access": "rw", "setting": "SERIAL_NUMBER"}, "form": "field", "expected": "EXAMPLE_DEVICE_MAIN_RW_SERIAL_NUMBER", "resolvers": ["ansible", "cli", "tofu"]},
     {"name": "field.bot-token", "input": {"zone": "ext-saas", "service": "slack", "instance": "example-bot", "access": "rw", "kind": "BOT_TOKEN"}, "form": "field", "expected": "SLACK_EXAMPLE_BOT_RW_BOT_TOKEN", "resolvers": ["ansible", "cli", "tofu"]},
     {"name": "field.admin-client-secret", "input": {"zone": "ext-saas", "service": "slack", "instance": "pepper", "scope": "management", "kind": "CLIENT_SECRET"}, "form": "field", "expected": "SLACK_PEPPER_MANAGEMENT_CLIENT_SECRET", "resolvers": ["ansible", "cli", "tofu"]},
     {"name": "field.config-url", "input": {"config": true, "service": "example-app", "instance": "main", "setting": "URL"}, "form": "field", "expected": "EXAMPLE_APP_MAIN_URL", "resolvers": ["ansible", "cli", "tofu"]},
@@ -88,6 +100,9 @@
     {"name": "refuse.empty-segment", "input": {"zone": "int", "service": "", "instance": "main", "access": "ro"}, "form": "logical", "expected_key": "service", "refusal": "segment pattern", "resolvers": ["ansible", "cli", "tofu"]},
     {"name": "refuse.non-string-segment", "input": {"zone": "int", "service": 1, "instance": "main", "access": "ro"}, "form": "logical", "expected_key": "service", "refusal": "segment pattern", "resolvers": ["ansible"]},
     {"name": "refuse.config-zone", "input": {"config": true, "zone": "int", "service": "example-app", "instance": "main"}, "form": "logical", "expected_key": "zone", "refusal": "config paths accept only", "resolvers": ["ansible", "cli", "tofu"]},
+    {"name": "refuse.config-scope", "input": {"config": true, "service": "example-app", "instance": "main", "scope": "owner"}, "form": "logical", "expected_key": "scope", "refusal": "scope is not allowed when config is true", "resolvers": ["ansible", "cli", "tofu"]},
+    {"name": "refuse.config-access-without-zone-or-services", "input": {"config": true, "service": "example-device", "instance": "main", "access": "rw"}, "form": "logical", "services": null, "expected_key": "zone", "refusal": "zone is required for mirrored config paths", "resolvers": ["ansible"]},
+    {"name": "refuse.config-mirrored-ambiguous-zone", "input": {"config": true, "service": "twice", "instance": "main", "access": "rw"}, "form": "logical", "expected_key": "zone", "refusal": "2 zones", "resolvers": ["ansible", "cli", "tofu"]},
     {"name": "refuse.unknown-form", "input": {"zone": "int", "service": "example-app", "instance": "main", "access": "ro"}, "form": "unsupported", "expected_key": "form", "refusal": "one of logical, mount, path, data, metadata, or field", "resolvers": ["ansible", "cli"]},
     {"name": "refuse.unknown-kind", "input": {"zone": "int", "service": "example-app", "instance": "main", "access": "ro", "kind": "TOKEN"}, "form": "field", "expected_key": "kind", "refusal": "kind", "resolvers": ["ansible", "cli", "tofu"]},
     {"name": "refuse.field-without-kind", "input": {"zone": "int", "service": "example-app", "instance": "main", "access": "ro"}, "form": "field", "expected_key": "kind", "refusal": "required for the field form", "resolvers": ["ansible", "cli"]},
@@ -97,7 +112,7 @@
     {"name": "refuse.undeclared-service", "input": {"service": "slack", "instance": "nobody", "access": "ro"}, "form": "logical", "expected_key": "zone", "refusal": "0 zones", "resolvers": ["ansible", "cli", "tofu"]},
     {"name": "refuse.undeclared-zone", "input": {"zone": "ghost", "service": "example-app", "instance": "main", "access": "ro"}, "form": "logical", "refusal": "declared zone", "resolvers": ["cli", "tofu"]},
     {"name": "refuse.unknown-kind-word", "input": {"zone": "int", "service": "example-app", "instance": "main", "access": "ro", "kind": "NOT_A_KIND"}, "form": "logical", "expected_key": "kind", "refusal": "must be one of API_KEY, API_TOKEN, BOT_TOKEN, APP_TOKEN, USERNAME, PASSWORD, PRIVATE_KEY, CLIENT_ID, CLIENT_SECRET, SIGNING_SECRET, WEBHOOK_URL.", "resolvers": ["ansible", "cli", "tofu"]},
-    {"name": "refuse.unknown-setting-word", "input": {"config": true, "service": "example-app", "instance": "main", "setting": "NOT_A_SETTING"}, "form": "logical", "expected_key": "setting", "refusal": "must be one of URL, HOSTNAME, PORT, PATH, ACCOUNT_ID, APP_ID, ORG_ID, PROJECT_ID, FREE_RESPONSE_CHANNELS.", "resolvers": ["ansible", "cli", "tofu"]},
+    {"name": "refuse.unknown-setting-word", "input": {"config": true, "service": "example-app", "instance": "main", "setting": "NOT_A_SETTING"}, "form": "logical", "expected_key": "setting", "refusal": "must be one of URL, HOSTNAME, PORT, PATH, ACCOUNT_ID, APP_ID, ORG_ID, PROJECT_ID, FREE_RESPONSE_CHANNELS, SERIAL_NUMBER.", "resolvers": ["ansible", "cli", "tofu"]},
     {"name": "refuse.unknown-input-key", "input": {"zone": "int", "service": "example-app", "instance": "main", "access": "ro", "unexpected": "unused"}, "form": "logical", "expected_key": "unexpected", "refusal": "unknown input key 'unexpected'", "resolvers": ["ansible"]},
     {"name": "config.undeclared-service", "input": {"config": true, "service": "slack", "instance": "nobody"}, "form": "logical", "expected": "config/slack/nobody", "resolvers": ["ansible", "cli", "tofu"]},
     {"name": "logical.ignores-kind", "input": {"zone": "int", "service": "example-app", "instance": "main", "access": "ro", "kind": "API_KEY"}, "form": "logical", "expected": "int/example-app/main/ro", "resolvers": ["ansible", "cli", "tofu"]},
