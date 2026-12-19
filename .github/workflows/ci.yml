@@ -1,3 +1,4 @@
+---
 name: ci
 
 on:
@@ -303,7 +304,7 @@ jobs:
       - name: Install bats
         run: sudo apt-get update -q && sudo apt-get install -y -q bats
       - name: Run bats
-        run: bats tests/bao-approle.bats tests/flow-lock.bats tests/semaphore-run.bats tests/run-ansible.bats
+        run: bats tests/bao-approle.bats tests/flow-lock.bats tests/semaphore-run.bats tests/run-ansible.bats tests/secret-path.bats
 
   lint-ansible-role:
     name: ansible-lint inventory_resolve
@@ -418,6 +419,8 @@ jobs:
         env:
           ANSIBLE_FILTER_PLUGINS: ansible/plugins/filter
         run: ansible-playbook -i localhost, tests/secret_path/test_contract.yml
+      - name: Verify the secret-path CLI shared cases
+        run: python3 -m unittest discover -s tests/secret_path -p 'test_cli.py'
       # converge_gate contract: the cap this role enforces must always sit
       # strictly below whatever ceiling fed it (the Semaphore-forwarded env
       # var, or the one fallback default), and a CONVERGE_WALL_CLOCK_CAP
@@ -442,6 +445,7 @@ jobs:
           APPS_VAULT_ROLE_ID: legacy-apps-role
           APPS_VAULT_SECRET_ID: legacy-apps-secret
         run: ansible-playbook -i localhost, tests/openbao_secrets/resolve_approle.yml
+
       - name: Verify seed_generated create, merge, rotate, provided-value and guard behaviour
         env:
           ANSIBLE_ROLES_PATH: ansible/roles
@@ -529,6 +533,40 @@ jobs:
         env:
           ANSIBLE_ROLES_PATH: ansible/roles
         run: ansible-playbook -i localhost, tests/cribl_edge/traefik_aggregation.yml
+
+  test-tofu-secret-path:
+    name: OpenTofu secret path module
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.12.2
+      - name: Check OpenTofu formatting
+        run: tofu -chdir=tofu/modules/secret-path fmt -check -recursive
+      - name: Initialize without a backend
+        run: tofu -chdir=tofu/modules/secret-path init -backend=false
+      - name: Validate the module
+        run: tofu -chdir=tofu/modules/secret-path validate
+      - name: Test outer secret-path module
+        run: tofu -chdir=tofu/modules/secret-path test
+      - name: Check pure resolver formatting
+        run: tofu -chdir=tofu/modules/secret-path/resolve fmt -check -recursive
+      - name: Initialize pure resolver without a backend
+        run: tofu -chdir=tofu/modules/secret-path/resolve init -backend=false
+      - name: Validate pure resolver
+        run: tofu -chdir=tofu/modules/secret-path/resolve validate
+      - name: Test pure resolver
+        run: tofu -chdir=tofu/modules/secret-path/resolve test
+      - name: Check shared case harness formatting
+        run: tofu -chdir=tofu/modules/secret-path/shared_cases fmt -check -recursive
+      - name: Initialize shared case harness without a backend
+        run: tofu -chdir=tofu/modules/secret-path/shared_cases init -backend=false
+      - name: Validate shared case harness
+        run: tofu -chdir=tofu/modules/secret-path/shared_cases validate
+      - name: Test accepted and refused shared cases through the pure resolver
+        run: tofu -chdir=tofu/modules/secret-path/shared_cases test
 
   test-converge-telemetry:
     name: pytest converge_telemetry callback

@@ -61,7 +61,10 @@ This repo does **not** own:
    `.svg` doesn't match.
 6. **`bin/` and `scripts/` tools stay dependency-light and shellcheck-clean.** bash + curl +
    jq (+ aws CLI / check-jsonschema for `deployment-json`) only — no Python,
-   no per-flow logic. Every behavior change needs a matching case in the
+   no per-flow logic. One exception: a `bin/` entry point may be Python when it
+   imports this repo's own filter plugin and uses only the standard library (no
+   third-party imports, no pip), so a grammar keeps one implementation;
+   `bin/secret-path` is one. Every behavior change needs a matching case in the
    `tests/*.bats` file for that tool.
 
 ## Conventional commits

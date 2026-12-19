@@ -1,132 +1,44 @@
+# Requires ANSIBLE_FILTER_PLUGINS=ansible/plugins/filter to load secret_path.
 ---
-# Requires ANSIBLE_FILTER_PLUGINS=ansible/plugins/filter to load secret_path from this checkout.
 - name: Secret path filter contract
   hosts: localhost
   connection: local
   gather_facts: false
   vars:
-    ordinary_secret:
-      zone: int
-      service: example-app
-      instance: main
-      access: ro
-    admin_secret:
-      zone: ext-saas
-      service: example-app
-      instance: main
-      scope: owner
-    config_path:
-      config: true
-      service: example-app
-      instance: main
-    ordinary_logical: "{{ ordinary_secret | secret_path }}"
-    admin_logical: "{{ admin_secret | secret_path }}"
-    config_logical: "{{ config_path | secret_path }}"
+    secret_path_cases: "{{ lookup('ansible.builtin.file', 'cases.json') | from_json }}"
+    schema_defs: >-
+      {{ (lookup('ansible.builtin.file', '../../schemas/secrets-arrangement-v1.json') | from_json)['$defs'] }}
     grant_path_patterns: >-
-      {{
-        (lookup('ansible.builtin.file', '../../schemas/secrets-arrangement-v1.json') | from_json)['$defs']['grantPath']['oneOf']
-        | map(attribute='pattern') | list
-      }}
-    secret_path_form: logical
-    schema_defs: "{{ (lookup('ansible.builtin.file', '../../schemas/secrets-arrangement-v1.json') | from_json)['$defs'] }}"
-    arrangement_services:
-      - {zone: ext-saas, service: slack, instances: [pepper, example-bot]}
-      - {zone: int, service: example-app, instances: [main]}
-      - {zone: int, service: twice, instances: [main]}
-      - {zone: ext-critical, service: twice, instances: [main]}
+      {{ schema_defs.grantPath.oneOf | map(attribute='pattern') | list }}
+    ordinary_logical: >-
+      {{ {'zone': 'int', 'service': 'example-app', 'instance': 'main', 'access': 'ro'} | secret_path }}
+    admin_logical: >-
+      {{ {'zone': 'ext-saas', 'service': 'slack', 'instance': 'pepper', 'scope': 'owner'} | secret_path }}
+    config_logical: >-
+      {{ {'config': true, 'service': 'example-app', 'instance': 'main'} | secret_path }}
   tasks:
-    - name: Build every ordinary secret path form
+    - name: Resolve every shared accepted case
       ansible.builtin.assert:
         that:
-          - (ordinary_secret | secret_path) == 'int/example-app/main/ro'
-          - (ordinary_secret | secret_path(form='mount')) == 'int'
-          - (ordinary_secret | secret_path(form='path')) == 'example-app/main/ro'
-          - (ordinary_secret | secret_path(form='data')) == 'int/data/example-app/main/ro'
           - >-
-            (ordinary_secret | secret_path(form='metadata'))
-            == 'int/metadata/example-app/main/ro'
+            (item.input | secret_path(
+              form=item.form,
+              services=item.services | default(secret_path_cases.arrangement.services)
+            )) == item.expected
+      loop: "{{ secret_path_cases.cases | selectattr('expected', 'defined') | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: "'ansible' in item.resolvers"
 
-    - name: Build every admin secret path form
-      ansible.builtin.assert:
-        that:
-          - (admin_secret | secret_path) == 'admin/ext-saas/example-app/main/owner'
-          - (admin_secret | secret_path(form='mount')) == 'admin'
-          - (admin_secret | secret_path(form='path')) == 'ext-saas/example-app/main/owner'
-          - >-
-            (admin_secret | secret_path(form='data'))
-            == 'admin/data/ext-saas/example-app/main/owner'
-          - >-
-            (admin_secret | secret_path(form='metadata'))
-            == 'admin/metadata/ext-saas/example-app/main/owner'
-
-    - name: Build every config path form
-      ansible.builtin.assert:
-        that:
-          - (config_path | secret_path) == 'config/example-app/main'
-          - (config_path | secret_path(form='mount')) == 'config'
-          - (config_path | secret_path(form='path')) == 'example-app/main'
-          - (config_path | secret_path(form='data')) == 'config/data/example-app/main'
-          - >-
-            (config_path | secret_path(form='metadata'))
-            == 'config/metadata/example-app/main'
-
-    - name: Derive field names from the path
+    - name: Check closed lists against the schema
       ansible.builtin.assert:
         that:
           - >-
-            ({'zone': 'ext-saas', 'service': 'slack', 'instance': 'example-bot', 'access': 'rw',
-              'kind': 'BOT_TOKEN'} | secret_path(form='field')) == 'SLACK_EXAMPLE_BOT_RW_BOT_TOKEN'
+            schema_defs.secretKind.oneOf | map(attribute='const') | list
+            == secret_path_cases.schema_words.kinds
           - >-
-            ({'zone': 'ext-saas', 'service': 'slack', 'instance': 'pepper', 'scope': 'management',
-              'kind': 'CLIENT_SECRET'} | secret_path(form='field')) == 'SLACK_PEPPER_MANAGEMENT_CLIENT_SECRET'
-          - >-
-            ({'config': true, 'service': 'example-app', 'instance': 'main', 'setting': 'URL'}
-             | secret_path(form='field')) == 'EXAMPLE_APP_MAIN_URL'
-          - >-
-            (({'config': true, 'service': 'slack', 'instance': 'example', 'setting': 'FREE_RESPONSE_CHANNELS'}
-              | secret_path(form='field'),
-              {'config': true, 'service': 'slack', 'instance': 'example', 'setting': 'FREE_RESPONSE_CHANNELS'}
-              | secret_path))
-            == ('SLACK_EXAMPLE_FREE_RESPONSE_CHANNELS', 'config/slack/example')
-          - >-
-            ({'zone': 'int', 'service': 'example-app', 'instance': 'main', 'access': 'ro',
-              'kind': 'API_KEY'} | secret_path) == 'int/example-app/main/ro'
-
-    - name: Derive a field name with no zone, since the name carries none
-      ansible.builtin.assert:
-        that:
-          - >-
-            ({'service': 'slack', 'instance': 'example-bot', 'access': 'rw', 'kind': 'BOT_TOKEN'}
-             | secret_path(form='field')) == 'SLACK_EXAMPLE_BOT_RW_BOT_TOKEN'
-          - >-
-            ({'service': 'slack', 'instance': 'pepper', 'scope': 'management',
-              'kind': 'CLIENT_SECRET'} | secret_path(form='field'))
-            == 'SLACK_PEPPER_MANAGEMENT_CLIENT_SECRET'
-
-    - name: Find the zone from the arrangement's services list
-      ansible.builtin.assert:
-        that:
-          - >-
-            ({'service': 'slack', 'instance': 'pepper', 'access': 'rw'}
-             | secret_path(services=arrangement_services)) == 'ext-saas/slack/pepper/rw'
-          - >-
-            ({'service': 'slack', 'instance': 'pepper', 'scope': 'management'}
-             | secret_path(form='data', services=arrangement_services))
-            == 'admin/data/ext-saas/slack/pepper/management'
-
-    - name: The filter accepts every word in the schema's closed lists
-      ansible.builtin.assert:
-        that:
-          - >-
-            schema_defs.secretKind.oneOf | map(attribute='const')
-            | map('regex_replace', '^(.*)$', '{"zone": "int", "service": "a", "instance": "b", "access": "ro", "kind": "\\1"}')
-            | map('from_json') | map('secret_path', form='field') | list | length
-            == schema_defs.secretKind.oneOf | length
-          - >-
-            schema_defs.configSetting.oneOf | map(attribute='const')
-            | map('regex_replace', '^(.*)$', '{"config": true, "service": "a", "instance": "b", "setting": "\\1"}')
-            | map('from_json') | map('secret_path', form='field') | list | length
-            == schema_defs.configSetting.oneOf | length
+            schema_defs.configSetting.oneOf | map(attribute='const') | list
+            == secret_path_cases.schema_words.settings
 
     - name: The logical examples match a grantPath pattern from the schema
       ansible.builtin.assert:
@@ -144,246 +56,10 @@
             or config_logical is match(grant_path_patterns[1])
             or config_logical is match(grant_path_patterns[2])
 
-    - name: Reject an unknown input key
-      vars:
-        bad_input:
-          zone: int
-          service: example-app
-          instance: main
-          access: ro
-          unexpected: unused
-        expected_key: unexpected
-        expected_rule: unknown input key
-      block: &reject_invalid_input
-        - name: Evaluate the invalid input
-          ansible.builtin.set_fact:
-            rejected_path: "{{ bad_input | secret_path(form=secret_path_form) }}"
-        - name: Fail if the invalid input was accepted
-          ansible.builtin.fail:
-            msg: secret_path accepted invalid input
-      rescue: &check_rejection
-        - name: Check the filter error names the offending key and rule
-          ansible.builtin.assert:
-            that:
-              - expected_key in (ansible_failed_result.msg | default(''))
-              - expected_rule in (ansible_failed_result.msg | default(''))
-              - "'secret_path accepted invalid input' not in (ansible_failed_result.msg | default(''))"
-
-    - name: Reject both access and scope
-      vars:
-        bad_input:
-          zone: int
-          service: example-app
-          instance: main
-          access: ro
-          scope: owner
-        expected_key: access and scope
-        expected_rule: exactly one
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject neither access nor scope
-      vars:
-        bad_input:
-          zone: int
-          service: example-app
-          instance: main
-        expected_key: access or scope
-        expected_rule: exactly one
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject an access value outside the allowed set
-      vars:
-        bad_input:
-          zone: int
-          service: example-app
-          instance: main
-          access: owner
-        expected_key: access
-        expected_rule: one of ro, rw, or self
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject a scope value outside the allowed set
-      vars:
-        bad_input:
-          zone: int
-          service: example-app
-          instance: main
-          scope: superuser
-        expected_key: scope
-        expected_rule: one of admin, management, owner, or root
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject a reserved zone name
-      vars:
-        bad_input:
-          zone: admin
-          service: example-app
-          instance: main
-          access: ro
-        expected_key: zone
-        expected_rule: must not be a reserved mount name
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject an uppercase segment
-      vars:
-        bad_input:
-          zone: int
-          service: Example-app
-          instance: main
-          access: ro
-        expected_key: service
-        expected_rule: segment pattern
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject a segment containing a slash
-      vars:
-        bad_input:
-          zone: int
-          service: example/app
-          instance: main
-          access: ro
-        expected_key: service
-        expected_rule: segment pattern
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject a plus segment
-      vars:
-        bad_input:
-          zone: int
-          service: +
-          instance: main
-          access: ro
-        expected_key: service
-        expected_rule: segment pattern
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject an empty segment
-      vars:
-        bad_input:
-          zone: int
-          service: ''
-          instance: main
-          access: ro
-        expected_key: service
-        expected_rule: segment pattern
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject a non-string segment
-      vars:
-        bad_input:
-          zone: int
-          service: 1
-          instance: main
-          access: ro
-        expected_key: service
-        expected_rule: segment pattern
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject config input with a zone
-      vars:
-        bad_input:
-          config: true
-          zone: int
-          service: example-app
-          instance: main
-        expected_key: zone
-        expected_rule: config paths accept only
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject an unknown output form
-      vars:
-        bad_input: "{{ ordinary_secret }}"
-        secret_path_form: unsupported
-        expected_key: form
-        expected_rule: one of logical, mount, path, data, metadata, or field
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject a kind outside the schema's list
-      vars:
-        bad_input: {zone: int, service: example-app, instance: main, access: ro, kind: TOKEN}
-        expected_key: kind
-        expected_rule: must be one of API_KEY
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject the field form without a kind
-      vars:
-        bad_input: "{{ ordinary_secret }}"
-        secret_path_form: field
-        expected_key: kind
-        expected_rule: required for the field form
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject a secret path with no zone and no services list
-      vars:
-        bad_input: {service: example-app, instance: main, access: ro}
-        expected_key: zone
-        expected_rule: required for secret paths
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject a setting on a secret leaf
-      vars:
-        bad_input: {zone: int, service: example-app, instance: main, access: ro, setting: URL}
-        expected_key: setting
-        expected_rule: only when config is true
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: Reject a pair the arrangement declares in two zones
-      vars:
-        bad_input: {service: twice, instance: main, access: ro}
-        expected_key: zone
-        expected_rule: in 2 zones; exactly one is required
-      block:
-        - name: Evaluate the ambiguous pair
-          ansible.builtin.set_fact:
-            rejected_path: "{{ bad_input | secret_path(services=arrangement_services) }}"
-        - name: Fail if the ambiguous pair was accepted
-          ansible.builtin.fail:
-            msg: secret_path accepted invalid input
-      rescue: *check_rejection
-
-    - name: Reject a pair the arrangement does not declare
-      vars:
-        bad_input: {service: slack, instance: nobody, access: ro}
-        expected_key: zone
-        expected_rule: in 0 zones; exactly one is required
-      block:
-        - name: Evaluate the undeclared pair
-          ansible.builtin.set_fact:
-            rejected_path: "{{ bad_input | secret_path(services=arrangement_services) }}"
-        - name: Fail if the undeclared pair was accepted
-          ansible.builtin.fail:
-            msg: secret_path accepted invalid input
-      rescue: *check_rejection
-
-    # The refusal names every word the filter accepts, so equal text means equal lists.
-    - name: The filter accepts no kind word the schema lacks
-      vars:
-        bad_input: {zone: int, service: a, instance: b, access: ro, kind: NOT_A_KIND}
-        expected_key: kind
-        expected_rule: "{{ 'must be one of ' ~ (schema_defs.secretKind.oneOf | map(attribute='const') | join(', ')) ~ '.' }}"
-      block: *reject_invalid_input
-      rescue: *check_rejection
-
-    - name: The filter accepts no setting word the schema lacks
-      vars:
-        bad_input: {config: true, service: a, instance: b, setting: NOT_A_SETTING}
-        expected_key: setting
-        expected_rule: "{{ 'must be one of ' ~ (schema_defs.configSetting.oneOf | map(attribute='const') | join(', ')) ~ '.' }}"
-      block: *reject_invalid_input
-      rescue: *check_rejection
+    - name: Verify every shared invalid case is refused
+      ansible.builtin.include_tasks: refuse_case.yml
+      loop: "{{ secret_path_cases.cases | selectattr('refusal', 'defined') | list }}"
+      loop_control:
+        loop_var: secret_path_case
+        label: "{{ secret_path_case.name }}"
+      when: "'ansible' in secret_path_case.resolvers"

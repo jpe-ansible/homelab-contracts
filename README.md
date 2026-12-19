@@ -39,8 +39,7 @@ both the data shapes and the small shared tools that enforce them:
   ceiling minus a margin, so a run stops cleanly, with a PLAY RECAP and a
   scoped rerun hint, before Semaphore's own kill fires
 
-Formerly `homelab-schemas`; renamed when the shared flow tooling moved in
-(the contract repo now ships the enforcement, not just the shape).
+Formerly `homelab-schemas`; now ships shared flow tooling.
 
 ## Locking boundaries
 
@@ -128,6 +127,10 @@ only `example_app`. `example_optional` is disabled.
 check-jsonschema --schemafile schemas/apps-catalog-v1.json examples/apps_catalog.json
 check-jsonschema --schemafile tests/apps_catalog/invalid.schema.json tests/apps_catalog/fixtures/*.json
 ```
+
+## Secret path resolvers
+
+[Usage](docs/secret-path.md)
 
 ## Model ID ownership scan
 

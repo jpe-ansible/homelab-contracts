@@ -1,0 +1,23 @@
+---
+- name: Evaluate the invalid secret path input
+  block:
+    - name: Resolve input that should be rejected
+      ansible.builtin.set_fact:
+        rejected_path: >-
+          {{ secret_path_case.input | secret_path(
+            form=secret_path_case.form,
+            services=secret_path_case.services | default(secret_path_cases.arrangement.services)
+          ) }}
+
+    - name: Fail if the invalid input is accepted
+      ansible.builtin.fail:
+        msg: secret_path accepted invalid input
+  rescue:
+    - name: Check the rejection identifies its rule
+      ansible.builtin.assert:
+        that:
+          - >-
+            secret_path_case.expected_key is not defined or
+            secret_path_case.expected_key in (ansible_failed_result.msg | default(''))
+          - secret_path_case.refusal in (ansible_failed_result.msg | default(''))
+          - "'secret_path accepted invalid input' not in (ansible_failed_result.msg | default(''))"
