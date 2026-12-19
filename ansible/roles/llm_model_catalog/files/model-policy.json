@@ -363,6 +363,18 @@
       "reason": "hosted provider"
     },
     {
+      "id": "qwen3.8-flash",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "qwen3.8-max",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "qwen4-max",
+      "reason": "hosted provider"
+    },
+    {
       "id": "go-deepseek-pro",
       "reason": "hosted provider"
     },
