@@ -430,6 +430,7 @@ jobs:
           ansible-playbook -i localhost, tests/catalog_scope/cli.yml --tags zone_biz -e catalog_scope_area_tag_prefix=zone_
           ansible-playbook -i localhost, tests/catalog_scope/cli.yml --tags service_biz_example_app -e catalog_scope_app_tag_prefix=service_
           ansible-playbook -i localhost, tests/catalog_scope/cli_failures.yml
+          ansible-playbook -i localhost, tests/catalog_scope/collision_cli.yml -e catalog_scope_scope=app/foo/bar_baz
           ansible-playbook -i localhost, tests/catalog_scope/runtime_source.yml
       - name: Verify the llm_roles contract
         env:

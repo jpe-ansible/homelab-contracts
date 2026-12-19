@@ -9,7 +9,8 @@
         chdir: '{{ playbook_dir }}/../..'
         argv: >-
           {{ ['ansible-playbook', '-i', 'localhost,',
-              'tests/catalog_scope/cli.yml'] + item.arguments }}
+              item.playbook | default('tests/catalog_scope/cli.yml')] +
+             item.arguments }}
       changed_when: false
       failed_when: false
       register: catalog_scope_cli_results
@@ -28,6 +29,11 @@
             - --skip-tags
             - app_biz_example_app
           message: Use one all
+        - playbook: tests/catalog_scope/collision_cli.yml
+          arguments:
+            - --tags
+            - app_foo_bar_baz
+          message: Use one unambiguous catalog tag
       loop_control:
         label: '{{ item.arguments }}'
 
