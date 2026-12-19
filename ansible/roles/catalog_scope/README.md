@@ -27,10 +27,12 @@ dependency's declared `host_group`. It passes
 
 ## Calling the role
 
-Run `tasks_from: runtime_source` before inventory resolution. The role's main
-entrypoint does not run this check. Tag the play `always` and apply the `always`
+Run `tasks_from: runtime_source` before inventory resolution; the main
+entrypoint does not run that check. Tag the play `always` and apply the `always`
 tag to each included role so a scope tag such as `app_biz_example_app` selects
-tasks inside the play instead of skipping it.
+tasks inside the play instead of skipping it. The selector sets
+`catalog_scope_selected` on `localhost`, so the dispatch play reads it from
+`hostvars['localhost']`.
 
 ```yaml
 ---
@@ -73,6 +75,9 @@ tasks inside the play instead of skipping it.
         tasks_from: dispatch
         apply:
           tags: always
+      vars:
+        catalog_scope_selected: >-
+          {{ hostvars['localhost'].catalog_scope_selected }}
 
 ## Consumer name migration
 

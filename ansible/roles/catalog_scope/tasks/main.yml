@@ -92,8 +92,8 @@
     that:
       - catalog_scope_tag_matches | length == 1
     fail_msg: >-
-      Use one unambiguous catalog tag; use catalog_scope_scope when a tag
-      matches multiple scopes.
+      Use one unambiguous catalog tag. When a tag matches more than one
+      scope, run with no tag and set catalog_scope_scope.
 
 - name: Resolve the tag to the exact catalog scope
   ansible.builtin.set_fact:
