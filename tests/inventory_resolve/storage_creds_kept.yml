@@ -1,0 +1,33 @@
+---
+# A second inclusion of the role, which skips the credential read, must keep the
+# credentials the first inclusion read. The first read is simulated by seeding
+# the shared fact; the local path makes the role skip its own read.
+#
+# Run: ANSIBLE_ROLES_PATH=ansible/roles ansible-playbook -i localhost, \
+#        tests/inventory_resolve/storage_creds_kept.yml
+
+- name: Object-storage credentials survive a later inclusion
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    inventory_resolve_path: "{{ playbook_dir }}/fixtures/ansible_inventory.json"
+    inventory_resolve_openbao_addr: http://127.0.0.1:1
+    inventory_resolve_openbao_token: unused-local-fixture
+  tasks:
+    - name: Seed the credentials an earlier inclusion would have read
+      ansible.builtin.set_fact:
+        inventory_resolve_object_storage:
+          secret:
+            S3_REGION: kept-from-first-inclusion
+      no_log: true
+
+    - name: Include the role again
+      ansible.builtin.include_role:
+        name: inventory_resolve
+
+    - name: The earlier credentials are still there
+      ansible.builtin.assert:
+        that:
+          - inventory_resolve_object_storage.secret.S3_REGION == 'kept-from-first-inclusion'
+        quiet: true
