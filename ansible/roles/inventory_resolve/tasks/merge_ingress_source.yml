@@ -87,6 +87,30 @@
       loop_control:
         loop_var: inventory_resolve_ingress_route
 
+    # Every apps root publishes the shared catalog, so the same consumer can
+    # arrive from several sources: keep one copy, reject conflicting copies.
+    - name: Reject a database consumer that conflicts with an earlier source
+      ansible.builtin.assert:
+        that:
+          - >-
+            tofu_data.database_consumers | default([])
+            | selectattr('name', 'equalto', item.name)
+            | reject('equalto', item) | list | length == 0
+        fail_msg: An imported database consumer conflicts with one already loaded under the same name.
+        quiet: true
+      loop: "{{ inventory_resolve_ingress_data.apps_catalog.database_consumers | default([]) }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Append new catalog database consumers
+      ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — existing consumer contract
+        tofu_data: >-
+          {{ tofu_data | combine({'database_consumers': (tofu_data.database_consumers | default([]))
+               + (inventory_resolve_ingress_data.apps_catalog.database_consumers
+                  | rejectattr('name', 'in', tofu_data.database_consumers | default([]) | map(attribute='name') | list)
+                  | list)}) }}
+      when: inventory_resolve_ingress_data.apps_catalog.database_consumers | default([]) | length > 0
+
   always:
     - name: Remove the temporary ingress download
       ansible.builtin.file:

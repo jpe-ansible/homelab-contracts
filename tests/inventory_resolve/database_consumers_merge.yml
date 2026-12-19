@@ -1,0 +1,52 @@
+---
+- name: Merge catalog database consumers from several apps inventory objects
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    inventory_resolve_ingress_base_domain: consumers.example.invalid
+    consumers_fixtures: "{{ playbook_dir }}/fixtures"
+  tasks:
+    - name: Start from a base inventory with no consumers
+      ansible.builtin.set_fact:
+        tofu_data:
+          domain: consumers.example.invalid
+          ingress: []
+
+    - name: Merge two sources that publish the same consumer
+      ansible.builtin.include_role:
+        name: inventory_resolve
+        tasks_from: merge_ingress_source
+      loop:
+        - path: "{{ consumers_fixtures }}/consumers_one.json"
+        - path: "{{ consumers_fixtures }}/consumers_same.json"
+      loop_control:
+        loop_var: inventory_resolve_ingress_source
+
+    - name: Require one copy of the shared consumer
+      ansible.builtin.assert:
+        that:
+          - tofu_data.database_consumers | length == 1
+          - tofu_data.database_consumers[0].name == 'synthetic_app'
+        quiet: true
+
+    - name: Reject a conflicting consumer with the same name
+      block:
+        - name: Merge a source whose consumer differs
+          ansible.builtin.include_role:
+            name: inventory_resolve
+            tasks_from: merge_ingress_source
+          vars:
+            inventory_resolve_ingress_source:
+              path: "{{ consumers_fixtures }}/consumers_conflict.json"
+
+        - name: Fail if the conflict was accepted
+          ansible.builtin.fail:
+            msg: A conflicting database consumer was not rejected.
+      rescue:
+        - name: Confirm the conflict check caused the failure
+          ansible.builtin.assert:
+            that:
+              - "'conflicts with one already loaded' in (ansible_failed_result | to_json)"
+            quiet: true
