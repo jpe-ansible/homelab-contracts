@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.98.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.98.1...v5.98.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **inventory_resolve:** keep the object-storage credentials an earlier inclusion read ([#511](https://github.com/jpe-ansible/homelab-contracts/issues/511)) ([8a8d4d8](https://github.com/jpe-ansible/homelab-contracts/commit/8a8d4d84cf94a8516083fa25a9313ba41c21ca19))
+
 ## [5.98.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.98.0...v5.98.1) (2026-12-19)
 
 
