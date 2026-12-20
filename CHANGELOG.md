@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.100.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.99.0...v5.100.0) (2026-12-20)
+
+
+### Features
+
+* **agent_callers:** register agent-evals as a trusted batch caller ([#520](https://github.com/jpe-ansible/homelab-contracts/issues/520)) ([1b107d5](https://github.com/jpe-ansible/homelab-contracts/commit/1b107d55eb65178bd5cd0935c22a71e9a78d3c2a))
+* **catalog_scope:** add the shared catalog scope selector role ([#515](https://github.com/jpe-ansible/homelab-contracts/issues/515)) ([e7cde1d](https://github.com/jpe-ansible/homelab-contracts/commit/e7cde1d4a6ee9d4b3097b36a1c5740a0e69052d3))
+* **semaphore-run:** add status and name missing store credentials ([#517](https://github.com/jpe-ansible/homelab-contracts/issues/517)) ([79ff7a0](https://github.com/jpe-ansible/homelab-contracts/commit/79ff7a013bf57513e48271e6da674408d2358b1c))
+
 ## [5.99.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.98.2...v5.99.0) (2026-12-19)
 
 
