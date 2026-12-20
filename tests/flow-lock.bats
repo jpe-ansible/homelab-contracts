@@ -661,10 +661,11 @@ DESTROY_RECONCILE=$'POST\tauth/approle/role/openbao-reconcile/secret-id-accessor
   [[ "$output" == *"S3_ENDPOINT"* ]]
 }
 
-@test "deployment-json fetch without store creds exits 64" {
+@test "deployment-json fetch without store creds names the flow-lock credentials flag" {
   DEPLOYMENT_JSON_BACKEND=s3 run "$DEPLOYMENT_JSON" fetch
   [ "$status" -eq 64 ]
-  [[ "$output" == *"S3_ENDPOINT"* ]]
+  [ "$output" = "deployment-json: missing S3_ENDPOINT/S3_ACCESS_KEY/S3_SECRET_KEY — add '--creds rustfs' to 'flow-lock run'" ]
+  [ "${#lines[@]}" -eq 1 ]
 }
 
 # ---- put: containers.* deletion guard ---------------------------------------
