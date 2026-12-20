@@ -31,6 +31,9 @@
           - agent_callers_registry['litellm-local-workstation']['trust_tier'] == 'public'
           - agent_callers_registry['litellm-local-workstation']['consumer_class'] == 'interactive'
           - agent_callers_registry['litellm-local-workstation']['gateway_key'] == false
+          - agent_callers_registry['agent-evals']['trust_tier'] == 'trusted'
+          - agent_callers_registry['agent-evals']['consumer_class'] == 'batch'
+          - agent_callers_registry['agent-evals']['gateway_key'] is not defined
           - >-
             (agent_callers_registry | dict2items | map(attribute='key') | unique | list | length)
             == (agent_callers_registry | length)
@@ -38,7 +41,8 @@
           callers.json must have schema version 1, unique caller ids and tiers,
           a default tier declared in tiers, antigravity-cli assigned to trusted,
           sandbox-agent assigned to the public tier as a batch consumer, and
-          litellm-local-workstation assigned to the public tier as an interactive consumer.
+          litellm-local-workstation assigned to the public tier as an interactive consumer,
+          and agent-evals assigned to the trusted tier as a batch consumer with its default gateway key.
 
     - name: Every caller has a valid consumer class
       ansible.builtin.assert:
