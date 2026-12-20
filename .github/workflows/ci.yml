@@ -386,6 +386,10 @@ jobs:
         env:
           ANSIBLE_ROLES_PATH: ansible/roles
         run: ansible-playbook -i localhost, tests/inventory_resolve/cache_fallback.yml
+      - name: Verify the base inventory OpenBao KV read and S3 fallback
+        env:
+          ANSIBLE_ROLES_PATH: ansible/roles
+        run: ansible-playbook -i localhost, tests/inventory_resolve/inventory_kv_read.yml
       - name: Verify a later inclusion keeps the object-storage credentials
         env:
           ANSIBLE_ROLES_PATH: ansible/roles

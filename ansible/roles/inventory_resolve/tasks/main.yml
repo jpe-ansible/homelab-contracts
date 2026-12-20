@@ -14,12 +14,110 @@
   register: inventory_resolve_explicit_stat
   when: inventory_resolve_path | length > 0
 
+# --- base inventory in OpenBao KV v2 ----------------------------------------
+- name: Read the base inventory from OpenBao KV
+  ansible.builtin.uri:
+    url: "{{ inventory_resolve_openbao_addr }}/v1/{{ inventory_resolve_kv_mount }}/data/{{ inventory_resolve_kv_name }}"
+    method: GET
+    headers:
+      X-Vault-Token: "{{ inventory_resolve_openbao_token }}"
+    return_content: true
+    validate_certs: "{{ inventory_resolve_openbao_validate_certs }}"
+    timeout: 10
+    status_code: [200, 404]
+  register: inventory_resolve_kv_read
+  failed_when: false
+  changed_when: false
+  check_mode: false
+  no_log: true
+  when:
+    - not (inventory_resolve_path | length > 0 and inventory_resolve_explicit_stat.stat.exists | default(false))
+    - inventory_resolve_openbao_addr | length > 0
+    - inventory_resolve_openbao_token | length > 0
+
+- name: Fail clearly when the inventory KV read returns an unexpected HTTP status
+  ansible.builtin.fail:
+    msg: >-
+      OpenBao KV inventory read from {{ inventory_resolve_kv_mount }}/data/{{ inventory_resolve_kv_name }}
+      returned HTTP {{ inventory_resolve_kv_read.status }}. A 403 means the token
+      is missing a read grant for this inventory path.
+  when:
+    - inventory_resolve_kv_read is not skipped
+    - inventory_resolve_kv_read.status | default(0) | int > 0
+    - inventory_resolve_kv_read.status | int not in [200, 404]
+
+- name: Warn that an unreachable KV inventory will use the S3 artifact
+  ansible.builtin.debug:
+    msg: >-
+      OpenBao KV inventory {{ inventory_resolve_kv_mount }}/data/{{ inventory_resolve_kv_name }}
+      was unreachable ({{ inventory_resolve_kv_read.msg | default('no response') }});
+      falling back to the S3 artifact and runner cache.
+  when:
+    - inventory_resolve_kv_read is not skipped
+    - inventory_resolve_kv_read.status | default(-1) | int <= 0
+
+- name: Warn that the missing KV inventory will use the S3 artifact
+  ansible.builtin.debug:
+    msg: >-
+      OpenBao KV inventory {{ inventory_resolve_kv_mount }}/data/{{ inventory_resolve_kv_name }}
+      has no entry (HTTP 404); falling back to the S3 artifact.
+  when:
+    - inventory_resolve_kv_read is not skipped
+    - inventory_resolve_kv_read.status | default(0) | int == 404
+
+- name: Validate the JSON field in the KV inventory response
+  ansible.builtin.assert:
+    that:
+      - inventory_resolve_kv_read.json is defined
+      - inventory_resolve_kv_read.json.data is mapping
+      - inventory_resolve_kv_read.json.data.data is mapping
+      - inventory_resolve_kv_read.json.data.data.json is defined
+      - inventory_resolve_kv_read.json.data.data.json is string
+    fail_msg: >-
+      OpenBao KV inventory {{ inventory_resolve_kv_mount }}/data/{{ inventory_resolve_kv_name }}
+      must contain a string field named json.
+    quiet: true
+  when:
+    - inventory_resolve_kv_read is not skipped
+    - inventory_resolve_kv_read.status | default(0) | int == 200
+
+- name: Load the base inventory from the KV JSON field
+  ansible.builtin.set_fact:
+    inventory_resolve_kv_tofu_data: "{{ inventory_resolve_kv_read.json.data.data.json | from_json }}"
+  no_log: true
+  when:
+    - inventory_resolve_kv_read is not skipped
+    - inventory_resolve_kv_read.status | default(0) | int == 200
+
+- name: Require the KV inventory to decode as an object
+  ansible.builtin.assert:
+    that:
+      - inventory_resolve_kv_tofu_data is mapping
+    fail_msg: >-
+      OpenBao KV inventory {{ inventory_resolve_kv_mount }}/data/{{ inventory_resolve_kv_name }}
+      must decode to a JSON object.
+    quiet: true
+  when:
+    - inventory_resolve_kv_tofu_data is defined
+    - inventory_resolve_kv_read is not skipped
+    - inventory_resolve_kv_read.status | default(0) | int == 200
+
+- name: Mark the validated KV inventory as resolved
+  ansible.builtin.set_fact:
+    inventory_resolve_kv_resolved: "{{ inventory_resolve_kv_mount }}/data/{{ inventory_resolve_kv_name }}"
+  when:
+    - inventory_resolve_kv_tofu_data is mapping
+    - inventory_resolve_kv_read is not skipped
+    - inventory_resolve_kv_read.status | default(0) | int == 200
+
 - name: Resolve inventory from the explicit path when it exists
   ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — contract fact
-    tofu_inventory_resolved: "{{ inventory_resolve_path }}"
+    tofu_inventory_resolved: "{{ inventory_resolve_kv_resolved | default(inventory_resolve_path) }}"
+    tofu_data: "{{ inventory_resolve_kv_tofu_data | default(omit) }}"
   when:
-    - inventory_resolve_path | length > 0
-    - inventory_resolve_explicit_stat.stat.exists | default(false)
+    - >-
+      inventory_resolve_kv_resolved is defined or
+      (inventory_resolve_path | length > 0 and inventory_resolve_explicit_stat.stat.exists | default(false))
 
 # --- homelab RustFS, with credentials fetched natively from OpenBao ----------
 - name: Validate optional ingress source configuration
@@ -299,7 +397,9 @@
   ansible.builtin.include_vars: # noqa: var-naming[no-role-prefix] — contract fact
     file: "{{ tofu_inventory_resolved }}"
     name: tofu_data
-  when: tofu_inventory_resolved is defined
+  when:
+    - tofu_inventory_resolved is defined
+    - tofu_data is not defined
 
 - name: Merge tier OpenTofu inventories
   ansible.builtin.include_tasks: merge_tiers.yml

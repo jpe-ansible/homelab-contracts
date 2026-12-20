@@ -6,9 +6,11 @@ copy-pasted resolution block in each ansible repo's `load_tofu.yml`.
 Source priority (first match wins):
 
 1. `TOFU_INVENTORY_PATH` — explicit local path (tests, pins)
-2. Published S3 artifact — the homelab RustFS object, using credentials read
-   natively from OpenBao `secret/platform/object-storage`
-3. Runner cache — `$HOME/.cache/inventory_resolve/ansible_inventory.json`, the
+2. OpenBao KV v2 — `config/data/iac/proxmox`, whose `json` field contains the
+   base inventory document
+3. Published S3 artifact — the homelab RustFS object, using credentials read
+   natively from OpenBao `secret/platform/object-storage`, when KV has no entry
+4. Runner cache — `$HOME/.cache/inventory_resolve/ansible_inventory.json`, the
    last artifact this runner downloaded successfully, used only while it is
    younger than `inventory_resolve_cache_max_age_hours` (72 by default)
 
