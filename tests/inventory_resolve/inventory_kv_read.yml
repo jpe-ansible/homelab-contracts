@@ -16,6 +16,9 @@
     inventory_kv_test_name_malformed: iac/malformed
     inventory_kv_test_name_missing: iac/missing
     inventory_kv_test_name_no_json: iac/no-json
+    inventory_kv_test_name_non_object_json: iac/non-object-json
+    inventory_kv_test_name_missing_keys: iac/missing-keys
+    inventory_kv_test_name_non_object_body: iac/non-object-body
   tasks:
     - name: Require the local KV stand-in port to be free
       ansible.builtin.wait_for:
@@ -33,9 +36,13 @@
         inventory_kv_test_case: "{{ item.case }}"
       loop:
         - {case: valid}
+        - {case: explicit_path}
         - {case: missing}
         - {case: malformed}
         - {case: no_json}
+        - {case: non_object_json}
+        - {case: missing_keys}
+        - {case: non_object_body}
         - {case: forbidden}
         - {case: unreachable}
 
@@ -99,6 +106,44 @@
         status_code: [200]
       changed_when: false
 
+    - name: Seed valid JSON that decodes to a non-object
+      ansible.builtin.uri:
+        url: "{{ inventory_kv_test_addr }}/_test/seed"
+        method: POST
+        body_format: json
+        body:
+          path: "{{ inventory_kv_test_mount }}/data/{{ inventory_kv_test_name_non_object_json }}"
+          version: 1
+          data:
+            json: "[]"
+        status_code: [200]
+      changed_when: false
+
+    - name: Seed an object missing a required inventory key
+      ansible.builtin.uri:
+        url: "{{ inventory_kv_test_addr }}/_test/seed"
+        method: POST
+        body_format: json
+        body:
+          path: "{{ inventory_kv_test_mount }}/data/{{ inventory_kv_test_name_missing_keys }}"
+          version: 1
+          data:
+            json: '{"domain":"example.com","containers":{}}'
+        status_code: [200]
+      changed_when: false
+
+    - name: Seed a successful response with a non-object body
+      ansible.builtin.uri:
+        url: "{{ inventory_kv_test_addr }}/_test/seed"
+        method: POST
+        body_format: json
+        body:
+          path: "{{ inventory_kv_test_mount }}/data/{{ inventory_kv_test_name_non_object_body }}"
+          version: 1
+          response_body: []
+        status_code: [200]
+      changed_when: false
+
 - name: Verify the base inventory KV response paths
   hosts: inventory_resolve_kv_cases
   connection: local
@@ -112,13 +157,21 @@
     inventory_kv_test_name_malformed: iac/malformed
     inventory_kv_test_name_missing: iac/missing
     inventory_kv_test_name_no_json: iac/no-json
+    inventory_kv_test_name_non_object_json: iac/non-object-json
+    inventory_kv_test_name_missing_keys: iac/missing-keys
+    inventory_kv_test_name_non_object_body: iac/non-object-body
     inventory_kv_test_read_addr: >-
       {{ 'http://127.0.0.1:1' if inventory_kv_test_case == 'unreachable' else inventory_kv_test_addr }}
     inventory_kv_test_name: >-
       {{ inventory_kv_test_name_malformed if inventory_kv_test_case == 'malformed' else
          inventory_kv_test_name_no_json if inventory_kv_test_case == 'no_json' else
+         inventory_kv_test_name_non_object_json if inventory_kv_test_case == 'non_object_json' else
+         inventory_kv_test_name_missing_keys if inventory_kv_test_case == 'missing_keys' else
+         inventory_kv_test_name_non_object_body if inventory_kv_test_case == 'non_object_body' else
          inventory_kv_test_name_missing if inventory_kv_test_case == 'missing' else inventory_kv_test_name_valid }}
-    inventory_resolve_path: ""
+    inventory_resolve_path: >-
+      {{ playbook_dir ~ '/fixtures/ansible_inventory.json'
+         if inventory_kv_test_case == 'explicit_path' else '' }}
     inventory_resolve_openbao_addr: "{{ inventory_kv_test_read_addr }}"
     inventory_resolve_openbao_token: >-
       {{ 'denied-token' if inventory_kv_test_case == 'forbidden' else 'reader-token' }}
@@ -183,6 +236,18 @@
         quiet: true
       when: inventory_kv_test_case == 'valid'
 
+    - name: Require an existing explicit inventory path to bypass KV and load from file
+      ansible.builtin.assert:
+        that:
+          - inventory_kv_case_result == 'succeeded'
+          - inventory_resolve_kv_read is skipped
+          - tofu_inventory_resolved == inventory_resolve_path
+          - tofu_data.domain == 'example.com'
+          - tofu_data.desired_state.etag == 'd41d8cd98f00b204e9800998ecf8427e'
+          - inventory_resolve_s3_get is skipped
+        quiet: true
+      when: inventory_kv_test_case == 'explicit_path'
+
     - name: Require a missing KV entry to resolve through the existing S3 path
       ansible.builtin.assert:
         that:
@@ -212,6 +277,35 @@
           - tofu_data is not defined
         quiet: true
       when: inventory_kv_test_case in ['malformed', 'no_json']
+
+    - name: Require valid non-object JSON to fail with the role message
+      ansible.builtin.assert:
+        that:
+          - inventory_kv_case_result == 'failed'
+          - "'must decode to a JSON object' in inventory_kv_case_failure"
+          - tofu_data is not defined
+        quiet: true
+      when: inventory_kv_test_case == 'non_object_json'
+
+    - name: Require an object missing a required key to fail closed
+      ansible.builtin.assert:
+        that:
+          - inventory_kv_case_result == 'failed'
+          - tofu_data is defined
+          - "'schema_version' not in tofu_data"
+          - tofu_inventory_resolved == inventory_kv_test_mount ~ '/data/' ~ inventory_kv_test_name_missing_keys
+        quiet: true
+      when: inventory_kv_test_case == 'missing_keys'
+
+    - name: Require a non-object response body to fail with the role message
+      ansible.builtin.assert:
+        that:
+          - inventory_kv_case_result == 'failed'
+          - "'must contain a string field named json' in inventory_kv_case_failure"
+          - "'has no attribute' not in inventory_kv_case_failure"
+          - tofu_data is not defined
+        quiet: true
+      when: inventory_kv_test_case == 'non_object_body'
 
     - name: Require a 403 response to remain a visible missing-grant failure
       ansible.builtin.assert:
