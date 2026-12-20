@@ -461,6 +461,58 @@
     {
       "id": "go-grok-4.7",
       "reason": "hosted provider"
+    },
+    {
+      "id": "auto",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "qwen3.7-plus",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "qwen3.7-max",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "qwen3.6-flash",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "deepseek-v4.1-flash-1214",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "deepseek-v4.1-flash-1017",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "deepseek-v4-pro-0813",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "deepseek-v4-flash-0731",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "glm-5.4",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "glm-5.3",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "glm-5.2",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "decision-model",
+      "reason": "hosted provider"
     }
   ]
 }
