@@ -18,6 +18,7 @@
     "sandbox-agent": {"trust_tier": "public", "consumer_class": "batch", "gateway_key": false},
     "antigravity-cli": {"trust_tier": "trusted", "consumer_class": "interactive"},
     "litellm-local-workstation": {"trust_tier": "public", "consumer_class": "interactive", "gateway_key": false},
-    "duet": {"trust_tier": "trusted", "consumer_class": "interactive", "gateway_key": false, "app_logins": true}
+    "duet": {"trust_tier": "trusted", "consumer_class": "interactive", "gateway_key": false, "app_logins": true},
+    "agent-evals": {"trust_tier": "trusted", "consumer_class": "batch"}
   }
 }
