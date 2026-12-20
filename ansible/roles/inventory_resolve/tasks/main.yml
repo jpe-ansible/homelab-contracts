@@ -107,6 +107,7 @@
   ansible.builtin.set_fact:
     inventory_resolve_kv_resolved: "{{ inventory_resolve_kv_mount }}/data/{{ inventory_resolve_kv_name }}"
   when:
+    - inventory_resolve_kv_tofu_data is defined
     - inventory_resolve_kv_tofu_data is mapping
     - inventory_resolve_kv_read is not skipped
     - inventory_resolve_kv_read.status | default(0) | int == 200
