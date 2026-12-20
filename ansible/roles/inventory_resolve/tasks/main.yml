@@ -69,6 +69,7 @@
   ansible.builtin.assert:
     that:
       - inventory_resolve_kv_read.json is defined
+      - inventory_resolve_kv_read.json is mapping
       - inventory_resolve_kv_read.json.data is mapping
       - inventory_resolve_kv_read.json.data.data is mapping
       - inventory_resolve_kv_read.json.data.data.json is defined
