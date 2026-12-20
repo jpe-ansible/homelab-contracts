@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.102.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.101.1...v5.102.0) (2026-12-20)
+
+
+### Features
+
+* **catalog:** add Qwen Cloud subscription models ([#525](https://github.com/jpe-ansible/homelab-contracts/issues/525)) ([60229e3](https://github.com/jpe-ansible/homelab-contracts/commit/60229e33c10fef2e5ca60a61734e18d68a249451))
+
 ## [5.101.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.101.0...v5.101.1) (2026-12-20)
 
 
