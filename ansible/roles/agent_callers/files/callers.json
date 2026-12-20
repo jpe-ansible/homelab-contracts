@@ -17,6 +17,7 @@
     "openhands": {"trust_tier": "untrusted", "consumer_class": "untrusted"},
     "sandbox-agent": {"trust_tier": "public", "consumer_class": "batch", "gateway_key": false},
     "antigravity-cli": {"trust_tier": "trusted", "consumer_class": "interactive"},
-    "litellm-local-workstation": {"trust_tier": "public", "consumer_class": "interactive", "gateway_key": false}
+    "litellm-local-workstation": {"trust_tier": "public", "consumer_class": "interactive", "gateway_key": false},
+    "agent-evals": {"trust_tier": "trusted", "consumer_class": "batch"}
   }
 }
