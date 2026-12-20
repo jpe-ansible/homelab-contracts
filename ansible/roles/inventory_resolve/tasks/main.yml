@@ -53,6 +53,16 @@
     - inventory_resolve_kv_read.status | default(0) | int > 0
     - inventory_resolve_kv_read.status | int not in [200, 404]
 
+- name: Warn that an unreachable KV inventory will use the S3 artifact
+  ansible.builtin.debug:
+    msg: >-
+      OpenBao KV inventory {{ inventory_resolve_kv_mount }}/data/{{ inventory_resolve_kv_name }}
+      was unreachable ({{ inventory_resolve_kv_read.msg | default('no response') }});
+      falling back to the S3 artifact and runner cache.
+  when:
+    - inventory_resolve_kv_read is not skipped
+    - inventory_resolve_kv_read.status | default(-1) | int <= 0
+
 - name: Warn that the missing KV inventory will use the S3 artifact
   ansible.builtin.debug:
     msg: >-
@@ -81,7 +91,6 @@
 - name: Load the base inventory from the KV JSON field
   ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — contract fact
     tofu_data: "{{ inventory_resolve_kv_read.json.data.data.json | from_json }}"
-    tofu_inventory_resolved: "{{ inventory_resolve_kv_mount }}/data/{{ inventory_resolve_kv_name }}"
   no_log: true
   when:
     - inventory_resolve_kv_read is not skipped
@@ -96,7 +105,15 @@
       must decode to a JSON object.
     quiet: true
   when:
-    - tofu_inventory_resolved is defined
+    - tofu_data is defined
+    - inventory_resolve_kv_read is not skipped
+    - inventory_resolve_kv_read.status | default(0) | int == 200
+
+- name: Mark the validated KV inventory as resolved
+  ansible.builtin.set_fact: # noqa: var-naming[no-role-prefix] — contract fact
+    tofu_inventory_resolved: "{{ inventory_resolve_kv_mount }}/data/{{ inventory_resolve_kv_name }}"
+  when:
+    - tofu_data is mapping
     - inventory_resolve_kv_read is not skipped
     - inventory_resolve_kv_read.status | default(0) | int == 200
 
