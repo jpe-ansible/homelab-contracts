@@ -19,6 +19,12 @@ inventory_resolve_openbao_token: "{{ lookup('env', 'BAO_TOKEN') | default('', tr
 inventory_resolve_openbao_mount: secret
 inventory_resolve_openbao_path: platform/object-storage
 inventory_resolve_openbao_validate_certs: true
+
+# Base inventory in OpenBao KV v2. A missing entry falls through to the S3
+# artifact, which remains the source for other published objects.
+inventory_resolve_kv_mount: config
+inventory_resolve_kv_name: iac/proxmox
+
 inventory_resolve_onprem_default_uri: "s3://iac-inventory/ansible_inventory.json"
 
 # Tier inventories share the base inventory's bucket and put their guests under

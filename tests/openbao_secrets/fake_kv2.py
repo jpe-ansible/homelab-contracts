@@ -157,6 +157,8 @@ class Handler(BaseHTTPRequestHandler):
             entry = STATE.get(data_path)
             if entry is None:
                 return self._send(404, {"errors": []})
+            if "response_body" in entry:
+                return self._send(200, entry["response_body"])
             if entry["data"] is None:
                 return self._send(404, {"data": {"data": None, "metadata": {"version": entry["version"]}}})
             return self._send(200, {"data": {"data": entry["data"], "metadata": {"version": entry["version"]}}})
@@ -229,7 +231,11 @@ class Handler(BaseHTTPRequestHandler):
     def _test_post(self):
         body = self._body()
         if self.path == "/_test/seed":
-            STATE[body["path"]] = {"version": int(body.get("version", 1)), "data": body.get("data")}
+            STATE[body["path"]] = {
+                "version": int(body.get("version", 1)),
+                "data": body.get("data"),
+                **({"response_body": body["response_body"]} if "response_body" in body else {}),
+            }
             return self._send(200, {})
         if self.path == "/_test/log-reset":
             LOG.clear()

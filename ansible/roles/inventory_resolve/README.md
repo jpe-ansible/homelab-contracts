@@ -6,11 +6,20 @@ copy-pasted resolution block in each ansible repo's `load_tofu.yml`.
 Source priority (first match wins):
 
 1. `TOFU_INVENTORY_PATH` — explicit local path (tests, pins)
-2. Published S3 artifact — the homelab RustFS object, using credentials read
-   natively from OpenBao `secret/platform/object-storage`
-3. Runner cache — `$HOME/.cache/inventory_resolve/ansible_inventory.json`, the
+2. OpenBao KV v2 — `config/data/iac/proxmox`, whose `json` field contains the
+   base inventory document
+3. Published S3 artifact — the homelab RustFS object, using credentials read
+   natively from OpenBao `secret/platform/object-storage`, when KV returns 404,
+   OpenBao is unreachable, or `BAO_ADDR` / `BAO_TOKEN` is empty
+4. Runner cache — `$HOME/.cache/inventory_resolve/ansible_inventory.json`, the
    last artifact this runner downloaded successfully, used only while it is
    younger than `inventory_resolve_cache_max_age_hours` (72 by default)
+
+The S3 artifact is tried before the runner cache for each of those KV fallback
+conditions. Any KV HTTP status other than 200 or 404 fails the resolution
+immediately. When `tofu_data` is not already defined from a validated KV
+response, `include_vars` loads the selected file at `tofu_inventory_resolved`;
+that guard preserves inventory data already loaded from KV.
 
 The published object is the only source of live infrastructure data. The cache
 is not a second opinion about currency — it exists so that a store outage does
