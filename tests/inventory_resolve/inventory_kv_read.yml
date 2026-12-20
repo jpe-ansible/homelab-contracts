@@ -1,0 +1,238 @@
+---
+# Exercise base-inventory resolution against the existing local KV v2 stand-in.
+# The 404 case uses the same pre-existing-file technique as cache_fallback.yml
+# to make the S3 task's downstream path observable without contacting S3.
+
+- name: Start a local OpenBao KV stand-in and prepare isolated cases
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    inventory_kv_test_port: 18244
+    inventory_kv_test_addr: "http://127.0.0.1:{{ inventory_kv_test_port }}"
+    inventory_kv_test_mount: config
+    inventory_kv_test_name_valid: iac/proxmox
+    inventory_kv_test_name_malformed: iac/malformed
+    inventory_kv_test_name_missing: iac/missing
+    inventory_kv_test_name_no_json: iac/no-json
+  tasks:
+    - name: Require the local KV stand-in port to be free
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: "{{ inventory_kv_test_port }}"
+        state: stopped
+        timeout: 1
+      changed_when: false
+
+    - name: Add one local host for each response case
+      ansible.builtin.add_host:
+        name: "inventory_resolve_kv_{{ item.case }}"
+        groups: inventory_resolve_kv_cases
+        ansible_connection: local
+        inventory_kv_test_case: "{{ item.case }}"
+      loop:
+        - {case: valid}
+        - {case: missing}
+        - {case: malformed}
+        - {case: no_json}
+        - {case: forbidden}
+
+    - name: Start the existing local KV v2 stand-in
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ playbook_dir }}/../openbao_secrets/fake_kv2.py"
+          - --port
+          - "{{ inventory_kv_test_port }}"
+      async: 900
+      poll: 0
+      changed_when: false
+
+    - name: Mark the stand-in as started
+      ansible.builtin.set_fact:
+        inventory_kv_test_server_started: true
+
+    - name: Wait for the local KV v2 stand-in
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: "{{ inventory_kv_test_port }}"
+        timeout: 30
+      changed_when: false
+
+    - name: Seed the valid base-inventory document
+      ansible.builtin.uri:
+        url: "{{ inventory_kv_test_addr }}/_test/seed"
+        method: POST
+        body_format: json
+        body:
+          path: "{{ inventory_kv_test_mount }}/data/{{ inventory_kv_test_name_valid }}"
+          version: 1
+          data:
+            json: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/fixtures/ansible_inventory_kv.json') | to_json }}"
+        status_code: [200]
+      changed_when: false
+
+    - name: Seed a malformed JSON field
+      ansible.builtin.uri:
+        url: "{{ inventory_kv_test_addr }}/_test/seed"
+        method: POST
+        body_format: json
+        body:
+          path: "{{ inventory_kv_test_mount }}/data/{{ inventory_kv_test_name_malformed }}"
+          version: 1
+          data:
+            json: "{not-json"
+        status_code: [200]
+      changed_when: false
+
+    - name: Seed a secret without the json field
+      ansible.builtin.uri:
+        url: "{{ inventory_kv_test_addr }}/_test/seed"
+        method: POST
+        body_format: json
+        body:
+          path: "{{ inventory_kv_test_mount }}/data/{{ inventory_kv_test_name_no_json }}"
+          version: 1
+          data: {}
+        status_code: [200]
+      changed_when: false
+
+- name: Verify the base inventory KV response paths
+  hosts: inventory_resolve_kv_cases
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    inventory_kv_test_port: 18244
+    inventory_kv_test_addr: "http://127.0.0.1:{{ inventory_kv_test_port }}"
+    inventory_kv_test_mount: config
+    inventory_kv_test_name_valid: iac/proxmox
+    inventory_kv_test_name_malformed: iac/malformed
+    inventory_kv_test_name_missing: iac/missing
+    inventory_kv_test_name_no_json: iac/no-json
+    inventory_kv_test_name: >-
+      {{ inventory_kv_test_name_malformed if inventory_kv_test_case == 'malformed' else
+         inventory_kv_test_name_no_json if inventory_kv_test_case == 'no_json' else
+         inventory_kv_test_name_missing if inventory_kv_test_case == 'missing' else inventory_kv_test_name_valid }}
+    inventory_resolve_path: ""
+    inventory_resolve_openbao_addr: "{{ inventory_kv_test_addr }}"
+    inventory_resolve_openbao_token: >-
+      {{ 'denied-token' if inventory_kv_test_case == 'forbidden' else 'reader-token' }}
+    inventory_resolve_openbao_validate_certs: false
+    inventory_resolve_kv_mount: "{{ inventory_kv_test_mount }}"
+    inventory_resolve_kv_name: "{{ inventory_kv_test_name }}"
+    inventory_resolve_required_keys: [schema_version, domain, containers]
+  tasks:
+    - name: Prepare the S3 fallback artifact for the missing-KV case
+      when: inventory_kv_test_case == 'missing'
+      block:
+        - name: Create a scratch directory for the S3 fallback artifact
+          ansible.builtin.tempfile:
+            state: directory
+            suffix: inventory_resolve_kv_s3
+          register: inventory_kv_s3_dir
+
+        - name: Create the file the S3 task would have downloaded
+          ansible.builtin.copy:
+            src: "{{ playbook_dir }}/fixtures/ansible_inventory.json"
+            dest: "{{ inventory_kv_s3_dir.path }}/downloaded.json"
+            mode: "0600"
+
+    - name: Include the role and capture expected failures for malformed KV responses
+      block:
+        - name: Resolve the selected KV fixture or S3 fallback
+          ansible.builtin.include_role:
+            name: inventory_resolve
+          vars:
+            inventory_resolve_s3_uri: "s3://example.test/ansible_inventory.json"
+            inventory_resolve_s3_connect_timeout_seconds: 1
+            inventory_resolve_s3_read_timeout_seconds: 1
+            inventory_resolve_object_storage:
+              secret:
+                S3_ENDPOINT: "http://127.0.0.1:1"
+                S3_ACCESS_KEY_ID: unreachable
+                S3_SECRET_ACCESS_KEY: unreachable
+                S3_REGION: us-east-1
+            inventory_resolve_tmp:
+              path: >-
+                {{ inventory_kv_s3_dir.path ~ '/downloaded.json'
+                   if inventory_kv_test_case == 'missing' else '' }}
+
+        - name: Record that the role resolved successfully
+          ansible.builtin.set_fact:
+            inventory_kv_case_result: succeeded
+
+      rescue:
+        - name: Record the expected role failure
+          ansible.builtin.set_fact:
+            inventory_kv_case_result: failed
+            inventory_kv_case_failure: "{{ ansible_failed_result.msg | default('') }}"
+
+    - name: Require valid KV inventory to load without attempting the S3 download
+      ansible.builtin.assert:
+        that:
+          - inventory_kv_case_result == 'succeeded'
+          - tofu_inventory_resolved == inventory_kv_test_mount ~ '/data/' ~ inventory_kv_test_name
+          - tofu_data.domain == 'example.com'
+          - tofu_data.desired_state.etag == 'kv:2026-12-01T00:00:00.000000000Z'
+          - inventory_resolve_s3_get is skipped
+        quiet: true
+      when: inventory_kv_test_case == 'valid'
+
+    - name: Require a missing KV entry to resolve through the existing S3 path
+      ansible.builtin.assert:
+        that:
+          - inventory_kv_case_result == 'succeeded'
+          - inventory_resolve_kv_read.status == 404
+          - tofu_inventory_resolved == inventory_kv_s3_dir.path ~ '/downloaded.json'
+          - tofu_data.domain == 'example.com'
+          - inventory_resolve_s3_get is defined
+        quiet: true
+      when: inventory_kv_test_case == 'missing'
+
+    - name: Require malformed and missing json fields to fail
+      ansible.builtin.assert:
+        that:
+          - inventory_kv_case_result == 'failed'
+          - tofu_data is not defined
+        quiet: true
+      when: inventory_kv_test_case in ['malformed', 'no_json']
+
+    - name: Require a 403 response to remain a visible missing-grant failure
+      ansible.builtin.assert:
+        that:
+          - inventory_kv_case_result == 'failed'
+          - "'HTTP 403' in inventory_kv_case_failure"
+          - "'missing a read grant' in inventory_kv_case_failure"
+          - tofu_data is not defined
+        quiet: true
+      when: inventory_kv_test_case == 'forbidden'
+
+- name: Stop the local OpenBao KV v2 stand-in
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    inventory_kv_test_port: 18244
+    inventory_kv_test_addr: "http://127.0.0.1:{{ inventory_kv_test_port }}"
+  tasks:
+    - name: Ask the local KV v2 stand-in to shut down
+      ansible.builtin.uri:
+        url: "{{ inventory_kv_test_addr }}/_test/shutdown"
+        method: POST
+        status_code: [200]
+        timeout: 5
+      when: inventory_kv_test_server_started | default(false) | bool
+      changed_when: false
+
+    - name: Wait for the local KV v2 stand-in to stop
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: "{{ inventory_kv_test_port }}"
+        state: stopped
+        timeout: 10
+        connect_timeout: 1
+      when: inventory_kv_test_server_started | default(false) | bool
+      changed_when: false
