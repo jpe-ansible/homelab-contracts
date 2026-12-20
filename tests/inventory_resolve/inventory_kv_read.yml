@@ -253,6 +253,7 @@
         that:
           - inventory_kv_case_result == 'succeeded'
           - inventory_resolve_kv_read.status == 404
+          - inventory_resolve_kv_resolved is not defined
           - tofu_inventory_resolved == inventory_kv_s3_dir.path ~ '/downloaded.json'
           - tofu_data.domain == 'example.com'
           - inventory_resolve_s3_get is defined
