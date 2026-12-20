@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.101.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.100.0...v5.101.0) (2026-12-20)
+
+
+### Features
+
+* **inventory_resolve:** read the base inventory from OpenBao KV ([#519](https://github.com/jpe-ansible/homelab-contracts/issues/519)) ([7f5d83e](https://github.com/jpe-ansible/homelab-contracts/commit/7f5d83e29e9b9c164e86b0f8636c8dc8d12ef2da))
+
 ## [5.100.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.99.0...v5.100.0) (2026-12-20)
 
 
