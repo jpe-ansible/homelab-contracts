@@ -25,7 +25,7 @@
     },
     "semaphore": {
       "credential": "minted",
-      "agents": ["write", "read"],
+      "agents": ["write"],
       "caller_opt_out": ["duet"],
       "opt_out_reason": "iac-platform mints the only Semaphore token and has no per-caller adapter yet."
     }
