@@ -81,6 +81,9 @@ without role assignments. Shared defaults cannot supply model-specific scores.
 * [Qwen4-35B-A3B](Qwen-Qwen4-35B-A3B.md)
   Catalog artifact evidence (unsloth UD-Q6_K_XL GGUF split, MLX oQ6e and
   oQ4e builds).
+* [Nemotron 3.5 Decision 8B](ggml-org-NVIDIA-Nemotron-3-5-Decision-8B-GGUF.md)
+  Catalog artifact evidence.
+* [Nanbeige4.3 3B](Nanbeige-Nanbeige4-3-3B-GGUF.md) - Catalog artifact evidence.
 * [MiMo V2.6 Distill Qwen 9B](XiaomiMiMo-MiMo-V2-6-Distill-Qwen-9B.md)
   Catalog artifact evidence (MLX 4-bit and bartowski Q4_K_M GGUF builds).
 * [Unlimited OCR](baidu-Unlimited-OCR.md) - Catalog artifact evidence.

@@ -1,5 +1,12 @@
 # Dossier log
 
+## 2026-12-22
+
+* **Creation**: Added the Nemotron 3.5 Decision 8B GGUF dossier and its policy
+  record, with Hub identity, file digests and one dated benchmark.
+* **Creation**: Added the Nanbeige4.3 3B GGUF dossier and its policy record, with
+  Hub identity, file size and one dated benchmark.
+
 ## 2026-12-04
 
 * **Creation**: Added the Qwen4-35B-A3B dossier and its three policy records
