@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.105.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.104.2...v5.105.0) (2026-12-22)
+
+
+### Features
+
+* **ci:** run the router's push check on changed contracts ([#538](https://github.com/jpe-ansible/homelab-contracts/issues/538)) ([35ff9dc](https://github.com/jpe-ansible/homelab-contracts/commit/35ff9dc60d863258c71403f608a8b7a11ed1ebd4))
+
 ## [5.104.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.104.1...v5.104.2) (2026-12-22)
 
 
