@@ -90,3 +90,10 @@ jobs:
         for contract in llm_model_catalog llm_router_key_catalog llm_roles agent_callers inventory_agent_ownership; do
           ANSIBLE_ROLES_PATH=ansible/roles "$RUNNER_TEMP/contracts-gate/bin/ansible-playbook" -i localhost, "tests/$contract/test_contract.yml"
         done
+        # The router tests against the newest contracts, so its push check runs on these first.
+        git clone --quiet --depth 1 https://github.com/dryvist/ansible-proxmox-ai.git "$RUNNER_TEMP/router"
+        cd "$RUNNER_TEMP/router"
+        "$RUNNER_TEMP/contracts-gate/bin/ansible-galaxy" collection install --force -r requirements.yml
+        "$RUNNER_TEMP/contracts-gate/bin/ansible-galaxy" collection install --force "$GITHUB_WORKSPACE/ansible"
+        "$RUNNER_TEMP/contracts-gate/bin/python" -m pip install pre-commit==4.5.1
+        "$RUNNER_TEMP/contracts-gate/bin/pre-commit" run router-contract --hook-stage pre-push --all-files
