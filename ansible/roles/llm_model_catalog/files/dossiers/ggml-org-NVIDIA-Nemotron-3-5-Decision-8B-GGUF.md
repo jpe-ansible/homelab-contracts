@@ -24,7 +24,8 @@ status: started
   observed 2026-12-22.
 - License and restrictions: upstream metadata declares `openmdw-1.1`; the GGUF
   repository metadata declares `apache-2.0`. Which one governs the GGUF files is
-  UNVERIFIED.
+  UNVERIFIED. The policy record covers self-hosted use only. Redistributing the
+  files needs this question settled first.
   [Upstream metadata](https://huggingface.co/api/models/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16);
   [GGUF
   metadata](https://huggingface.co/api/models/ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF?blobs=true),
@@ -93,13 +94,16 @@ status: started
 - Precision kernels: UNVERIFIED.
 - Tokenizer/chat template: UNVERIFIED.
 - Reasoning and tool parsers: UNVERIFIED.
-- Endpoint behavior and unsupported features: served through `/v1/systemone`.
+- Endpoint behavior and unsupported features: answers only on `/v1/systemone`.
+  It is not a chat model, so a chat route must not offer it.
   [Support change](https://github.com/ggml-org/llama.cpp/pull/29818);
   [server documentation](https://github.com/ggml-org/llama.cpp/blob/b13368/tools/server/README.md).
 - Weights, cache/state, vision, graph/compiler, drafter, and co-resident bytes:
   the selected file is 6595187616 bytes; all other allocations are UNVERIFIED.
   [GGUF metadata](https://huggingface.co/api/models/ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF?blobs=true).
-- Input/output length and concurrency: UNVERIFIED.
+- Input/output length and concurrency: the catalog's 16384-token window,
+  64-token output limit and 4 parallel requests are planned settings, not
+  measured limits. What fits in memory is UNVERIFIED.
 - Analytical estimate and assumptions: UNVERIFIED.
 - Comparable published peak: UNVERIFIED.
 

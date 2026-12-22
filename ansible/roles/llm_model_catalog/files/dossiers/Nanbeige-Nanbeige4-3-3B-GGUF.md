@@ -88,7 +88,9 @@ status: started
 - Weights, cache/state, vision, graph/compiler, drafter, and co-resident bytes:
   the selected file is 3722832480 bytes; all other allocations are UNVERIFIED.
   [GGUF metadata](https://huggingface.co/api/models/Nanbeige/Nanbeige4.3-3B-GGUF?blobs=true).
-- Input/output length and concurrency: UNVERIFIED.
+- Input/output length and concurrency: the catalog's 65536-token window,
+  16384-token output limit and 4 parallel requests are planned settings, not
+  measured limits. What fits in memory is UNVERIFIED.
 - Analytical estimate and assumptions: UNVERIFIED.
 - Comparable published peak: UNVERIFIED.
 
