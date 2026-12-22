@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.105.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.105.1...v5.105.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **llm_model_catalog:** size the small coder's context to its card ([#542](https://github.com/jpe-ansible/homelab-contracts/issues/542)) ([8836889](https://github.com/jpe-ansible/homelab-contracts/commit/88368899fc50d467b95b7b0a21e7de5fa13c9da1))
+
 ## [5.105.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.105.0...v5.105.1) (2026-12-22)
 
 
