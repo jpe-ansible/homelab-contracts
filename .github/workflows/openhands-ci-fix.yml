@@ -30,7 +30,7 @@ jobs:
       id-token: write
       issues: write
       pull-requests: write
-    uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix-oidc.yml@v2
+    uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix-oidc.yml@v4
     with:
       runner_label: review
       repo_context: This repository provides shared homelab schemas and tools used by infrastructure projects.
@@ -47,7 +47,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
-    uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v2
+    uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v4
     with:
       pr: ${{ fromJSON(inputs.pr || '0') }}
       manual: true
