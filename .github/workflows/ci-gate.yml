@@ -95,5 +95,6 @@ jobs:
         cd "$RUNNER_TEMP/router"
         "$RUNNER_TEMP/contracts-gate/bin/ansible-galaxy" collection install --force -r requirements.yml
         "$RUNNER_TEMP/contracts-gate/bin/ansible-galaxy" collection install --force "$GITHUB_WORKSPACE/ansible"
-        "$RUNNER_TEMP/contracts-gate/bin/python" -m pip install pre-commit==4.5.1
-        "$RUNNER_TEMP/contracts-gate/bin/pre-commit" run router-contract --hook-stage pre-push --all-files
+        "$RUNNER_TEMP/contracts-gate/bin/python" -m pip install uv
+        # The hook's ansible-core needs Python 3.13, newer than the runner's.
+        "$RUNNER_TEMP/contracts-gate/bin/uvx" --python 3.13 pre-commit@4.5.1 run router-contract --hook-stage pre-push --all-files
