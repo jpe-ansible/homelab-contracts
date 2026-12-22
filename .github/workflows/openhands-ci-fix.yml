@@ -47,6 +47,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
+      id-token: write
     uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v4
     with:
       pr: ${{ fromJSON(inputs.pr || '0') }}
