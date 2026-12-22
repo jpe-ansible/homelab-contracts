@@ -233,6 +233,8 @@
           - tofu_data.domain == 'example.com'
           - tofu_data.desired_state.etag == 'kv:2026-12-01T00:00:00.000000000Z'
           - inventory_resolve_s3_get is skipped
+          - inventory_resolve_object_storage_read is not skipped
+          - inventory_resolve_s3_effective == 's3://example.test/ansible_inventory.json'
         quiet: true
       when: inventory_kv_test_case == 'valid'
 
