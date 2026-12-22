@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.104.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.103.0...v5.104.0) (2026-12-22)
+
+
+### Features
+
+* **llm_model_catalog:** add a decision model and a small coder ([#532](https://github.com/jpe-ansible/homelab-contracts/issues/532)) ([59afb5e](https://github.com/jpe-ansible/homelab-contracts/commit/59afb5ed304079768c50c2e12f019ecb6488d033))
+
 ## [5.103.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.102.1...v5.103.0) (2026-12-22)
 
 
