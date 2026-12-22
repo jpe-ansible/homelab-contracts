@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.105.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.105.0...v5.105.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **agent_callers:** drop the unused Semaphore read login ([#540](https://github.com/jpe-ansible/homelab-contracts/issues/540)) ([7d19404](https://github.com/jpe-ansible/homelab-contracts/commit/7d194044bac19edb4b2a679d6e1afb69c5a31461))
+
 ## [5.105.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.104.2...v5.105.0) (2026-12-22)
 
 
