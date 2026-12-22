@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.104.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.104.0...v5.104.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **llm_model_catalog:** send two requests at once to the workstation model ([#534](https://github.com/jpe-ansible/homelab-contracts/issues/534)) ([9dbc611](https://github.com/jpe-ansible/homelab-contracts/commit/9dbc61106cd8a40091018a296b69bb014acda52d))
+
 ## [5.104.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.103.0...v5.104.0) (2026-12-22)
 
 
