@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "as_of": "2026-12-04",
+  "as_of": "2026-12-22",
   "max_age_days": 365,
   "deny": [
     {
@@ -172,6 +172,18 @@
       "upstream_id": "zai-org/GLM-OCR",
       "upstream_created": "2026-01-30",
       "dossier": "ansible/roles/llm_model_catalog/files/dossiers/ggml-org-GLM-OCR-GGUF.md"
+    },
+    {
+      "id": "ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF",
+      "upstream_id": "nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16",
+      "upstream_created": "2026-11-06",
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/ggml-org-NVIDIA-Nemotron-3-5-Decision-8B-GGUF.md"
+    },
+    {
+      "id": "Nanbeige/Nanbeige4.3-3B-GGUF",
+      "upstream_id": "Nanbeige/Nanbeige4.3-3B",
+      "upstream_created": "2026-12-08",
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Nanbeige-Nanbeige4-3-3B-GGUF.md"
     },
     {
       "id": "nativ-community/Nemotron-3.5-Transcribe-30B-A4B-EA-4bit",
