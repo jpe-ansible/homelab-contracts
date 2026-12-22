@@ -32,7 +32,7 @@
     {"name":"mlx-community/Unlimited-OCR-bf16","aliases":["unlimited-ocr"],"context_window":32768,"max_parallel_requests":1},
     {"name":"ggml-org/GLM-OCR-GGUF","aliases":["glm-ocr"],"context_window":16384,"max_output_tokens":4096,"max_parallel_requests":2,"request_timeout":90,"hf_repo":"ggml-org/GLM-OCR-GGUF","gguf":"GLM-OCR-Q8_0.gguf","hf_revision":"65a42de1148dbed2297e922b5dbc7d9b70c36578","mmproj_file":"mmproj-GLM-OCR-Q8_0.gguf"},
     {"name":"ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF","aliases":["nemotron-3.5-decision-8b"],"context_window":16384,"max_output_tokens":64,"max_parallel_requests":4,"request_timeout":30,"hf_repo":"ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF","gguf":"NVIDIA-Nemotron-3.5-Decision-8B-NVFP4.gguf","hf_revision":"be8a762f2ec4572a4e1498fd080c122e4cdbda04"},
-    {"name":"Nanbeige/Nanbeige4.3-3B-GGUF","aliases":["nanbeige4.3-3b"],"context_window":65536,"max_output_tokens":16384,"max_parallel_requests":4,"request_timeout":300,"hf_repo":"Nanbeige/Nanbeige4.3-3B-GGUF","gguf":"Nanbeige4.3-3B-Q6_K.gguf","hf_revision":"fe50591c889c2beeb957f0bc39a9bec23783846f"},
+    {"name":"Nanbeige/Nanbeige4.3-3B-GGUF","aliases":["nanbeige4.3-3b"],"context_window":40960,"max_output_tokens":16384,"max_parallel_requests":4,"request_timeout":300,"hf_repo":"Nanbeige/Nanbeige4.3-3B-GGUF","gguf":"Nanbeige4.3-3B-Q6_K.gguf","hf_revision":"fe50591c889c2beeb957f0bc39a9bec23783846f"},
     {"name":"mlx-community/Qwen3.6-35B-A3B-OptiQ-4bit","context_window":65536},
     {"name":"mlx-community/Qwen3-Next-80B-A3B-Thinking-4bit","context_window":32768},
     {"name":"mlx-community/Qwen3-Next-80B-A3B-Instruct-4bit","context_window":65536},
