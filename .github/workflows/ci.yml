@@ -413,7 +413,7 @@ jobs:
           timeout 30s ansible-playbook -i localhost,
           tests/inventory_resolve/download_failure_reason.yml
       # The hook must keep the apps mechanism (first live cache wins, probe
-      # retried, logged DIRECT fallback, hook registered for http AND https)
+      # retried, never DIRECT, hook registered for http AND https)
       # and the input must be a non-empty list of http(s) URLs. The real
       # double converge lives in the container step above.
       - name: Verify the apt_cache_client contract
