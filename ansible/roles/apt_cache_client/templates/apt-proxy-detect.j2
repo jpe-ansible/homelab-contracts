@@ -1,21 +1,13 @@
 #!/bin/bash
 # Managed by Ansible (dryvist.homelab apt_cache_client role) — do not edit.
-# apt Acquire::http::Proxy-Auto-Detect hook: first live cache wins,
-# DIRECT when none answer.
+# apt Acquire::http::Proxy-Auto-Detect hook: first live cache wins.
+# Never DIRECT: packages come only through a cache.
 #
-# The probe is RETRIED. A single short connect test is decided by
-# whatever the cache happens to be doing at that instant, and during a
-# fleet converge it is serving every other guest at once — so one
-# timeout demoted a healthy cache and sent apt upstream.
+# The probe is RETRIED: one short connect test depends on how busy the cache
+# is at that instant.
 #
-# DIRECT is not a safe fallback everywhere: some VLANs permit outbound
-# 443 and the internal network but BLOCK outbound 80, and Debian's
-# default sources are http. There, apt fails with "Failed to update
-# apt cache after N retries:" and an EMPTY reason — a fallback into a
-# path that cannot work, reported as nothing. The fallback is kept,
-# because other VLANs do reach upstream, but the decision is now
-# RECORDED so that empty failure has a companion line naming what was
-# probed.
+# When no cache answers, apt gets the first one and fails against it, often
+# with an EMPTY reason. The log line names what was probed.
 CACHES="{{ apt_cache_client_urls | join(' ') }}"
 for attempt in 1 2 3; do
   for cache in $CACHES; do
@@ -39,7 +31,8 @@ for attempt in 1 2 3; do
   done
   [ "$attempt" -lt 3 ] && sleep 1
 done
+set -- $CACHES
 logger -t apt-proxy-detect -p daemon.warning \
-  "no apt cache answered in 3 attempts ($CACHES); returning DIRECT," \
-  "which fails wherever outbound 80 is blocked"
-echo DIRECT
+  "no apt cache answered in 3 attempts ($CACHES); returning $1" \
+  "anyway, so apt fails instead of fetching from the open web"
+echo "$1"
