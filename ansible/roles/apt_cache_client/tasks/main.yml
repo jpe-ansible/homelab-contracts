@@ -4,9 +4,8 @@
 # apt itself supports only a single Acquire::http::Proxy value, so instance
 # selection uses apt's native Proxy-Auto-Detect hook instead: at every apt run
 # the script probes each cache in apt_cache_client_urls order and prints the
-# first live one, or DIRECT so apt fails open when the whole pool is down. An
-# instance (or its node) going down therefore costs one probe timeout, never
-# apt itself.
+# first live one. With the whole pool down it prints the first cache, so apt
+# fails instead of fetching from the open web.
 #
 # Template tasks only (no shell), so --check reports real changes.
 

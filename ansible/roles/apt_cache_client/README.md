@@ -8,9 +8,9 @@ The cache is an HA pair (tofu `node_services` generates one instance per
 always-on node). apt itself supports only a single `Acquire::http::Proxy`
 value, so instance selection uses apt's native Proxy-Auto-Detect hook
 instead: at every apt run the hook script probes each cache in
-`apt_cache_client_urls` order and prints the first live one, or `DIRECT`
-so apt fails open when the whole pool is down. An instance (or its node)
-going down therefore costs one probe timeout, never apt itself.
+`apt_cache_client_urls` order and prints the first live one. It never prints
+`DIRECT`: with the whole pool down, apt gets the first cache and fails. An
+instance (or its node) going down costs one probe timeout.
 
 The role installs two files — template tasks only, no shell, so `--check`
 reports real changes:
@@ -23,10 +23,8 @@ reports real changes:
 The probe is retried — three attempts, one second apart, each a three-second
 connect test — because a single short connect test is decided by whatever the
 cache happens to be doing at that instant, and during a fleet converge it is
-serving every other guest at once. When no cache answers, the hook falls back
-to `DIRECT` (kept, because some VLANs do reach upstream) and records the
-decision in the log, because other VLANs block outbound 80 and `DIRECT`
-there fails with an empty apt reason.
+serving every other guest at once. When no cache answers, the hook logs which
+caches it probed, because apt itself often fails with an empty reason.
 
 ## Input
 

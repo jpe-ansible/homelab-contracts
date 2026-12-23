@@ -3,7 +3,7 @@
 #
 # The Proxy-Auto-Detect hook and the apt.conf.d drop-in must keep the
 # mechanism the apps playbook shipped: first live cache wins (probed in
-# list order), the probe retried, DIRECT with a logged reason when the
+# list order), the probe retried, the first cache with a logged reason when the
 # whole pool is down, and the hook registered for BOTH the http and the
 # https apt sources. The input contract — a non-empty list of http(s)
 # URLs — is enforced by the role itself.
@@ -51,13 +51,13 @@
           - >-
             'echo "$cache"' in hook
           - >-
-            'echo DIRECT' in hook
+            hook.splitlines()[-1] == 'echo "$1"'
           - >-
             'logger -t apt-proxy-detect -p daemon.warning' in hook
         fail_msg: >-
           The rendered hook dropped part of the mechanism: the URL list,
           the connect probe, the retry loop, the first-live-wins print,
-          or the logged DIRECT fallback.
+          or the logged give-up that returns the first cache, never DIRECT.
         success_msg: the hook keeps the first-live-cache mechanism
 
     - name: The hook derives the probe port from the URL and its scheme
