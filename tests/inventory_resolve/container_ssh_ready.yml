@@ -13,11 +13,8 @@
   environment:
     PATH: "{{ playbook_dir }}/fixtures/bin:{{ lookup('ansible.builtin.env', 'PATH') }}"
   tasks:
-    - name: Select the ready containers
-      ansible.builtin.include_role:
-        name: inventory_resolve
-        tasks_from: container_ssh_ready
-      vars:
+    - name: Load an inventory with containers
+      ansible.builtin.set_fact:
         tofu_data:
           containers:
             by-name: {fqdn: up-Name-16GB.example.test, ip: 192.0.2.1, ansible_connection: ssh}
@@ -26,16 +23,23 @@
             other-connection: {fqdn: up-other.example.test, ansible_connection: community.proxmox.proxmox_pct_remote}
             undeclared: {fqdn: up-undeclared.example.test}
 
+    - name: Select the ready containers
+      ansible.builtin.include_role:
+        name: inventory_resolve
+        tasks_from: container_ssh_ready
+
     - name: Require exactly the declared containers that answered
       ansible.builtin.assert:
         that: inventory_resolve_ssh_ready | sort == ['by-address', 'by-name']
+
+    - name: Load an inventory without containers
+      ansible.builtin.set_fact:
+        tofu_data: {}
 
     - name: Select from an inventory without containers
       ansible.builtin.include_role:
         name: inventory_resolve
         tasks_from: container_ssh_ready
-      vars:
-        tofu_data: {}
 
     - name: Require an empty result, not the previous one
       ansible.builtin.assert:
