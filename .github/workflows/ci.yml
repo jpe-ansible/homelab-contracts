@@ -390,6 +390,10 @@ jobs:
         env:
           ANSIBLE_ROLES_PATH: ansible/roles
         run: ansible-playbook -i localhost, tests/inventory_resolve/inventory_kv_read.yml
+      - name: Verify tier inventories are listed for a KV base
+        env:
+          ANSIBLE_ROLES_PATH: ansible/roles
+        run: ansible-playbook -i localhost, tests/inventory_resolve/tier_list_kv_base.yml
       - name: Verify a later inclusion keeps the object-storage credentials
         env:
           ANSIBLE_ROLES_PATH: ansible/roles
