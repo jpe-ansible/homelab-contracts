@@ -41,7 +41,7 @@
           - hostvars.proxy.ansible_host == 'up-proxy.example.test'
           - hostvars.silent.ansible_connection == pct
           - hostvars.silent.ansible_host == 'node-role.example.test'
-          - hostvars.silent.proxmox_vmid == 102
+          - hostvars.silent.proxmox_vmid | int == 102
           - hostvars.silent.container_ip == '192.0.2.2'
 
     - name: Ask for a group that no container belongs to
