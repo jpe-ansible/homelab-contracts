@@ -157,6 +157,9 @@ class Handler(BaseHTTPRequestHandler):
             entry = STATE.get(data_path)
             if entry is None:
                 return self._send(404, {"errors": []})
+            if entry.get("fail_reads", 0) > 0:
+                entry["fail_reads"] -= 1
+                return self._send(500, {"errors": ["local node not active but active cluster node not found"]})
             if "response_body" in entry:
                 return self._send(200, entry["response_body"])
             if entry["data"] is None:
@@ -234,6 +237,7 @@ class Handler(BaseHTTPRequestHandler):
             STATE[body["path"]] = {
                 "version": int(body.get("version", 1)),
                 "data": body.get("data"),
+                "fail_reads": int(body.get("fail_reads", 0)),
                 **({"response_body": body["response_body"]} if "response_body" in body else {}),
             }
             return self._send(200, {})

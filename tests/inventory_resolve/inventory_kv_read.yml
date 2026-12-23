@@ -68,7 +68,7 @@
         timeout: 30
       changed_when: false
 
-    - name: Seed the valid base-inventory document
+    - name: Seed the valid base-inventory document behind one failed read
       ansible.builtin.uri:
         url: "{{ inventory_kv_test_addr }}/_test/seed"
         method: POST
@@ -76,6 +76,7 @@
         body:
           path: "{{ inventory_kv_test_mount }}/data/{{ inventory_kv_test_name_valid }}"
           version: 1
+          fail_reads: 1
           data:
             json: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/fixtures/ansible_inventory_kv.json') | to_json }}"
         status_code: [200]
@@ -225,10 +226,11 @@
             inventory_kv_case_result: failed
             inventory_kv_case_failure: "{{ ansible_failed_result.msg | default('') }}"
 
-    - name: Require valid KV inventory to load without attempting the S3 download
+    - name: Require valid KV inventory to load after a 5xx without attempting the S3 download
       ansible.builtin.assert:
         that:
           - inventory_kv_case_result == 'succeeded'
+          - inventory_resolve_kv_read.attempts == 2
           - tofu_inventory_resolved == inventory_kv_test_mount ~ '/data/' ~ inventory_kv_test_name
           - tofu_data.domain == 'example.com'
           - tofu_data.desired_state.etag == 'kv:2026-12-01T00:00:00.000000000Z'
