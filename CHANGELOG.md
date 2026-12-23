@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.111.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.111.0...v5.111.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **apt_cache_client:** never fetch packages around the cache ([#569](https://github.com/jpe-ansible/homelab-contracts/issues/569)) ([5055aff](https://github.com/jpe-ansible/homelab-contracts/commit/5055aff012e1eddfc509ea4c9d5aa8fe27b29920))
+
 ## [5.111.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.110.0...v5.111.0) (2026-12-23)
 
 
