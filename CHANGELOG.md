@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.105.4](https://github.com/jpe-ansible/homelab-contracts/compare/v5.105.3...v5.105.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** pass the model key to the shared repair workflow ([#550](https://github.com/jpe-ansible/homelab-contracts/issues/550)) ([b7aa013](https://github.com/jpe-ansible/homelab-contracts/commit/b7aa013e47304b277607a08095fa32b17587b15b))
+
 ## [5.105.3](https://github.com/jpe-ansible/homelab-contracts/compare/v5.105.2...v5.105.3) (2026-12-22)
 
 
