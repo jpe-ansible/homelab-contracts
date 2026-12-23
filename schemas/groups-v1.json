@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jpe-ansible/homelab-contracts/schemas/groups-v1.json",
+  "title": "Homelab group",
+  "description": "The one list of group names. A group says what a thing is and who changes it; the same word is used in every system. automation holds workflow builders such as n8n, not Ansible or smart home.",
+  "type": "string",
+  "enum": [
+    "proxmox",
+    "networking",
+    "security",
+    "database",
+    "storage",
+    "cicd",
+    "observability",
+    "productivity",
+    "llm",
+    "hermes",
+    "agents",
+    "automation",
+    "media",
+    "smarthome",
+    "business",
+    "workstation"
+  ]
+}
