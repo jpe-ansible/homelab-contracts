@@ -1,0 +1,204 @@
+---
+# A base inventory read from OpenBao KV lists the single areas' tier
+# inventories too. tasks/main.yml reads the object-storage login values for that
+# base as well, so the listing does not depend on the base having come from the
+# store. One case per half of the condition: no login values, so there is
+# nothing to list; and login values whose endpoint refuses connections, so the
+# listing is attempted, its reason recorded, and neither ends the run.
+#
+# Nothing stands in for a working object store. The only store-shaped element is
+# the refused connection, and the KV base comes from the same local stand-in
+# inventory_kv_read.yml uses.
+#
+# Run: ANSIBLE_ROLES_PATH=ansible/roles ansible-playbook -i localhost, \
+#        tests/inventory_resolve/tier_list_kv_base.yml
+
+- name: Start a local OpenBao KV stand-in and prepare isolated cases
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    tier_kv_test_port: 18245
+    tier_kv_test_mount: config
+    tier_kv_test_name: iac/proxmox
+  tasks:
+    - name: Require the local KV stand-in port to be free
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: "{{ tier_kv_test_port }}"
+        state: stopped
+        timeout: 1
+      changed_when: false
+
+    - name: Add one local host for each case
+      ansible.builtin.add_host:
+        name: "inventory_resolve_tier_kv_{{ item.case }}"
+        groups: inventory_resolve_tier_kv_cases
+        ansible_connection: local
+        tier_kv_test_case: "{{ item.case }}"
+      loop:
+        - {case: no_store_login}
+        - {case: refusing_store}
+
+    - name: Start the existing local KV v2 stand-in
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ playbook_dir }}/../openbao_secrets/fake_kv2.py"
+          - --port
+          - "{{ tier_kv_test_port }}"
+      async: 900
+      poll: 0
+      changed_when: false
+
+    - name: Mark the stand-in as started
+      ansible.builtin.set_fact:
+        tier_kv_test_server_started: true
+
+    - name: Wait for the local KV v2 stand-in
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: "{{ tier_kv_test_port }}"
+        timeout: 30
+      changed_when: false
+
+    - name: Seed the base inventory document
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ tier_kv_test_port }}/_test/seed"
+        method: POST
+        body_format: json
+        body:
+          path: "{{ tier_kv_test_mount }}/data/{{ tier_kv_test_name }}"
+          version: 1
+          data:
+            json: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/fixtures/ansible_inventory_kv.json') }}"
+        status_code: [200]
+      changed_when: false
+
+- name: Verify the tier listing for a base read from OpenBao
+  hosts: inventory_resolve_tier_kv_cases
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    tier_kv_test_port: 18245
+    tier_kv_test_mount: config
+    tier_kv_test_name: iac/proxmox
+    inventory_resolve_path: ""
+    inventory_resolve_openbao_addr: "http://127.0.0.1:{{ tier_kv_test_port }}"
+    inventory_resolve_openbao_token: reader-token
+    inventory_resolve_openbao_validate_certs: false
+    inventory_resolve_kv_mount: "{{ tier_kv_test_mount }}"
+    inventory_resolve_kv_name: "{{ tier_kv_test_name }}"
+    inventory_resolve_required_keys: [schema_version, domain, containers]
+    inventory_resolve_s3_connect_timeout_seconds: 1
+    inventory_resolve_s3_read_timeout_seconds: 1
+  tasks:
+    - name: Load the document the stand-in serves as the base
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/fixtures/ansible_inventory_kv.json"
+        name: tier_kv_base
+
+    - name: Resolve the KV base and record the outcome
+      block:
+        - name: Resolve with no object-storage login values
+          ansible.builtin.include_role:
+            name: inventory_resolve
+          when: tier_kv_test_case == 'no_store_login'
+
+        # The role registers this fact only from a real read of
+        # platform/object-storage, which the stand-in holds no answer for, so
+        # the read contributes no secret. These are the values such a read
+        # returns; the endpoint is an address nothing listens on.
+        - name: Resolve with object-storage login values
+          ansible.builtin.include_role:
+            name: inventory_resolve
+          vars:
+            inventory_resolve_object_storage:
+              secret:
+                S3_ENDPOINT: "http://127.0.0.1:9"
+                S3_ACCESS_KEY_ID: unreachable
+                S3_SECRET_ACCESS_KEY: unreachable
+                S3_REGION: us-east-1
+          when: tier_kv_test_case == 'refusing_store'
+
+        - name: Record that the role resolved successfully
+          ansible.builtin.set_fact:
+            tier_kv_case_result: succeeded
+
+      rescue:
+        - name: Record the unexpected role failure
+          ansible.builtin.set_fact:
+            tier_kv_case_result: failed
+            tier_kv_case_failure: "{{ ansible_failed_result.msg | default('') }}"
+
+    - name: Both cases keep exactly the guests of the base
+      ansible.builtin.assert:
+        that:
+          - tier_kv_case_result == 'succeeded'
+          - inventory_resolve_kv_resolved is defined
+          - tofu_inventory_resolved == tier_kv_test_mount ~ '/data/' ~ tier_kv_test_name
+          - tofu_data.containers == tier_kv_base.containers
+          - tofu_data.vms == tier_kv_base.vms
+          - tofu_data.docker_vms == tier_kv_base.docker_vms
+        fail_msg: >-
+          A base read from OpenBao KV must resolve on its own guests, with
+          nothing listed from the store. Got: {{ tier_kv_case_failure | default('') }}
+        success_msg: the KV base resolved with exactly its own guests
+        quiet: true
+
+    - name: A base with no store login values lists no tier inventories
+      ansible.builtin.assert:
+        that:
+          - inventory_resolve_object_storage.secret is not defined
+          - inventory_resolve_tier_list is skipped
+          - inventory_resolve_tier_list.s3_keys is not defined
+          - inventory_resolve_s3_error is not defined
+        fail_msg: >-
+          Without object-storage login values there is no endpoint to list
+          against, so the listing must stay skipped and record no error.
+        success_msg: no login values, nothing listed, no error recorded
+        quiet: true
+      when: tier_kv_test_case == 'no_store_login'
+
+    - name: A base with store login values lists its tier inventories
+      ansible.builtin.assert:
+        that:
+          - inventory_resolve_tier_list is not skipped
+          - inventory_resolve_tier_list.failed | default(false) | bool
+          - inventory_resolve_s3_error is defined
+          - inventory_resolve_s3_error | length > 0
+        fail_msg: >-
+          With login values the listing must run against the store and its
+          failure must be recorded, not silently dropped.
+        success_msg: the listing ran, failed against the refusing store, and recorded why
+        quiet: true
+      when: tier_kv_test_case == 'refusing_store'
+
+- name: Stop the local OpenBao KV v2 stand-in
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    tier_kv_test_port: 18245
+  tasks:
+    - name: Ask the local KV v2 stand-in to shut down
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ tier_kv_test_port }}/_test/shutdown"
+        method: POST
+        status_code: [200]
+        timeout: 5
+      when: tier_kv_test_server_started | default(false) | bool
+      changed_when: false
+
+    - name: Wait for the local KV v2 stand-in to stop
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: "{{ tier_kv_test_port }}"
+        state: stopped
+        timeout: 10
+        connect_timeout: 1
+      when: tier_kv_test_server_started | default(false) | bool
+      changed_when: false

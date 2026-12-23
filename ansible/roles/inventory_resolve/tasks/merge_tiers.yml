@@ -23,9 +23,14 @@
   ignore_errors: true
   check_mode: false
   no_log: true
+  # main.yml reads the object-storage credentials for a KV-resolved base too,
+  # so the single areas are listed for that base as well as for a store base.
   when:
-    - inventory_resolve_store_path is defined
-    - tofu_inventory_resolved == inventory_resolve_store_path
+    - inventory_resolve_object_storage.secret is defined
+    - >-
+      (inventory_resolve_store_path is defined
+       and tofu_inventory_resolved == inventory_resolve_store_path)
+      or inventory_resolve_kv_resolved is defined
 
 - name: Note why listing tier inventories returned nothing
   ansible.builtin.set_fact:
