@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.106.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.105.6...v5.106.0) (2026-12-23)
+
+
+### Features
+
+* **ansible:** define the telemetry labels of AI tools once ([#557](https://github.com/jpe-ansible/homelab-contracts/issues/557)) ([e3826e5](https://github.com/jpe-ansible/homelab-contracts/commit/e3826e59cb6436c83c1b0bb9527fbc3b0f2574f2))
+
 ## [5.105.6](https://github.com/jpe-ansible/homelab-contracts/compare/v5.105.5...v5.105.6) (2026-12-23)
 
 
