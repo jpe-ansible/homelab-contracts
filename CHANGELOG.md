@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.110.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.109.0...v5.110.0) (2026-12-23)
+
+
+### Features
+
+* **inventory_resolve:** find the containers that are ready for ssh in one scan ([#564](https://github.com/jpe-ansible/homelab-contracts/issues/564)) ([b9c08f1](https://github.com/jpe-ansible/homelab-contracts/commit/b9c08f13c2d712306344743912e20da3e5ea73a9))
+
 ## [5.109.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.108.0...v5.109.0) (2026-12-23)
 
 
