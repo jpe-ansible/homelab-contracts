@@ -402,6 +402,10 @@ jobs:
         env:
           ANSIBLE_ROLES_PATH: ansible/roles
         run: ansible-playbook --check -i localhost, tests/inventory_resolve/container_ssh_ready.yml
+      - name: Verify the containers added as inventory hosts
+        env:
+          ANSIBLE_ROLES_PATH: ansible/roles
+        run: ansible-playbook --check -i localhost, tests/inventory_resolve/add_containers.yml
       - name: Verify inventory download failure reason within 30 seconds
         env:
           ANSIBLE_ROLES_PATH: ansible/roles

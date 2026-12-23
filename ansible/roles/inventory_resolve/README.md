@@ -122,6 +122,29 @@ those.
 
 The controller needs `ssh-keyscan` (OpenSSH client). Without it the list is empty.
 
+## Containers as inventory hosts
+
+`tasks_from: add_containers` turns containers into hosts. The consumer names the
+groups it needs and the tags a container must carry for each; a container joins
+a group when it has all of them. It needs `tofu_data` and adds each match also
+to `lxc_containers`.
+
+```yaml
+- name: Add the containers this repository works with
+  ansible.builtin.include_role:
+    name: dryvist.homelab.inventory_resolve
+    tasks_from: add_containers
+  vars:
+    inventory_resolve_container_groups:
+      haproxy_group: [haproxy]
+      cribl_edge: [cribl, edge]
+```
+
+A container that is ready for ssh is reached at its own name, any other through
+its declared node with `community.proxmox.proxmox_pct_remote`. Every host gets
+`container_ip` and `proxmox_vmid`. Containers tagged `oci-app` are left out. A
+requested group without a container fails the run.
+
 ## Is an apply owed?
 
 After loading the artifact, the role answers one more question: was this

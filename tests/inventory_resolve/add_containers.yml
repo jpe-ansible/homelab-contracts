@@ -1,0 +1,63 @@
+---
+# A consumer gets the containers of the groups it names, each on the connection
+# that works, and a group without a container stops the run.
+#
+# Run (CI does): ANSIBLE_ROLES_PATH=ansible/roles ansible-playbook --check \
+#   -i localhost, tests/inventory_resolve/add_containers.yml
+
+- name: Only the containers of the requested groups are added
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  environment:
+    PATH: "{{ playbook_dir }}/fixtures/bin:{{ lookup('ansible.builtin.env', 'PATH') }}"
+  vars:
+    pct: community.proxmox.proxmox_pct_remote
+    tofu_data:
+      domain: example.test
+      nodes: {node-key: {role: node-role}}
+      containers:
+        proxy: {vmid: 101, node: node-key, fqdn: up-proxy.example.test, ip: 192.0.2.1, ansible_connection: ssh, tags: [proxy, pipeline]}
+        silent: {vmid: 102, node: node-key, fqdn: down.example.test, ip: 192.0.2.2, ansible_connection: ssh, tags: [log, edge]}
+        log-only: {vmid: 103, node: other-node, ip: 192.0.2.3, tags: [log]}
+        image: {vmid: 104, node: node-key, ip: 192.0.2.4, tags: [proxy, oci-app]}
+  tasks:
+    - name: Add the containers of two groups
+      ansible.builtin.include_role:
+        name: inventory_resolve
+        tasks_from: add_containers
+      vars:
+        inventory_resolve_container_groups:
+          proxy_group: [proxy]
+          log_edge: [log, edge]
+
+    - name: Require the groups, addresses and connections
+      ansible.builtin.assert:
+        that:
+          - groups.proxy_group == ['proxy']
+          - groups.log_edge == ['silent']
+          - groups.lxc_containers | sort == ['proxy', 'silent']
+          - hostvars.proxy.ansible_connection == 'ssh'
+          - hostvars.proxy.ansible_host == 'up-proxy.example.test'
+          - hostvars.silent.ansible_connection == pct
+          - hostvars.silent.ansible_host == 'node-role.example.test'
+          - hostvars.silent.proxmox_vmid == 102
+          - hostvars.silent.container_ip == '192.0.2.2'
+
+    - name: Ask for a group that no container belongs to
+      block:
+        - name: Add a group whose tags no container carries
+          ansible.builtin.include_role:
+            name: inventory_resolve
+            tasks_from: add_containers
+          vars:
+            inventory_resolve_container_groups:
+              missing_group: [proxy, edge]
+      rescue:
+        - name: Record that the run stopped
+          ansible.builtin.set_fact:
+            stopped_on_empty_group: "{{ 'missing_group' in ansible_failed_result.msg }}"
+
+    - name: Require the stop
+      ansible.builtin.assert:
+        that: stopped_on_empty_group | default(false)
