@@ -143,7 +143,8 @@ to `lxc_containers`.
 A container that is ready for ssh is reached at its own name, any other through
 its declared node with `community.proxmox.proxmox_pct_remote`. Every host gets
 `container_ip` and `proxmox_vmid`. Containers tagged `oci-app` are left out. A
-requested group without a container fails the run.
+requested group without a container fails the run. The key file for both
+connections comes from the environment variable `PROXMOX_SSH_KEY_PATH`.
 
 ## Is an apply owed?
 
