@@ -1,0 +1,31 @@
+# Requires ANSIBLE_FILTER_PLUGINS=ansible/plugins/filter to load otel_resource_attributes.
+---
+- name: AI telemetry label contract
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    label_base:
+      service.name: example-app
+      host.name: example-host
+      deployment.environment.name: production
+      langfuse.trace.tags: chat
+  tasks:
+    - name: Labels render sorted, with separators inside a value encoded
+      ansible.builtin.assert:
+        that:
+          - >-
+            (label_base | combine({'container.image.name': 'registry.example/app:1,a=b'}) | otel_resource_attributes)
+            == 'container.image.name=registry.example/app:1%2Ca%3Db,deployment.environment.name=production,'
+            ~ 'host.name=example-host,langfuse.trace.tags=chat,service.name=example-app'
+
+    - name: Labels outside the contract are refused
+      ansible.builtin.include_tasks: refuse_case.yml
+      loop:
+        - { labels: "{{ label_base | combine({'llm.metadata.agent': 'x'}) }}", refusal: "unknown labels: llm.metadata.agent" }
+        - { labels: { service.name: example-app }, refusal: "missing labels: host.name" }
+        - { labels: "{{ label_base | combine({'host.name': ' '}) }}", refusal: "host.name must be a non-empty string" }
+        - { labels: "{{ label_base | combine({'langfuse.trace.tags': 'misc'}) }}", refusal: "langfuse.trace.tags must be one of" }
+      loop_control:
+        loop_var: label_case
+        label: "{{ label_case.refusal }}"

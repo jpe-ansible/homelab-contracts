@@ -1,0 +1,14 @@
+---
+- name: Evaluate labels that must be refused
+  block:
+    - name: Render the labels
+      ansible.builtin.set_fact:
+        rejected_labels: "{{ label_case.labels | otel_resource_attributes }}"
+
+    - name: Fail if the labels are accepted
+      ansible.builtin.fail:
+        msg: otel_resource_attributes accepted invalid labels
+  rescue:
+    - name: Check the rejection names its rule
+      ansible.builtin.assert:
+        that: label_case.refusal in (ansible_failed_result.msg | default(''))
