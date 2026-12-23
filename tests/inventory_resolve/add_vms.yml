@@ -1,0 +1,107 @@
+---
+# A consumer gets the docker VMs of the groups it names, each reachable over
+# ssh as debian at its own address, the reviewed host keys it keeps are pinned
+# into the wrapper-managed file, and a group without a machine stops the run.
+#
+# Run (CI does): ANSIBLE_ROLES_PATH=ansible/roles ansible-playbook --check \
+#   -i localhost, tests/inventory_resolve/add_vms.yml
+
+- name: Only the virtual machines of the requested groups are added
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    tofu_data:
+      domain: example.test
+      nodes: {node-key: {role: node-role}}
+      docker_vms:
+        build-vm: {vmid: 201, node: node-key, ip: 192.0.2.11, ansible_connection: ssh, tags: [builder]}
+        data-vm: {vmid: 202, node: node-key, ip: 192.0.2.12, tags: [builder, database]}
+        full-vm: {vmid: 203, node: node-key, ip: 192.0.2.13, tags: [database, frontend]}
+        idle-vm: {vmid: 204, node: node-key, ip: 192.0.2.14, tags: [backup]}
+  tasks:
+    - name: Create a scratch folder for the generated key and the pin file
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: add_vms
+      register: vm_scratch
+      check_mode: false
+
+    # The controller needs ssh-keygen (OpenSSH client), like every run wrapper.
+    - name: Generate the reviewed host key at run time
+      ansible.builtin.command:
+        argv:
+          - ssh-keygen
+          - -q
+          - -t
+          - ed25519
+          - -N
+          - ""
+          - -f
+          - "{{ vm_scratch.path }}/host_key"
+      check_mode: false
+      changed_when: false
+
+    # Stands in for the host_vars entry the consumer keeps for the machine:
+    # a fact on its name, set before the machine joins the inventory.
+    - name: Keep the public half of the key as the machine's reviewed host key
+      ansible.builtin.set_fact:
+        ssh_host_key: "{{ (lookup('ansible.builtin.file', vm_scratch.path ~ '/host_key.pub')).split()[:2] | join(' ') }}"
+      delegate_to: build-vm
+      delegate_facts: true
+
+    # The run wrapper exports the pin file; a block carries the environment
+    # into the included tasks, which `include_role` itself cannot.
+    - name: Add the virtual machines of two groups
+      environment:
+        SSH_KNOWN_HOSTS_FILE: "{{ vm_scratch.path }}/known_hosts"
+      block:
+        - name: Include the role
+          ansible.builtin.include_role:
+            name: inventory_resolve
+            tasks_from: add_vms
+          vars:
+            inventory_resolve_vm_groups:
+              build_farm: [builder]
+              data_frontend: [database, frontend]
+
+    - name: Require the groups, addresses and connections
+      ansible.builtin.assert:
+        that:
+          - groups.build_farm | sort == ['build-vm', 'data-vm']
+          - groups.data_frontend == ['full-vm']
+          - groups.docker_vms | sort == ['build-vm', 'data-vm', 'full-vm']
+          - "'idle-vm' not in hostvars"
+          - hostvars['build-vm'].ansible_host == '192.0.2.11'
+          - hostvars['build-vm'].ansible_user == 'debian'
+          - hostvars['build-vm'].ansible_connection == 'ssh'
+          # data-vm declares no connection, so it gets the ssh default.
+          - hostvars['data-vm'].ansible_connection == 'ssh'
+          - hostvars['build-vm'].proxmox_vmid | int == 201
+          - hostvars['build-vm'].container_ip == '192.0.2.11'
+
+    - name: Require the reviewed host key in the pin file, and only it
+      ansible.builtin.assert:
+        that:
+          - (hostvars['build-vm'].ansible_host ~ ' ' ~ hostvars['build-vm'].ssh_host_key) in vm_pin_content
+          - "'192.0.2.12' not in vm_pin_content"
+      vars:
+        vm_pin_content: "{{ lookup('ansible.builtin.file', vm_scratch.path ~ '/known_hosts') }}"
+
+    - name: Ask for a group that no machine belongs to
+      block:
+        - name: Add a group whose tags no machine carries
+          ansible.builtin.include_role:
+            name: inventory_resolve
+            tasks_from: add_vms
+          vars:
+            inventory_resolve_vm_groups:
+              missing_group: [builder, frontend]
+      rescue:
+        - name: Record that the run stopped
+          ansible.builtin.set_fact:
+            stopped_on_empty_group: "{{ 'missing_group' in ansible_failed_result.msg }}"
+
+    - name: Require the stop
+      ansible.builtin.assert:
+        that: stopped_on_empty_group | default(false)

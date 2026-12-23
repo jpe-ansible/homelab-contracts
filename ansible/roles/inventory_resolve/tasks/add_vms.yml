@@ -1,0 +1,62 @@
+---
+# Adds the docker VMs in `tofu_data` that belong to a group the consumer names
+# in `inventory_resolve_vm_groups`. Contract: see README.md.
+
+- name: Add the virtual machines of the requested groups
+  ansible.builtin.add_host:
+    name: "{{ item.key }}"
+    groups: "{{ ['docker_vms'] + inventory_resolve_matched_groups }}"
+    # A virtual machine answers at its own address, over the connection its
+    # entry declares; ssh is the one it always runs.
+    ansible_host: "{{ item.value.ip }}"
+    ansible_connection: "{{ item.value.ansible_connection | default('ssh', true) }}"
+    ansible_user: debian
+    ansible_ssh_private_key_file: "{{ lookup('ansible.builtin.env', 'PROXMOX_SSH_KEY_PATH') }}"
+    proxmox_vmid: "{{ item.value.vmid }}"
+    container_ip: "{{ item.value.ip }}"
+  vars:
+    inventory_resolve_matched_groups: >-
+      {%- set matched = [] -%}
+      {%- for group, tags in inventory_resolve_vm_groups.items()
+          if tags | difference(item.value.tags | default([], true)) | length == 0 -%}
+      {%- set _ = matched.append(group) -%}
+      {%- endfor -%}
+      {{ matched }}
+  loop: "{{ (tofu_data.docker_vms | default({}, true)) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: inventory_resolve_added_vms
+  changed_when: false
+  when: inventory_resolve_matched_groups | length > 0
+
+# The wrapper-managed known_hosts file is the only one strict connections
+# read, so the pin writes it also in check mode. Without a run wrapper the
+# environment variable is empty, there is no such file and nothing to pin.
+- name: Pin the reviewed host keys of the added machines
+  ansible.builtin.known_hosts:
+    path: "{{ inventory_resolve_known_hosts_file }}"
+    name: "{{ hostvars[item].ansible_host }}"
+    key: "{{ hostvars[item].ansible_host }} {{ hostvars[item].ssh_host_key }}"
+    state: present
+  vars:
+    inventory_resolve_known_hosts_file: "{{ lookup('ansible.builtin.env', 'SSH_KNOWN_HOSTS_FILE') }}"
+  check_mode: false
+  loop: >-
+    {{ inventory_resolve_added_vms.results
+       | rejectattr('skipped', 'defined') | map(attribute='item.key') | list }}
+  loop_control:
+    label: "{{ item }}"
+  when:
+    - inventory_resolve_known_hosts_file | length > 0
+    - hostvars[item].ssh_host_key is defined
+
+# A play on an empty group is skipped and the run still ends green.
+- name: Require a machine in every requested group
+  ansible.builtin.assert:
+    that: inventory_resolve_empty_groups | length == 0
+    fail_msg: "No machine carries the tags of: {{ inventory_resolve_empty_groups | join(', ') }}"
+    quiet: true
+  vars:
+    inventory_resolve_empty_groups: >-
+      {{ inventory_resolve_vm_groups | difference(groups | dict2items
+         | rejectattr('value', 'equalto', []) | map(attribute='key')) }}
