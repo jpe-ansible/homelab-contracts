@@ -1,0 +1,50 @@
+---
+# Sets `inventory_resolve_ssh_ready`: the keys of the containers in `tofu_data`
+# that declare `ansible_connection: ssh` and present an Ed25519 host key.
+# The consumer picks each host's connection from it. Contract: see README.md.
+
+- name: List the containers that declare the ssh connection
+  ansible.builtin.set_fact:
+    inventory_resolve_ssh_declared: >-
+      {{ (tofu_data.containers | default({}, true)) | dict2items
+         | selectattr('value.ansible_connection', 'defined')
+         | selectattr('value.ansible_connection', 'equalto', 'ssh') | list }}
+
+# One process asks every host at the same time, so hosts that do not answer
+# cost one timeout together. The scan only reads, so it also runs in check mode.
+- name: Scan every declared container for its SSH host key
+  ansible.builtin.command:
+    argv: "{{ ['ssh-keyscan', '-T', '5', '-t', 'ed25519', '--'] + inventory_resolve_ssh_addresses }}"
+  vars:
+    inventory_resolve_ssh_addresses: >-
+      {%- set found = [] -%}
+      {%- for item in inventory_resolve_ssh_declared -%}
+      {%- set _ = found.append(item.value.fqdn | default(item.value.ip, true)) -%}
+      {%- endfor -%}
+      {{ found }}
+  register: inventory_resolve_ssh_scan
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: inventory_resolve_ssh_declared | length > 0
+
+# ssh-keyscan prints host names in lower case.
+- name: Record the containers that presented a host key
+  ansible.builtin.set_fact:
+    inventory_resolve_ssh_ready: >-
+      {%- set answered = inventory_resolve_ssh_scan.stdout_lines | default([])
+          | map('split', ' ') | map('first') | list -%}
+      {%- set ready = [] -%}
+      {%- for item in inventory_resolve_ssh_declared
+          if item.value.fqdn | default(item.value.ip, true) | lower in answered -%}
+      {%- set _ = ready.append(item.key) -%}
+      {%- endfor -%}
+      {{ ready }}
+
+- name: Name the declared containers that presented no host key
+  ansible.builtin.debug:
+    msg: >-
+      These containers declare ansible_connection=ssh but presented no SSH host key:
+      {{ inventory_resolve_ssh_declared | map(attribute='key')
+         | difference(inventory_resolve_ssh_ready) | sort | join(', ') }}
+  when: inventory_resolve_ssh_declared | map(attribute='key') | difference(inventory_resolve_ssh_ready) | length > 0

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stands in for ssh-keyscan: hosts named up-* present a key, others stay silent.
+# Like the real tool, it prints the host name in lower case.
+for host in "$@"; do
+  case $host in
+    up-*) echo "$host ssh-ed25519 AAAA" | tr '[:upper:]' '[:lower:]' ;;
+  esac
+done
