@@ -111,17 +111,20 @@ infrastructure, role, and group only.
 are `hostname_label`, `auth.{provider,policy,bypass_paths}` (for the UI route),
 `monitoring.probe.{path,expect_status}`, and `database_consumers` (consumer
 names). Root `database_consumers[]` entries require `name` matching
-`^[a-z][a-z0-9_]{1,30}$`, `cluster`, `source_area`, and
-`password_secret.{mount,path,field}`. `extensions` and `connection_limit` are
-optional; `connection_limit` is at least 1. Secret fields use lowercase snake
-case. Paths accept `apps/<slug>` or the existing
-`<group>/<service>/(ro|rw|self)` form. The catalog stores references only;
-consumers resolve them at runtime.
+`^[a-z][a-z0-9_]{1,30}$`, `cluster`, `source_area`, and `password_secret`, which
+carries exactly four keys: `service` and `instance` (lowercase slugs matching
+`^[a-z0-9][a-z0-9-]*$`), `access` (`ro` or `rw`), and `kind` (a fixed secret kind
+such as `PASSWORD`; the schema lists every allowed value). No other keys are
+accepted. `extensions` and `connection_limit` are optional; `connection_limit` is
+at least 1. `auth.bypass_paths[]` and `monitoring.probe.path` are absolute
+request paths starting with `/`. The catalog stores references only; consumers
+resolve them at runtime.
 
-`examples/apps_catalog.json` uses synthetic names and repository references; it
-shows both secret path forms. `all` selects `example_app`, `example_worker`, and `other_app`;
-`area/example_area` selects the first 2; `app/example_area/example_app` selects
-only `example_app`. `example_optional` is disabled.
+`examples/apps_catalog.json` uses synthetic names and repository references; both
+of its consumers use the four-key `password_secret` form. `all` selects
+`example_app`, `example_worker`, and `other_app`; `area/example_area` selects the
+first 2; `app/example_area/example_app` selects only `example_app`.
+`example_optional` is disabled.
 
 ```sh
 check-jsonschema --schemafile schemas/apps-catalog-v1.json examples/apps_catalog.json
