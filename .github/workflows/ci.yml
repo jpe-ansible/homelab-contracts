@@ -449,6 +449,10 @@ jobs:
         env:
           ANSIBLE_FILTER_PLUGINS: ansible/plugins/filter
         run: ansible-playbook -i localhost, tests/secret_path/test_contract.yml
+      - name: Verify the AI telemetry label contract
+        env:
+          ANSIBLE_FILTER_PLUGINS: ansible/plugins/filter
+        run: ansible-playbook -i localhost, tests/ai_telemetry_labels/test_contract.yml
       - name: Verify the secret-path CLI shared cases
         run: python3 -m unittest discover -s tests/secret_path -p 'test_cli.py'
       # converge_gate contract: the cap this role enforces must always sit

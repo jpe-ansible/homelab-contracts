@@ -1,0 +1,26 @@
+{
+  "semantic_conventions_genai": "v0.1.0",
+  "resource_attributes": {
+    "service.name": { "required": true },
+    "service.version": { "required": false },
+    "host.name": { "required": true },
+    "deployment.environment.name": {
+      "required": true,
+      "values": ["development", "production", "staging", "test"]
+    },
+    "container.id": { "required": false },
+    "container.image.name": { "required": false },
+    "langfuse.trace.tags": {
+      "required": true,
+      "values": ["benchmark", "chat", "coding", "memory", "operations", "review"]
+    }
+  },
+  "span_attributes": [
+    "gen_ai.agent.name",
+    "gen_ai.conversation.id",
+    "gen_ai.operation.name",
+    "gen_ai.provider.name",
+    "gen_ai.request.model",
+    "user.id"
+  ]
+}
