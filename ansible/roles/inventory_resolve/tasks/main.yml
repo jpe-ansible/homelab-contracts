@@ -26,6 +26,10 @@
     timeout: 10
     status_code: [200, 404]
   register: inventory_resolve_kv_read
+  # A member without an active leader answers 5xx for the seconds an election takes.
+  until: inventory_resolve_kv_read.status | default(-1) | int < 500
+  retries: 6
+  delay: 5
   failed_when: false
   changed_when: false
   check_mode: false
