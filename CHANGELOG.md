@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.107.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.106.0...v5.107.0) (2026-12-23)
+
+
+### Features
+
+* **ansible:** let a router leave out the caller's labels ([#559](https://github.com/jpe-ansible/homelab-contracts/issues/559)) ([d7a7239](https://github.com/jpe-ansible/homelab-contracts/commit/d7a7239e0a52328c58285564ab95f3cfde2a8b14))
+
 ## [5.106.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.105.6...v5.106.0) (2026-12-23)
 
 
