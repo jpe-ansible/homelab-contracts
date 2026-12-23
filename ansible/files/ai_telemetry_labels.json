@@ -12,6 +12,7 @@
     "container.image.name": { "required": false },
     "langfuse.trace.tags": {
       "required": true,
+      "router": false,
       "values": ["benchmark", "chat", "coding", "memory", "operations", "review"]
     }
   },
