@@ -112,16 +112,14 @@ are `hostname_label`, `auth.{provider,policy,bypass_paths}` (for the UI route),
 `monitoring.probe.{path,expect_status}`, and `database_consumers` (consumer
 names). Root `database_consumers[]` entries require `name` matching
 `^[a-z][a-z0-9_]{1,30}$`, `cluster`, `source_area`, and
-`password_secret.{service,instance,access,kind}`; the reference admits no other
-keys. `service` and `instance` are lowercase slugs of letters, digits, and
-hyphens; `access` is `ro` or `rw`; `kind` is one of the fixed words `API_KEY`,
-`API_TOKEN`, `BOT_TOKEN`, `APP_TOKEN`, `USERNAME`, `PASSWORD`, `PRIVATE_KEY`,
-`CLIENT_ID`, `CLIENT_SECRET`, `SIGNING_SECRET`, or `WEBHOOK_URL`.
+`password_secret.{service,instance,access,kind}`, and admit no other keys.
+`service` and `instance` are lowercase slugs; `access` is `ro` or `rw`; `kind`
+is one of the fixed words in `schemas/apps-catalog-v1.json`.
 `extensions` and `connection_limit` are optional; `connection_limit` is at
 least 1. The catalog stores references only; consumers resolve them at runtime.
 
-`examples/apps_catalog.json` uses synthetic names and repository references; it
-shows named secret references. `all` selects `example_app`, `example_worker`, and `other_app`;
+`examples/apps_catalog.json` uses synthetic names and repository references.
+`all` selects `example_app`, `example_worker`, and `other_app`;
 `area/example_area` selects the first 2; `app/example_area/example_app` selects
 only `example_app`. `example_optional` is disabled.
 
