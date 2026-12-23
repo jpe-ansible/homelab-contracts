@@ -132,10 +132,6 @@ check-jsonschema --schemafile tests/apps_catalog/invalid.schema.json tests/apps_
 
 [Usage](docs/secret-path.md)
 
-## AI telemetry labels
-
-[Label names, allowed values, and the filter](docs/ai-telemetry-labels.md)
-
 ## Model ID ownership scan
 
 Consumer repositories can call the shared workflow to reject model IDs copied
