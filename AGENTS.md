@@ -17,6 +17,8 @@ This repo owns:
   notification / vector-DB port values
 - `schemas/secrets-arrangement-v1.json` — JSON Schema (draft 2020-12) for an OpenBao secrets
   arrangement: zones, services, identities, and grants
+- `schemas/groups-v1.json` — the one list of group names; `tofu/modules/groups` checks every guest against it and
+  returns its `group-<name>` tag
 - `bin/flow-lock` — the non-IaC mutation lease + gated credential injection (OpenBao KV v2 CAS)
 - `bin/deployment-json` — locked, schema-gated deployment.json fetch/edit/put
 - `ansible/roles/inventory_resolve` — shared inventory-resolution role for the ansible repos

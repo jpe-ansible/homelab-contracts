@@ -601,6 +601,13 @@ jobs:
         run: tofu -chdir=tofu/modules/secret-path/shared_cases validate
       - name: Test accepted and refused shared cases through the pure resolver
         run: tofu -chdir=tofu/modules/secret-path/shared_cases test
+      - name: Check, validate and test the groups module
+        working-directory: tofu/modules/groups
+        run: |
+          tofu fmt -check -recursive
+          tofu init -backend=false
+          tofu validate
+          tofu test
 
   test-converge-telemetry:
     name: pytest converge_telemetry callback
