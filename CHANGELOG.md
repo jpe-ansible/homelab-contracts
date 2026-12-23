@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.109.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.108.0...v5.109.0) (2026-12-23)
+
+
+### Features
+
+* **groups:** add the one list of group names and its check ([#563](https://github.com/jpe-ansible/homelab-contracts/issues/563)) ([4911643](https://github.com/jpe-ansible/homelab-contracts/commit/49116430443273ca648262bea48a13b238dde109))
+
 ## [5.108.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.107.0...v5.108.0) (2026-12-23)
 
 
