@@ -1,0 +1,42 @@
+---
+# A container counts as ready for ssh only when it declares the connection and
+# presents a host key. Runs with --check: a dry run must pick the same
+# connection as a real run.
+#
+# Run (CI does): ANSIBLE_ROLES_PATH=ansible/roles ansible-playbook --check \
+#   -i localhost, tests/inventory_resolve/container_ssh_ready.yml
+
+- name: Only declared containers that present a host key are ready for ssh
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  environment:
+    PATH: "{{ playbook_dir }}/fixtures/bin:{{ lookup('ansible.builtin.env', 'PATH') }}"
+  tasks:
+    - name: Select the ready containers
+      ansible.builtin.include_role:
+        name: inventory_resolve
+        tasks_from: container_ssh_ready
+      vars:
+        tofu_data:
+          containers:
+            by-name: {fqdn: up-Name-16GB.example.test, ip: 192.0.2.1, ansible_connection: ssh}
+            by-address: {ip: up-address, ansible_connection: ssh}
+            silent: {fqdn: down.example.test, ansible_connection: ssh}
+            other-connection: {fqdn: up-other.example.test, ansible_connection: community.proxmox.proxmox_pct_remote}
+            undeclared: {fqdn: up-undeclared.example.test}
+
+    - name: Require exactly the declared containers that answered
+      ansible.builtin.assert:
+        that: inventory_resolve_ssh_ready | sort == ['by-address', 'by-name']
+
+    - name: Select from an inventory without containers
+      ansible.builtin.include_role:
+        name: inventory_resolve
+        tasks_from: container_ssh_ready
+      vars:
+        tofu_data: {}
+
+    - name: Require an empty result, not the previous one
+      ansible.builtin.assert:
+        that: inventory_resolve_ssh_ready == []

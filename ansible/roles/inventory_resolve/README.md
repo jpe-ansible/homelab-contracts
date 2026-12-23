@@ -103,6 +103,25 @@ dot. Existing `fqdn` wins, then apex, then nonempty `hostname`/`name` under that
 base. Route names still compare exactly. Guest maps,
 nodes, constants, public-ingress settings, and tier merging remain unchanged.
 
+## Containers that are ready for ssh
+
+`tasks_from: container_ssh_ready` answers which containers a consumer can reach
+over ssh. It needs `tofu_data` and sets `inventory_resolve_ssh_ready`, the list
+of keys from `tofu_data.containers` that declare `ansible_connection: ssh` and
+present an Ed25519 host key on port 22. One `ssh-keyscan` process asks all of
+them at once, also in check mode. It names the declared containers that
+presented no key and never fails; the consumer keeps its own connection for
+those.
+
+```yaml
+- name: Find the containers that are ready for ssh
+  ansible.builtin.include_role:
+    name: dryvist.homelab.inventory_resolve
+    tasks_from: container_ssh_ready
+```
+
+The controller needs `ssh-keyscan` (OpenSSH client). Without it the list is empty.
+
 ## Is an apply owed?
 
 After loading the artifact, the role answers one more question: was this
