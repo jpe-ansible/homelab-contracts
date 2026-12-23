@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.108.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.107.0...v5.108.0) (2026-12-23)
+
+
+### Features
+
+* **schemas:** add the LIST_CHANNELS setting word ([#561](https://github.com/jpe-ansible/homelab-contracts/issues/561)) ([c33e44d](https://github.com/jpe-ansible/homelab-contracts/commit/c33e44d99ce7b60b60aa9abc8569ab17355ca3e6))
+
 ## [5.107.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.106.0...v5.107.0) (2026-12-23)
 
 
