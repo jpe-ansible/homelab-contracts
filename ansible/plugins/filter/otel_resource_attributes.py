@@ -12,6 +12,12 @@ options:
       - Mapping of label names to values.
     type: dict
     required: true
+  router:
+    description:
+      - The labels are for a router, which passes on the caller's value of each
+        label marked C("router": false). Such a label is refused here.
+    type: bool
+    default: false
 """
 
 EXAMPLES = r"""
@@ -46,12 +52,14 @@ from ansible.errors import AnsibleFilterError
 _LABELS_FILE = Path(__file__).resolve().parents[2] / "files" / "ai_telemetry_labels.json"
 
 
-def otel_resource_attributes(value: object) -> str:
+def otel_resource_attributes(value: object, router: bool = False) -> str:
     """Join validated labels into the value of OTEL_RESOURCE_ATTRIBUTES."""
     if not isinstance(value, Mapping):
         raise AnsibleFilterError("input must be a mapping of label names to values")
 
     known = json.loads(_LABELS_FILE.read_text(encoding="utf-8"))["resource_attributes"]
+    if router:
+        known = {name: rule for name, rule in known.items() if rule.get("router", True)}
     if unknown := sorted(str(name) for name in value if name not in known):
         raise AnsibleFilterError(f"unknown labels: {', '.join(unknown)}")
     if missing := [name for name, rule in known.items() if rule["required"] and name not in value]:

@@ -3,7 +3,7 @@
   block:
     - name: Render the labels
       ansible.builtin.set_fact:
-        rejected_labels: "{{ label_case.labels | otel_resource_attributes }}"
+        rejected_labels: "{{ label_case.labels | otel_resource_attributes(router=label_case.router | default(false)) }}"
 
     - name: Fail if the labels are accepted
       ansible.builtin.fail:

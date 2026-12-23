@@ -7,6 +7,8 @@ every AI tool sets. The names follow the
 
 - `resource_attributes` are start settings. `required` labels must be present,
   and a label with `values` accepts only those values.
+- A label with `"router": false` belongs to the caller. A router leaves it out
+  and passes on what the caller sent.
 - `span_attributes` are set per step by the tool or the router.
 
 ## Ansible filter
@@ -21,6 +23,8 @@ OTEL_RESOURCE_ATTRIBUTES: >-
        'langfuse.trace.tags': 'chat',
      } | dryvist.homelab.otel_resource_attributes }}
 ```
+
+A router uses `otel_resource_attributes(router=true)`.
 
 The filter fails on an unknown label, a missing required label, an empty value,
 or a value outside a fixed list. `OTEL_SERVICE_NAME` overrides `service.name`,

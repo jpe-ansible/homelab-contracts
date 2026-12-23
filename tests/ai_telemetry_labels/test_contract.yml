@@ -19,6 +19,14 @@
             == 'container.image.name=registry.example/app:1%2Ca%3Db,deployment.environment.name=production,'
             ~ 'host.name=example-host,langfuse.trace.tags=chat,service.name=example-app'
 
+    - name: A router renders without the kind of work
+      ansible.builtin.assert:
+        that:
+          - >-
+            (label_base | dict2items | rejectattr('key', 'eq', 'langfuse.trace.tags') | items2dict
+            | otel_resource_attributes(router=true))
+            == 'deployment.environment.name=production,host.name=example-host,service.name=example-app'
+
     - name: Labels outside the contract are refused
       ansible.builtin.include_tasks: refuse_case.yml
       loop:
@@ -26,6 +34,8 @@
         - { labels: { service.name: example-app }, refusal: "missing labels: host.name" }
         - { labels: "{{ label_base | combine({'host.name': ' '}) }}", refusal: "host.name must be a non-empty string" }
         - { labels: "{{ label_base | combine({'langfuse.trace.tags': 'misc'}) }}", refusal: "langfuse.trace.tags must be one of" }
+        - { labels: { service.name: a, host.name: b, deployment.environment.name: test }, refusal: "missing labels: langfuse.trace.tags" }
+        - { labels: "{{ label_base }}", router: true, refusal: "unknown labels: langfuse.trace.tags" }
       loop_control:
         loop_var: label_case
         label: "{{ label_case.refusal }}"
