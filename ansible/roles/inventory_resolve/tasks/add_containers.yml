@@ -1,0 +1,49 @@
+---
+# Adds the containers in `tofu_data` that belong to a group the consumer names
+# in `inventory_resolve_container_groups`. Contract: see README.md.
+
+- name: Find the containers that are ready for ssh
+  ansible.builtin.include_tasks: container_ssh_ready.yml
+
+- name: Add the containers of the requested groups
+  ansible.builtin.add_host:
+    name: "{{ item.key }}"
+    groups: "{{ ['lxc_containers'] + inventory_resolve_matched_groups }}"
+    # Over ssh a container answers at its own name, otherwise its node opens the connection.
+    ansible_connection: "{{ 'ssh' if inventory_resolve_over_ssh else 'community.proxmox.proxmox_pct_remote' }}"
+    ansible_host: >-
+      {{ item.value.fqdn | default(item.value.ip, true) if inventory_resolve_over_ssh
+         else (tofu_data.nodes[item.value.node] | default({})).role
+              | default(item.value.node, true) ~ '.' ~ tofu_data.domain }}
+    proxmox_vmid: "{{ item.value.vmid }}"
+    ansible_user: root
+    ansible_ssh_private_key_file: "{{ lookup('ansible.builtin.env', 'PROXMOX_SSH_KEY_PATH') }}"
+    container_ip: "{{ item.value.ip }}"
+  vars:
+    inventory_resolve_over_ssh: "{{ item.key in inventory_resolve_ssh_ready }}"
+    inventory_resolve_matched_groups: >-
+      {%- set matched = [] -%}
+      {%- for group, tags in inventory_resolve_container_groups.items()
+          if tags | difference(item.value.tags | default([], true)) | length == 0 -%}
+      {%- set _ = matched.append(group) -%}
+      {%- endfor -%}
+      {{ matched }}
+  loop: "{{ (tofu_data.containers | default({}, true)) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  changed_when: false
+  when:
+    - inventory_resolve_matched_groups | length > 0
+    # An application image runs neither sshd nor Python.
+    - "'oci-app' not in (item.value.tags | default([], true))"
+
+# A play on an empty group is skipped and the run still ends green.
+- name: Require a container in every requested group
+  ansible.builtin.assert:
+    that: inventory_resolve_empty_groups | length == 0
+    fail_msg: "No container carries the tags of: {{ inventory_resolve_empty_groups | join(', ') }}"
+    quiet: true
+  vars:
+    inventory_resolve_empty_groups: >-
+      {{ inventory_resolve_container_groups | difference(groups | dict2items
+         | rejectattr('value', 'equalto', []) | map(attribute='key')) }}
