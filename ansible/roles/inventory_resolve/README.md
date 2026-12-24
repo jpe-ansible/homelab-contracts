@@ -146,6 +146,35 @@ its declared node with `community.proxmox.proxmox_pct_remote`. Every host gets
 requested group without a container fails the run. The key file for both
 connections comes from the environment variable `PROXMOX_SSH_KEY_PATH`.
 
+## Virtual machines as inventory hosts
+
+`tasks_from: add_vms` turns the machines under `tofu_data.docker_vms` into
+hosts. The consumer names the groups it needs and the tags a machine must
+carry for each; a machine joins a group when it has all of them. It needs
+`tofu_data` and adds each match also to `docker_vms`.
+
+```yaml
+- name: Add the virtual machines this repository works with
+  ansible.builtin.include_role:
+    name: dryvist.homelab.inventory_resolve
+    tasks_from: add_vms
+  vars:
+    inventory_resolve_vm_groups:
+      build_farm: [builder]
+      data_frontend: [database, frontend]
+```
+
+A machine is reached at its `ip` over `ssh` unless its entry declares another
+`ansible_connection`, logs in as `debian`, and gets `container_ip` and
+`proxmox_vmid`. The key file comes from the environment variable
+`PROXMOX_SSH_KEY_PATH`. A requested group without a machine fails the run.
+
+When the run wrapper exports `SSH_KNOWN_HOSTS_FILE`, every added machine whose
+host vars carry a reviewed `ssh_host_key` is pinned into that per-run file with
+`ansible.builtin.known_hosts`, in check mode too; when the variable is empty
+there is no such file and the step is skipped. The controller needs
+`ssh-keygen` (OpenSSH client) for the pin.
+
 ## Is an apply owed?
 
 After loading the artifact, the role answers one more question: was this
