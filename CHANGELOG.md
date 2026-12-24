@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.112.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.112.1...v5.112.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** let the repair jobs write as the OpenHands App ([#578](https://github.com/jpe-ansible/homelab-contracts/issues/578)) ([49acb43](https://github.com/jpe-ansible/homelab-contracts/commit/49acb43d39b4d70c6036ce3a89287e5c2b6d0706))
+
 ## [5.112.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.112.0...v5.112.1) (2026-12-24)
 
 
