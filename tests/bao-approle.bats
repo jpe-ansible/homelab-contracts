@@ -158,7 +158,7 @@ teardown() {
   ! grep -Fq 'bao-token-fixture' "$FIXTURE_ARGV_LOG"
 }
 
-@test "gh-token prints only the installation token" {
+@test "gh-token prints only the installation token and keeps its login" {
   export BAO_TOKEN=bao-token-fixture
 
   run "$BAO_APPROLE" gh-token github-apps review
@@ -166,7 +166,8 @@ teardown() {
   [ "$status" -eq 0 ]
   [ "$output" = "github-installation-token-fixture" ]
   ! grep -Fq 'bao-token-fixture' "$FIXTURE_ARGV_LOG"
-  grep -Fq '/v1/auth/token/revoke-self' "$FIXTURE_ARGV_LOG"
+  run grep -F '/v1/auth/token/revoke-self' "$FIXTURE_ARGV_LOG"
+  [ "$status" -eq 1 ]
 }
 
 @test "gh-token reports OpenBao failures without printing a token" {
