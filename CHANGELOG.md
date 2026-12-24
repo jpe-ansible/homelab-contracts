@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.112.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.111.1...v5.112.0) (2026-12-24)
+
+
+### Features
+
+* **inventory_resolve:** add virtual machines as inventory hosts ([#573](https://github.com/jpe-ansible/homelab-contracts/issues/573)) ([3b34144](https://github.com/jpe-ansible/homelab-contracts/commit/3b34144d6aaa64c4d7e29f3289f7c80edfee96c1))
+
 ## [5.111.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.111.0...v5.111.1) (2026-12-23)
 
 
