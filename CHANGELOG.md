@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.112.4](https://github.com/jpe-ansible/homelab-contracts/compare/v5.112.3...v5.112.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **run-ansible:** move a clean checkout that is only behind forward ([#582](https://github.com/jpe-ansible/homelab-contracts/issues/582)) ([b0f9106](https://github.com/jpe-ansible/homelab-contracts/commit/b0f91069f274c43e4fafca369bbade3f0af2e8cc))
+
 ## [5.112.3](https://github.com/jpe-ansible/homelab-contracts/compare/v5.112.2...v5.112.3) (2026-12-24)
 
 
