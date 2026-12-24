@@ -144,9 +144,30 @@
         - openbao_secrets_domain_login_ok | bool
         - not (openbao_secrets_domain_isolated | bool)
       block:
+        # One task reads every path, because each looped item costs a module start. A path
+        # the lookup cannot read is left out here and goes to the next task.
+        - name: Read in one step the enabled paths of {{ openbao_domain.name }}
+          ansible.builtin.set_fact:
+            openbao_secrets_domain_direct_reads: >-
+              {%- set reads = [] -%}
+              {%- for item in openbao_secrets_domain_paths_to_read -%}
+                {%- set found = lookup('community.hashi_vault.vault_kv2_get',
+                      item.path if item is mapping else item,
+                      engine_mount_point=(item.get('mount', openbao_secrets_kv_mount)
+                                          if item is mapping else openbao_secrets_kv_mount),
+                      url=hostvars['localhost'].openbao_secrets_active_addr,
+                      auth_method='token', token=openbao_secrets_domain_token,
+                      validate_certs=openbao_secrets_validate_certs, errors='ignore') -%}
+                {%- if found is mapping and found.secret is defined -%}
+                  {%- set _ = reads.append({'item': item, 'secret': found.secret}) -%}
+                {%- endif -%}
+              {%- endfor -%}
+              {{ reads }}
+          no_log: true
+
         # Reads are never failed here. The classification below decides what a failed
         # read means, from the registered results.
-        - name: Read each enabled path of {{ openbao_domain.name }}
+        - name: Read each remaining path of {{ openbao_domain.name }}
           community.hashi_vault.vault_kv2_get:
             url: "{{ hostvars['localhost'].openbao_secrets_active_addr }}"
             auth_method: token
@@ -155,13 +176,30 @@
               {{ item.get('mount', openbao_secrets_kv_mount) if item is mapping else openbao_secrets_kv_mount }}
             path: "{{ item.path if item is mapping else item }}"
             validate_certs: "{{ openbao_secrets_validate_certs }}"
-          loop: "{{ openbao_secrets_domain_paths_to_read }}"
+          loop: >-
+            {{ openbao_secrets_domain_paths_to_read
+               | reject('in', openbao_secrets_domain_direct_reads | map(attribute='item') | list) | list }}
           loop_control:
             label: "{{ item.path if item is mapping else item }}"
-          register: openbao_secrets_domain_reads
+          register: openbao_secrets_domain_remaining_reads
           check_mode: false
           # Outcomes are classified from the registered msg (see classify_reads.yml).
           ignore_errors: true
+          no_log: true
+
+        # The listed order decides merge precedence, so both results go back into it.
+        - name: Restore the listed order in the reads of {{ openbao_domain.name }}
+          ansible.builtin.set_fact:
+            openbao_secrets_domain_reads:
+              results: >-
+                {%- set reads = [] -%}
+                {%- for item in openbao_secrets_domain_paths_to_read -%}
+                  {%- set _ = reads.append(
+                        (openbao_secrets_domain_direct_reads
+                         + openbao_secrets_domain_remaining_reads.results | default([]))
+                        | selectattr('item', 'equalto', item) | first) -%}
+                {%- endfor -%}
+                {{ reads }}
           no_log: true
 
         - name: Classify the reads of {{ openbao_domain.name }}
