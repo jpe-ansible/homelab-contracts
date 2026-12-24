@@ -72,3 +72,7 @@ inventory_resolve_fail_when_unresolved: true
 
 # Top-level keys the consumer requires in tofu_data (checked after load)
 inventory_resolve_required_keys: []
+
+# The per-run known_hosts file `add_vms` pins reviewed host keys into. The run
+# wrapper exports it; without one it is empty and nothing is pinned.
+inventory_resolve_known_hosts_file: "{{ lookup('ansible.builtin.env', 'SSH_KNOWN_HOSTS_FILE') }}"

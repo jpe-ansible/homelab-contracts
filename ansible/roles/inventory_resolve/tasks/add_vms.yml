@@ -38,8 +38,6 @@
     name: "{{ hostvars[item].ansible_host }}"
     key: "{{ hostvars[item].ansible_host }} {{ hostvars[item].ssh_host_key }}"
     state: present
-  vars:
-    inventory_resolve_known_hosts_file: "{{ lookup('ansible.builtin.env', 'SSH_KNOWN_HOSTS_FILE') }}"
   check_mode: false
   loop: >-
     {{ inventory_resolve_added_vms.results

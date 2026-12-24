@@ -50,20 +50,15 @@
       delegate_to: build-vm
       delegate_facts: true
 
-    # The run wrapper exports the pin file; a block carries the environment
-    # into the included tasks, which `include_role` itself cannot.
     - name: Add the virtual machines of two groups
-      environment:
-        SSH_KNOWN_HOSTS_FILE: "{{ vm_scratch.path }}/known_hosts"
-      block:
-        - name: Include the role
-          ansible.builtin.include_role:
-            name: inventory_resolve
-            tasks_from: add_vms
-          vars:
-            inventory_resolve_vm_groups:
-              build_farm: [builder]
-              data_frontend: [database, frontend]
+      ansible.builtin.include_role:
+        name: inventory_resolve
+        tasks_from: add_vms
+      vars:
+        inventory_resolve_known_hosts_file: "{{ vm_scratch.path }}/known_hosts"
+        inventory_resolve_vm_groups:
+          build_farm: [builder]
+          data_frontend: [database, frontend]
 
     - name: Require the groups, addresses and connections
       ansible.builtin.assert:
