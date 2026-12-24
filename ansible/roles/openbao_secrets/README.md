@@ -22,6 +22,10 @@ envs are unset, so an operator can migrate one domain at a time onto OpenBao
 while the rest keep resolving from env/SOPS (the `group_vars/all.yml` `{}`
 defaults guarantee the fallback resolves for every domain).
 
+One task reads all enabled paths of a domain through the `vault_kv2_get` lookup.
+Each path it cannot read goes to the `vault_kv2_get` module, whose error decides
+whether the path is skipped, reported or fails the domain.
+
 ## Alignment with `roles/openbao` (RBAC)
 
 The layout is aligned to what `roles/openbao` bootstraps — do not invent paths
@@ -207,9 +211,3 @@ stand-in for the KV v2 and token endpoints. It is not an OpenBao implementation.
   dependency in the controller environment (provided by the Nix dev shell —
   `nix-devenv#ansible-apps`).
 - `community.general` for the `random_string` lookup used by `seed_generated`.
-
-## Not yet live-validated
-
-Verify at the first bao-backed converge: each domain's AppRole login against
-the Traefik ingress, and that `vault_kv2_get` returns the expected field names
-once that domain's `secret/<path>` is seeded.
