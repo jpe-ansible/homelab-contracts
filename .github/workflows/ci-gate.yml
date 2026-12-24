@@ -91,7 +91,7 @@ jobs:
           ANSIBLE_ROLES_PATH=ansible/roles "$RUNNER_TEMP/contracts-gate/bin/ansible-playbook" -i localhost, "tests/$contract/test_contract.yml"
         done
         # The router tests against the newest contracts, so its push check runs on these first.
-        git clone --quiet --depth 1 https://github.com/dryvist/ansible-proxmox-ai.git "$RUNNER_TEMP/router"
+        git clone --quiet --depth 1 https://github.com/jpe-ansible/ansible-llm.git "$RUNNER_TEMP/router"
         cd "$RUNNER_TEMP/router"
         "$RUNNER_TEMP/contracts-gate/bin/ansible-galaxy" collection install --force -r requirements.yml
         "$RUNNER_TEMP/contracts-gate/bin/ansible-galaxy" collection install --force "$GITHUB_WORKSPACE/ansible"
