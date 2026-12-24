@@ -15,7 +15,8 @@ login reads credentials from the named 0600 files or BAO_APPROLE_ROLE_ID and BAO
 only the OpenBao client token. The address comes from --addr or BAO_ADDR. --follow-redirects lets curl follow HTTP
 redirects. FLOW_LOCK_API_MAX_TIME sets the login timeout in seconds (default 30).
 revoke-self reads BAO_TOKEN or one token from stdin.
-gh-token uses BAO_TOKEN to mint and print one GitHub installation token.
+gh-token uses BAO_TOKEN to mint and print one GitHub installation token. The GitHub token ends together with that
+login, so gh-token revokes BAO_TOKEN only when the request fails.
 login, revoke-self and gh-token require an https or loopback http BAO_ADDR.
 EOF
 }
@@ -205,7 +206,8 @@ gh_token() {
     return 22
   fi
   if github_token="$(jq -er '.data.token | select(type == "string" and length > 0)' <<<"$body" 2>/dev/null)"; then
-    revoke_gh_token "$addr" "$token" || true
+    # The login owns the lease of this GitHub token: revoking it would revoke the printed token too.
+    # It ends at its TTL.
     printf '%s\n' "$github_token"
   else
     printf 'no token in response for set %s\n' "$name" >&2
@@ -214,7 +216,7 @@ gh_token() {
   fi
 }
 
-# Revokes the caller's own token once a GitHub token request has finished, on success or failure.
+# Revokes the caller's own token after a GitHub token request that failed.
 revoke_gh_token() {
   local addr="$1" token="$2" response status
   if response="$(curl -sS --max-time "${BAO_APPROLE_API_MAX_TIME:-15}" -X POST \
