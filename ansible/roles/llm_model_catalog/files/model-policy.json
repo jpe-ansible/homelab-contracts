@@ -162,6 +162,12 @@
       "dossier": "ansible/roles/llm_model_catalog/files/dossiers/Qwen-Qwen3-6-27B.md"
     },
     {
+      "id": "mlx-community/GLM-OCR-bf16",
+      "upstream_id": "zai-org/GLM-OCR",
+      "upstream_created": "2026-01-30",
+      "dossier": "ansible/roles/llm_model_catalog/files/dossiers/ggml-org-GLM-OCR-GGUF.md"
+    },
+    {
       "id": "ggml-org/GLM-OCR-GGUF",
       "upstream_id": "zai-org/GLM-OCR",
       "upstream_created": "2026-01-30",

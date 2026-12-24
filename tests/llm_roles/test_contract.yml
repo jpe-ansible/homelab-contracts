@@ -165,6 +165,12 @@
           set.
       loop: "{{ llm_roles.hosts | list }}"
 
+    - name: Every host class keeps every on-demand model
+      ansible.builtin.assert:
+        that: llm_roles.hosts[item].swap == llm_roles.swap
+        fail_msg: Host class {{ item }} does not keep the shared on-demand models.
+      loop: "{{ llm_roles.hosts | list }}"
+
     - name: Negative - a role pointing at an unknown model must fail the check
       vars:
         map: >-

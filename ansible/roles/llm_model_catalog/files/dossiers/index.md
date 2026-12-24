@@ -87,6 +87,7 @@ without role assignments. Shared defaults cannot supply model-specific scores.
 * [MiMo V2.6 Distill Qwen 9B](XiaomiMiMo-MiMo-V2-6-Distill-Qwen-9B.md)
   Catalog artifact evidence (MLX 4-bit and bartowski Q4_K_M GGUF builds).
 * [Unlimited OCR](baidu-Unlimited-OCR.md) - Catalog artifact evidence.
+* [GLM-OCR](ggml-org-GLM-OCR-GGUF.md) - Catalog artifact evidence (MLX bf16 and Q8_0 GGUF builds).
 * [Laya typed decisions](convaiinnovations-laya-typed-decisions.md)
   Catalog artifact evidence.
 * [OpenDecider Nano](manjunathshiva-opendecider-nano.md) - Catalog artifact evidence.

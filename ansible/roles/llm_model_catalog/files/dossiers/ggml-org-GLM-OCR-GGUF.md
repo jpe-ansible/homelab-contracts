@@ -1,6 +1,6 @@
 ---
 type: Model Dossier
-title: "ggml-org/GLM-OCR-GGUF"
+title: "zai-org/GLM-OCR"
 description: "Upstream and artifact evidence for the shared model policy."
 timestamp: "2026-11-13T00:00:00Z"
 status: started
@@ -84,6 +84,35 @@ status: started
   [GGUF model page](https://huggingface.co/ggml-org/GLM-OCR-GGUF),
   observed 2026-11-13.
 
+### mlx-community/GLM-OCR-bf16
+
+- Artifact repository: `mlx-community/GLM-OCR-bf16`.
+  [Hub metadata](https://huggingface.co/api/models/mlx-community/GLM-OCR-bf16?blobs=true).
+- Artifact publisher: `mlx-community` (`author` in Hub metadata).
+  [Hub metadata](https://huggingface.co/api/models/mlx-community/GLM-OCR-bf16?blobs=true).
+- Immutable artifact revision: `24f15402e83baa0a80eeeaecf5480e172abc6f2e` (`sha`).
+  [Pinned files](https://huggingface.co/mlx-community/GLM-OCR-bf16/tree/24f15402e83baa0a80eeeaecf5480e172abc6f2e).
+- Artifact created date: 2026-02-03T12:04:19.000Z (`createdAt`),
+  [Hub metadata](https://huggingface.co/api/models/mlx-community/GLM-OCR-bf16?blobs=true),
+  observed 2026-12-24.
+- Evidence observed date: 2026-12-24,
+  [Hub metadata](https://huggingface.co/api/models/mlx-community/GLM-OCR-bf16?blobs=true).
+- Filename/shards and bytes, from the observed artifact revision:
+  - `model.safetensors`: 2214872319 bytes.
+  [Hub metadata](https://huggingface.co/api/models/mlx-community/GLM-OCR-bf16?blobs=true).
+- Upstream source revision: not published by the converter; Hub `base_model`
+  names `zai-org/GLM-OCR`.
+  [Hub metadata](https://huggingface.co/api/models/mlx-community/GLM-OCR-bf16?blobs=true),
+  observed 2026-12-24.
+- Quantization recipe: none; bfloat16 weights, as named by the repository.
+  [Hub metadata](https://huggingface.co/api/models/mlx-community/GLM-OCR-bf16?blobs=true),
+  observed 2026-12-24.
+- Calibration provenance: not applicable to unquantized weights.
+- Transformation: conversion to MLX from `zai-org/GLM-OCR`; other
+  transformations are UNVERIFIED.
+  [Hub metadata](https://huggingface.co/api/models/mlx-community/GLM-OCR-bf16?blobs=true),
+  observed 2026-12-24.
+
 ## 3. Runtime and memory
 
 - Tagged runtime/container revision: GLM-OCR support was merged into
@@ -133,7 +162,21 @@ status: started
   OmniDocBench V1.5 above; artifact-specific results are UNVERIFIED.
 - Settings, scaffold, and reasoning budget: UNVERIFIED.
 - Quant fidelity: UNVERIFIED.
-- Candidate/incumbent comparison: UNVERIFIED.
+- Candidate/incumbent comparison: 2026-12-24, own test of the MLX artifact
+  in oMLX at temperature 0. 20 synthetic labels and receipts (clean, skewed,
+  dark, blurred) were rendered twice, small in the frame and as 12-megapixel
+  close-ups. The score is exact fields of 96 and exact serial numbers of 12:
+
+  | Model | Small, fields / serials | Close-up, fields / serials |
+  | --- | --- | --- |
+  | `mlx-community/GLM-OCR-bf16` | 84 / 10 | 89 / 9 |
+  | `mlx-community/PaddleOCR-VL-1.8-bf16` | 69 / 4 | 87 / 8 |
+  | `openbmb/MiniCPM-OCR-1.0` | 70 / 4 | 80 / 6 |
+  | Xiaomi-OCR-0, 8-bit MLX | 70 / 4 | 85 / 7 |
+  | OXR-1.0, 8-bit MLX | 64 / 3 | not run |
+  | `mlx-community/Unlimited-OCR-2-8bit` | 62 / 3 | not run |
+
+  Synthetic pictures do not prove the same ranking on camera photos.
 - Expected results: UNVERIFIED.
 
 ## 5. Trial status

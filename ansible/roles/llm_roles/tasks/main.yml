@@ -51,8 +51,11 @@
       entry with max_parallel_requests:
       {{ (_llm_roles_projection | from_json).errors }}
 
+# The map lists on-demand models once; every host class gets the same list.
 - name: Publish the role map with catalog concurrency projected  # noqa: var-naming[no-role-prefix]
   ansible.builtin.set_fact:
     llm_roles: >-
       {{ _llm_roles_source | combine(
-           {'models': (_llm_roles_projection | from_json).models}, recursive=true) }}
+           {'models': (_llm_roles_projection | from_json).models,
+            'hosts': dict(_llm_roles_source.hosts | list
+                          | product([{'swap': _llm_roles_source.swap}]))}, recursive=true) }}
