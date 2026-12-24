@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.112.5](https://github.com/jpe-ansible/homelab-contracts/compare/v5.112.4...v5.112.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **openbao_secrets:** read in one step only on a Linux controller ([#584](https://github.com/jpe-ansible/homelab-contracts/issues/584)) ([9e07df5](https://github.com/jpe-ansible/homelab-contracts/commit/9e07df5a86413b5b8dbb8113855c0ee34a514990))
+
 ## [5.112.4](https://github.com/jpe-ansible/homelab-contracts/compare/v5.112.3...v5.112.4) (2026-12-24)
 
 
