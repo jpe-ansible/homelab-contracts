@@ -146,7 +146,7 @@
       block:
         # One task reads every path, because each looped item costs a module start. A path
         # the lookup cannot read is left out here and goes to the next task.
-        - name: Read the enabled paths of {{ openbao_domain.name }} in one step
+        - name: Read in one step the enabled paths of {{ openbao_domain.name }}
           ansible.builtin.set_fact:
             openbao_secrets_domain_direct_reads: >-
               {%- set reads = [] -%}
@@ -188,7 +188,7 @@
           no_log: true
 
         # The listed order decides merge precedence, so both results go back into it.
-        - name: Put the reads of {{ openbao_domain.name }} back into the listed order
+        - name: Restore the listed order in the reads of {{ openbao_domain.name }}
           ansible.builtin.set_fact:
             openbao_secrets_domain_reads:
               results: >-
