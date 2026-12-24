@@ -241,9 +241,32 @@
           - >-
             hostvars['localhost'].openbao_secrets_by_domain.one_step
             == {'literal_key': case4d_value, 'number_key': '007', 'present_key': 'present-value'}
-          - openbao_secrets_domain_remaining_reads.results | map(attribute='item.path') | list == ['apps/absent-optional']
+          - >-
+            openbao_secrets_domain_direct_reads | map(attribute='item') | list
+            == (['apps/literal', 'apps/present'] if lookup('ansible.builtin.pipe', 'uname') == 'Linux' else [])
           - case4d_state.json.log | selectattr('path', 'search', 'apps/literal$') | list | length == 1
           - case4d_state.json.log | selectattr('path', 'search', 'apps/present$') | list | length == 1
+        quiet: true
+
+- name: Case 4e - a controller other than Linux reads no path through the lookup
+  block:
+    - name: Case 4e - read the domain as a macOS controller
+      ansible.builtin.include_role:
+        name: openbao_secrets
+      vars:
+        openbao_secrets_controller_system: Darwin
+        openbao_secrets_domains:
+          - name: per_path
+            role_id_env: FAKE_READER_ROLE_ID
+            secret_id_env: FAKE_READER_SECRET_ID
+            paths: [apps/present]
+
+    - name: Case 4e - assert the value came from the task that reads each path
+      ansible.builtin.assert:
+        that:
+          - "hostvars['localhost'].openbao_secrets_by_domain.per_path == {'present_key': 'present-value'}"
+          - openbao_secrets_domain_direct_reads == []
+          - openbao_secrets_domain_remaining_reads.results | map(attribute='item') | list == ['apps/present']
         quiet: true
 
 # ---- host-group scoping ------------------------------------------------------------------
