@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.112.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.112.0...v5.112.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bao_approle_cli:** keep the login that owns a minted GitHub token ([#576](https://github.com/jpe-ansible/homelab-contracts/issues/576)) ([4e8b393](https://github.com/jpe-ansible/homelab-contracts/commit/4e8b39326a1e41152b6fff6eec5a6a0a131d35e7))
+
 ## [5.112.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.111.1...v5.112.0) (2026-12-24)
 
 
