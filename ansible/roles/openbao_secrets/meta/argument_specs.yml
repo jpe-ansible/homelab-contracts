@@ -17,6 +17,9 @@ argument_specs:
       openbao_secrets_validate_certs:
         type: bool
         description: Verify the OpenBao TLS certificate.
+      openbao_secrets_controller_system:
+        type: str
+        description: Kernel name of the controller. Only on Linux does one task read all paths of a domain.
       openbao_secrets_domains:
         type: list
         elements: dict

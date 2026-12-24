@@ -23,6 +23,8 @@ openbao_secrets_bao_addr: >-
 # TLS terminates at the OpenBao Traefik ingress (a real cert), so verify by
 # default; override only for a direct-to-node http bootstrap endpoint.
 openbao_secrets_validate_certs: true
+# Kernel name of the controller. Only on Linux does one task read all paths of a domain.
+openbao_secrets_controller_system: "{{ lookup('ansible.builtin.pipe', 'uname') }}"
 openbao_secrets_kv_mount: "{{ lookup('env', 'SECRET_STORE_KV_MOUNT') | default('secret', true) }}"
 # Client failover across the OpenBao nodes: probe an ordered candidate list and
 # use the first reachable endpoint. See README for the full ordering + rationale.

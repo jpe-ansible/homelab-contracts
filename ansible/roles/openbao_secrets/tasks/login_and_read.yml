@@ -145,12 +145,14 @@
         - not (openbao_secrets_domain_isolated | bool)
       block:
         # One task reads every path, because each looped item costs a module start. A path
-        # the lookup cannot read is left out here and goes to the next task.
+        # the lookup cannot read is left out here and goes to the next task. Only a Linux
+        # controller reads here: macOS stops a forked worker that opens a connection.
         - name: Read in one step the enabled paths of {{ openbao_domain.name }}
           ansible.builtin.set_fact:
             openbao_secrets_domain_direct_reads: >-
               {%- set reads = [] -%}
-              {%- for item in openbao_secrets_domain_paths_to_read -%}
+              {%- for item in openbao_secrets_domain_paths_to_read
+                    if openbao_secrets_controller_system == 'Linux' -%}
                 {%- set found = lookup('community.hashi_vault.vault_kv2_get',
                       item.path if item is mapping else item,
                       engine_mount_point=(item.get('mount', openbao_secrets_kv_mount)
