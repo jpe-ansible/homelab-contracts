@@ -1,0 +1,56 @@
+---
+# A consumer gets the virtual machines of the groups it names, an empty tag list
+# takes all of them, and a group without a machine stops the run.
+#
+# Run (CI does): ANSIBLE_ROLES_PATH=ansible/roles ansible-playbook --check \
+#   -i localhost, tests/inventory_resolve/add_vms.yml
+
+- name: Only the virtual machines of the requested groups are added
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    tofu_data:
+      vms:
+        desktop: {vmid: 200, ip: 192.0.2.10, ansible_connection: ssh, tags: [docker]}
+      docker_vms:
+        runner: {vmid: 201, ip: 192.0.2.11, ansible_connection: ssh, tags: [docker, runner]}
+        untagged: {vmid: 202, ip: 192.0.2.12}
+  tasks:
+    - name: Add the virtual machines of two groups
+      ansible.builtin.include_role:
+        name: inventory_resolve
+        tasks_from: add_vms
+      vars:
+        inventory_resolve_vm_groups:
+          docker_vms: []
+          runner_group: [docker, runner]
+
+    - name: Require the groups, addresses and connections
+      ansible.builtin.assert:
+        that:
+          - groups.docker_vms | sort == ['runner', 'untagged']
+          - groups.runner_group == ['runner']
+          - "'desktop' not in groups.all"
+          - hostvars.runner.ansible_host == '192.0.2.11'
+          - hostvars.runner.ansible_user == 'debian'
+          - hostvars.runner.proxmox_vmid | int == 201
+          - hostvars.untagged.ansible_connection == 'ssh'
+
+    - name: Ask for a group that no virtual machine belongs to
+      block:
+        - name: Add a group whose tags no virtual machine carries
+          ansible.builtin.include_role:
+            name: inventory_resolve
+            tasks_from: add_vms
+          vars:
+            inventory_resolve_vm_groups:
+              missing_group: [runner, gpu]
+      rescue:
+        - name: Record that the run stopped
+          ansible.builtin.set_fact:
+            stopped_on_empty_group: "{{ 'missing_group' in ansible_failed_result.msg }}"
+
+    - name: Require the stop
+      ansible.builtin.assert:
+        that: stopped_on_empty_group | default(false)

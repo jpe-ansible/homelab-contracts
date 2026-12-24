@@ -146,6 +146,27 @@ its declared node with `community.proxmox.proxmox_pct_remote`. Every host gets
 requested group without a container fails the run. The key file for both
 connections comes from the environment variable `PROXMOX_SSH_KEY_PATH`.
 
+## Virtual machines as inventory hosts
+
+`tasks_from: add_vms` does the same for the machines in `tofu_data.docker_vms`.
+A machine joins a group when it has all of its tags; an empty list takes every
+machine of that map.
+
+```yaml
+- name: Add the virtual machines this repository works with
+  ansible.builtin.include_role:
+    name: dryvist.homelab.inventory_resolve
+    tasks_from: add_vms
+  vars:
+    inventory_resolve_vm_groups:
+      docker_vms: []
+      runner_group: [runner]
+```
+
+Each host is reached over its declared connection, ssh by default, as `debian`
+with the key file from `PROXMOX_SSH_KEY_PATH`, and gets `proxmox_vmid`. A
+requested group without a machine fails the run.
+
 ## Is an apply owed?
 
 After loading the artifact, the role answers one more question: was this
