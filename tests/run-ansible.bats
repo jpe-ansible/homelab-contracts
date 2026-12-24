@@ -426,17 +426,45 @@ with_origin() {
   [ "$status" -eq 0 ]
 }
 
-@test "the checkout guard refuses a checkout that is behind origin" {
+# Leave the checkout one commit behind origin; the missing commit changes file $1.
+one_commit_behind() {
   static_key
   with_origin
-  printf 'second\n' >> tracked.txt
-  git -C "$REPO" -c user.name=test -c user.email=test@example.test commit -q -a -m second
+  printf 'second\n' >> "$1"
+  git -C "$REPO" add "$1"
+  git -C "$REPO" -c user.name=test -c user.email=test@example.test commit -q -m second
   git -C "$REPO" push -q origin main
   git -C "$REPO" reset -q --hard HEAD~1
   export RUN_ANSIBLE_CHECKOUT_GUARD=1
+}
+
+@test "the checkout guard moves a clean checkout that is only behind forward and runs" {
+  one_commit_behind tracked.txt
+  run "$RUN_ANSIBLE" site.yml
+  [ "$status" -eq 0 ]
+  [ "$(git -C "$REPO" rev-parse HEAD)" = "$(git -C "$REPO" rev-parse origin/main)" ]
+  [ -s "$FIXTURE_RUN_LOG" ]
+}
+
+@test "the checkout guard refuses a checkout behind a changed requirements file" {
+  one_commit_behind requirements.yml
   run "$RUN_ANSIBLE" site.yml
   [ "$status" -eq 1 ]
   [[ $output == *"1 behind, 0 ahead"* ]]
+  [ ! -s "$FIXTURE_RUN_LOG" ]
+}
+
+@test "the checkout guard refuses a checkout that is behind with tracked edits or has its own commit" {
+  one_commit_behind tracked.txt
+  printf 'edit\n' >> tracked.txt
+  run "$RUN_ANSIBLE" site.yml
+  [ "$status" -eq 1 ]
+  [[ $output == *"1 behind, 0 ahead"* ]]
+  git -C "$REPO" -c user.name=test -c user.email=test@example.test commit -q -a -m own
+  run "$RUN_ANSIBLE" site.yml
+  [ "$status" -eq 1 ]
+  [[ $output == *"1 behind, 1 ahead"* ]]
+  [ ! -s "$FIXTURE_RUN_LOG" ]
 }
 
 @test "RUN_ANSIBLE_PIN_FILE checks out the pinned commit into the pin directory" {

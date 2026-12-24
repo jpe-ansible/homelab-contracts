@@ -34,7 +34,8 @@
 #   RUN_ANSIBLE_SSH_AGENT=1            load PROXMOX_SSH_PRIVATE_KEY into a private ssh-agent
 #   RUN_ANSIBLE_MERGE_KNOWN_HOSTS=1    also merge the pinned host keys into ~/.ssh/known_hosts
 #   RUN_ANSIBLE_REVOKE_ATTEMPTS=N      attempts to revoke the runner's token (default 1)
-#   RUN_ANSIBLE_CHECKOUT_GUARD=1       refuse a checkout that differs from origin or has tracked edits
+#   RUN_ANSIBLE_CHECKOUT_GUARD=1       refuse a checkout that differs from origin or has tracked edits; one that is only
+#                                      behind moves forward first, unless a requirements file differs
 #   RUN_ANSIBLE_PIN_FILE=PATH          check out the commit named in PATH (repo-relative, one 40-hex SHA)
 #   RUN_ANSIBLE_PIN_DIR=PATH           pinned checkout location (repo-relative)
 #   RUN_ANSIBLE_PIN_URL=URL            remote the pinned checkout is cloned from
@@ -283,6 +284,13 @@ check_checkout() {
     if [[ $local_sha != "$remote_sha" ]]; then
       behind=$(git -C "$REPO_ROOT" rev-list --count "$local_sha..$remote_sha")
       ahead=$(git -C "$REPO_ROOT" rev-list --count "$remote_sha..$local_sha")
+      # The collections are installed before this point, so a change of a requirements file still refuses.
+      if [[ $ahead == 0 && -z $(git -C "$REPO_ROOT" status --porcelain --untracked-files=no) ]] &&
+        git -C "$REPO_ROOT" diff --quiet "$local_sha" "$remote_sha" -- ':(glob)**/*requirements*' &&
+        git -C "$REPO_ROOT" merge --quiet --ff-only "$remote_sha"; then
+        echo "Moved the checkout forward to origin/$branch ($behind commits, now $remote_sha)."
+        return 0
+      fi
       echo "ERROR: checkout does not match origin/$branch ($behind behind, $ahead ahead); refusing to run." >&2
       echo "  local:  $local_sha" >&2
       echo "  remote: $remote_sha" >&2
