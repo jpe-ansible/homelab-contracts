@@ -135,20 +135,18 @@ check-jsonschema --schemafile tests/apps_catalog/invalid.schema.json tests/apps_
 ## Model ID ownership scan
 
 Consumer repositories can call the shared workflow to reject model IDs copied
-outside their model catalog, policy, and role-map files. List those SSOT paths
-and intentional history paths as newline-separated globs; `catalog_ref`
-defaults to the floating `v5` release tag.
+outside their model catalog, policy, and role-map files. List those files and
+intentional history paths in `exempt_globs`, one glob per line.
 
 ```yaml
 jobs:
-  model-id-contract:
-    uses: jpe-ansible/homelab-contracts/.github/workflows/model-id-retype-scan.yml@v5
+  model-literal-scan:
+    uses: jpe-ansible/homelab-contracts/.github/workflows/model-literal-scan.yml@v5
     with:
-      ssot_globs: |
+      exempt_globs: |
         config/model-catalog.json
         config/model-policy.json
         config/model-roles.json
-      exempt_globs: |
         docs/model-history/**
         CHANGELOG.md
 ```
