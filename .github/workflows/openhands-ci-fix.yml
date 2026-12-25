@@ -22,8 +22,9 @@ on:
 permissions: {}
 
 jobs:
+  # The coding loop repairs its own pull requests, on branches that begin with openhands/vikunja-.
   ci-fix:
-    if: github.event_name == 'workflow_run' && vars.AI_AGENT_CI_FIX_ENABLED == 'true' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository
+    if: github.event_name == 'workflow_run' && vars.AI_AGENT_CI_FIX_ENABLED == 'true' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository && !startsWith(github.event.workflow_run.head_branch, 'openhands/vikunja-')
     permissions:
       actions: read
       contents: write
