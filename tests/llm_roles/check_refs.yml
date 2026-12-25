@@ -24,7 +24,7 @@
 - name: Every host resident/swap entry and role override names a declared model
   ansible.builtin.assert:
     that:
-      - (item.value.resident + item.value.swap) | difference(map.models.keys() | list) | length == 0
+      - (item.value.resident + map.swap) | difference(map.models.keys() | list) | length == 0
       - item.value.roles | default({}) | dict2items | rejectattr('value.model', 'none')
         | rejectattr('value.model', 'in', map.models.keys() | list) | list | length == 0
     fail_msg: "host class {{ item.key }} references an unknown model"

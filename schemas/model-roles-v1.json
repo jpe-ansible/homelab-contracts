@@ -2,9 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/dryvist/homelab-contracts/schemas/model-roles-v1.json",
   "title": "dryvist LLM model-role map contract",
-  "description": "schema_version 1.x. Shape of ansible/roles/llm_roles/files/model-roles.json: models by catalog key, roles bound to a model key with an egress policy, and per-host-class resident/swap sets. Host keys are classes, never hostnames. Cross-references (role.model and hosts.*.resident/swap name a declared model) are asserted by tests/llm_roles/test_contract.yml.",
+  "description": "schema_version 1.x. Shape of ansible/roles/llm_roles/files/model-roles.json: models by catalog key, roles bound to a model key with an egress policy, the on-demand (swap) models every host class keeps, and per-host-class resident sets. Host keys are classes, never hostnames. Cross-references (role.model, swap and hosts.*.resident name a declared model) are asserted by tests/llm_roles/test_contract.yml.",
   "type": "object",
-  "required": ["schema_version", "models", "roles", "hosts"],
+  "required": ["schema_version", "models", "roles", "swap", "hosts"],
   "additionalProperties": false,
   "properties": {
     "schema_version": { "type": "string", "pattern": "^1\\.\\d+\\.\\d+$" },
@@ -19,6 +19,12 @@
       "minProperties": 1,
       "propertyNames": { "$ref": "#/$defs/key" },
       "additionalProperties": { "$ref": "#/$defs/role" }
+    },
+    "swap": {
+      "description": "Models loaded on demand. Every host class keeps all of them.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/key" },
+      "uniqueItems": true
     },
     "hosts": {
       "type": "object",
@@ -52,11 +58,10 @@
     },
     "host": {
       "type": "object",
-      "required": ["resident", "swap"],
+      "required": ["resident"],
       "additionalProperties": false,
       "properties": {
         "resident": { "type": "array", "items": { "$ref": "#/$defs/key" }, "uniqueItems": true },
-        "swap": { "type": "array", "items": { "$ref": "#/$defs/key" }, "uniqueItems": true },
         "roles": {
           "description": "Optional per-class role override.",
           "type": "object",

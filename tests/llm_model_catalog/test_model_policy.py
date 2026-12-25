@@ -102,10 +102,10 @@ def validate_policy(policy, catalog, role_map, root=ROOT, *, today=None):
         coverage(identity(model["id"]))
 
     assignments = list(role_map["roles"].values())
+    assignments.extend({"model": key} for key in role_map.get("swap", []))
     for host in role_map["hosts"].values():
         assignments.extend(host.get("roles", {}).values())
-        for selection in ("resident", "swap"):
-            assignments.extend({"model": key} for key in host.get(selection, []))
+        assignments.extend({"model": key} for key in host.get("resident", []))
     for assignment in assignments:
         key = assignment["model"]
         if key is None:
@@ -267,12 +267,13 @@ class PolicyRegressionTest(unittest.TestCase):
     def select_model(self, selection):
         self.roles["roles"] = {}
         self.roles["hosts"] = {"server": {}}
+        self.roles["swap"] = ["active"] if selection == "swap" else []
         assignment = {"default": {"model": "active"}}
         if selection == "global":
             self.roles["roles"] = assignment
         elif selection == "override":
             self.roles["hosts"]["server"]["roles"] = assignment
-        else:
+        elif selection == "resident":
             self.roles["hosts"]["server"][selection] = ["active"]
 
     def test_default_clock_uses_today_in_utc(self):
@@ -353,12 +354,13 @@ class PolicyRegressionTest(unittest.TestCase):
     def test_host_resident_and_swap_use_role_eligibility(self):
         for selection in ("resident", "swap"):
             with self.subTest(selection=selection):
-                self.roles["hosts"] = {"server": {selection: ["active"]}}
+                self.select_model(selection)
+                holder = self.roles if selection == "swap" else self.roles["hosts"]["server"]
                 self.check()
                 for key, message in (("old", "denied role model"),
                                      ("absent", "unknown role model")):
                     self.roles["models"]["old"] = {"id": "example/old"}
-                    self.roles["hosts"]["server"][selection] = [key]
+                    holder[selection] = [key]
                     with self.assertRaisesRegex(ValueError, message):
                         self.check()
 
