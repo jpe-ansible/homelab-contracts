@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.113.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.113.1...v5.113.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **openbao_secrets:** fail the play on undeclared named paths under ansible-core 2.22 ([#593](https://github.com/jpe-ansible/homelab-contracts/issues/593)) ([260ae15](https://github.com/jpe-ansible/homelab-contracts/commit/260ae15b55c2753c32829a4b977bf8e5c89e3d0a))
+
 ## [5.113.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.113.0...v5.113.1) (2026-12-25)
 
 
