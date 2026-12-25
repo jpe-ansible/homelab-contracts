@@ -3,5 +3,5 @@ terraform {
 }
 
 locals {
-  names = jsondecode(file("${path.module}/../../../schemas/groups-v1.json")).enum
+  names = jsondecode(file("${path.module}/../../../schemas/groups-v1.json")).oneOf[*].const
 }

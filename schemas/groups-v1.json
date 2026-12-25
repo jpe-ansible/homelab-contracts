@@ -2,24 +2,88 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jpe-ansible/homelab-contracts/schemas/groups-v1.json",
   "title": "Homelab group",
-  "description": "The one list of group names. A group says what a thing is and who changes it; the same word is used in every system. automation holds workflow builders such as n8n, not Ansible or smart home.",
+  "description": "The one list of groups. A group says what a thing is and who changes it; the same word is used in every system. automation holds workflow builders such as n8n, not Ansible or smart home.",
   "type": "string",
-  "enum": [
-    "proxmox",
-    "networking",
-    "security",
-    "database",
-    "storage",
-    "cicd",
-    "observability",
-    "productivity",
-    "llm",
-    "hermes",
-    "agents",
-    "automation",
-    "media",
-    "smarthome",
-    "business",
-    "workstation"
+  "oneOf": [
+    {
+      "const": "proxmox",
+      "title": "Proxmox",
+      "description": "Proxmox nodes, their hardware, guest images and templates, and remote consoles"
+    },
+    {
+      "const": "networking",
+      "title": "Networking",
+      "description": "Switches, access points, routing, name service, web entrances and mail relay"
+    },
+    {
+      "const": "security",
+      "title": "Security",
+      "description": "The secret store, sign-in, certificates, and who may read or change what"
+    },
+    {
+      "const": "database",
+      "title": "Database",
+      "description": "Shared database clusters, key-value stores and vector stores"
+    },
+    {
+      "const": "storage",
+      "title": "Storage",
+      "description": "Pools and drives, object storage, backup servers and archives"
+    },
+    {
+      "const": "cicd",
+      "title": "CI/CD",
+      "description": "GitHub settings, shared workflows, runners, deployment tools, registries and caches"
+    },
+    {
+      "const": "observability",
+      "title": "Observability",
+      "description": "Logs, metrics, traces, alerts, status pages and dashboards"
+    },
+    {
+      "const": "productivity",
+      "title": "Productivity",
+      "description": "Apps that track work, incidents and things, home pages and notifications"
+    },
+    {
+      "const": "llm",
+      "title": "LLM",
+      "description": "What runs a language model or leads to one: serving, router, gateways, chat, evals"
+    },
+    {
+      "const": "hermes",
+      "title": "Hermes",
+      "description": "Hermes agents, their web page and their memory"
+    },
+    {
+      "const": "agents",
+      "title": "Agents",
+      "description": "Coding agents, their sandboxes, instructions, skills and plugins"
+    },
+    {
+      "const": "automation",
+      "title": "Automation",
+      "description": "Workflow builders such as n8n, and what reads documents and web pages for them"
+    },
+    {
+      "const": "media",
+      "title": "Media",
+      "description": "Film, music, books and photos"
+    },
+    {
+      "const": "smarthome",
+      "title": "Smart home",
+      "description": "Home automation, voice, lights and printing"
+    },
+    {
+      "const": "business",
+      "title": "Business",
+      "description": "Apps that run a business, such as customer records and trading"
+    },
+    {
+      "const": "workstation",
+      "title": "Workstation",
+      "description": "Macs, Windows desktops and their Nix configuration"
+    }
   ]
 }
