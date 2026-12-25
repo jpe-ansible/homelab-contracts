@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.113.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.113.0...v5.113.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ci:** leave coding loop branches to the loop ([#591](https://github.com/jpe-ansible/homelab-contracts/issues/591)) ([6332c04](https://github.com/jpe-ansible/homelab-contracts/commit/6332c04fb3496599978f1ea91d39b4290efd2910))
+
 ## [5.113.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.112.5...v5.113.0) (2026-12-25)
 
 
