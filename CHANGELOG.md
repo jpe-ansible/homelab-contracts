@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.113.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.112.5...v5.113.0) (2026-12-25)
+
+
+### Features
+
+* **llm_roles:** share on-demand models across host classes ([#588](https://github.com/jpe-ansible/homelab-contracts/issues/588)) ([454c201](https://github.com/jpe-ansible/homelab-contracts/commit/454c201f50c4395cdc5a62c94560220dcbb4d7a5))
+
 ## [5.112.5](https://github.com/jpe-ansible/homelab-contracts/compare/v5.112.4...v5.112.5) (2026-12-24)
 
 
