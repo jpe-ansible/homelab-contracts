@@ -120,3 +120,87 @@
           - case_outcome == 'failed'
           - "'exactly one is required' in case26_msg"
         quiet: true
+
+- name: Case 27 - an undeclared named path next to a declared path fails the play and publishes nothing
+  block:
+    - name: Case 27 - reset the request log
+      ansible.builtin.uri:
+        url: "{{ fake_addr }}/_test/log-reset"
+        method: POST
+        status_code: [200]
+
+    - name: Case 27 - expect the read to fail
+      block:
+        - name: Case 27 - read a domain with one declared and one undeclared named path
+          ansible.builtin.include_role:
+            name: openbao_secrets
+          vars:
+            openbao_secrets_arrangement_role_id: reader
+            openbao_secrets_arrangement_secret_id: reader-secret
+            openbao_secrets_domains:
+              - name: mixed
+                role_id_env: FAKE_READER_ROLE_ID
+                secret_id_env: FAKE_READER_SECRET_ID
+                paths:
+                  - {service: example-chat, instance: example-bot, access: rw}
+                  - {service: example-chat, instance: nobody, access: rw}
+
+        - name: Case 27 - record an unexpected pass
+          ansible.builtin.set_fact:
+            case_outcome: passed
+      rescue:
+        - name: Case 27 - record the expected failure
+          ansible.builtin.set_fact:
+            case_outcome: failed
+            case27_msg: "{{ ansible_failed_result.msg | default('') }}"
+
+        - name: Case 27 - read the request log state
+          ansible.builtin.uri:
+            url: "{{ fake_addr }}/_test/state"
+            return_content: true
+          register: case27_state
+
+    - name: Case 27 - assert the play failed and no declared path was read
+      ansible.builtin.assert:
+        that:
+          - case_outcome == 'failed'
+          - "'exactly one is required' in case27_msg"
+          - "'mixed' not in hostvars['localhost'].openbao_secrets_by_domain"
+          - >-
+            case27_state.json.log | map(attribute='path')
+            | select('search', 'example-chat') | list | length == 0
+        quiet: true
+
+- name: Case 28 - a named config path declared in two zones fails the play
+  block:
+    - name: Case 28 - expect the read to fail
+      block:
+        - name: Case 28 - read a named path whose pair is declared twice
+          ansible.builtin.include_role:
+            name: openbao_secrets
+          vars:
+            openbao_secrets_arrangement_services:
+              - {zone: ext-saas, service: example-chat, instances: [example-bot]}
+              - {zone: int, service: example-chat, instances: [example-bot]}
+            openbao_secrets_domains:
+              - name: ambiguous
+                role_id_env: FAKE_READER_ROLE_ID
+                secret_id_env: FAKE_READER_SECRET_ID
+                paths:
+                  - {service: example-chat, instance: example-bot, access: rw, config: true}
+
+        - name: Case 28 - record an unexpected pass
+          ansible.builtin.set_fact:
+            case_outcome: passed
+      rescue:
+        - name: Case 28 - record the expected failure
+          ansible.builtin.set_fact:
+            case_outcome: failed
+            case28_msg: "{{ ansible_failed_result.msg | default('') }}"
+
+    - name: Case 28 - assert the play failed and named the zone rule
+      ansible.builtin.assert:
+        that:
+          - case_outcome == 'failed'
+          - "'2 zones' in case28_msg"
+        quiet: true

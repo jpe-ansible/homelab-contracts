@@ -69,3 +69,19 @@
         {%- set _ = out.append(domain | combine({'paths': paths})) -%}
       {%- endfor -%}
       {{ out }}
+
+# ansible-core 2.22 drops a named path whose filter refuses (an undeclared zone/service
+# pair) instead of failing the play, and keeps the paths that resolve, so the loop above
+# cannot be the only check. This top-level map pipeline raises the refusal on both
+# versions, before any read or publish, with the message that names the pair.
+- name: Refuse a named path the arrangement does not declare
+  ansible.builtin.set_fact:
+    openbao_secrets_named_resolved: >-
+      {{ openbao_secrets_domains | map(attribute='paths') | flatten
+         | select('mapping') | selectattr('service', 'defined')
+         | map('dict2items')
+         | map('selectattr', 'key', 'in',
+               ['zone', 'service', 'instance', 'access', 'scope', 'config'])
+         | map('items2dict')
+         | map('dryvist.homelab.secret_path', form='path',
+               services=openbao_secrets_arrangement_services) | list }}
