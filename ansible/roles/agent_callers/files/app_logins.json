@@ -9,7 +9,7 @@
   "apps": {
     "vikunja": {
       "credential": "password",
-      "agents": ["read", "write", "clerk", "workstation", "hermes", "pepper", "untrusted", "machines", "jobs", "inbox", "acceptance", "triage", "nightly", "windows", "openhands"]
+      "agents": ["read", "write", "clerk", "workstation", "hermes", "pepper", "untrusted", "machines", "jobs", "inbox", "acceptance", "triage", "nightly", "windows", "openhands", "loop"]
     },
     "zammad": {
       "credential": "generated",

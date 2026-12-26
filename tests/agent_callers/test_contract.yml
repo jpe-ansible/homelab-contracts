@@ -136,4 +136,6 @@
           - _by_tier['zammad-clerk'].token_field == 'ZAMMAD_CLERK_TOKEN'
           - _by_tier['zammad-write'].token_field == 'ZAMMAD_AGENT_WRITE_TOKEN'
           - not _by_tier['vikunja-hermes'].caller
+          - "'vikunja-loop' in _by_tier"
+          - not _by_tier['vikunja-loop'].caller
         fail_msg: An app login's leaf, login leaf or field names drifted from the convention.
