@@ -95,9 +95,21 @@ class CriblEdgeUpgrade(unittest.TestCase):
             i for i, task in enumerate(stop_block)
             if task.get("name") == "Back up local/ before upgrading"
         )
+        backup = stop_block[backup_index]
+        archive = backup["community.general.archive"]
+        self.assertEqual(archive["path"], "{{ cribl_edge_install_dir }}/local")
+        self.assertEqual(archive["dest"], "{{ _cribl_edge_backup_path }}")
+        self.assertEqual(archive["format"], "gz")
+        self.assertEqual(archive["mode"], "0600")
+        self.assertNotIn(
+            "Set Cribl Edge local backup permissions",
+            [task.get("name") for task in stop_block],
+        )
         extract = _find(stop_block, "Extract the new version over the existing Cribl Edge install")
+        download = _find(stop_block, "Download the catalog Cribl Edge tarball with checksum verification")
         self.assertLess(stop_index, backup_index)
-        self.assertIn("local", stop_block[backup_index]["ansible.builtin.command"]["argv"])
+        self.assertEqual(download["register"], "cribl_edge_upgrade_download")
+        self.assertIn("ansible_check_mode and cribl_edge_upgrade_download is changed", extract["when"])
         self.assertEqual(extract["ansible.builtin.unarchive"]["dest"], "{{ cribl_edge_install_dir | dirname }}")
         destructive = [
             task for task in stop_block
@@ -115,8 +127,10 @@ class CriblEdgeUpgrade(unittest.TestCase):
         verify = _find(stop_block, "Verify Cribl Edge reports the catalog version")
         self.assertEqual(start["ansible.builtin.systemd"]["state"], "started")
         self.assertEqual(health["ansible.builtin.uri"]["status_code"], [200])
+        self.assertEqual(health["when"], "not ansible_check_mode")
         self.assertIn("cribl_edge_version", str(verify["ansible.builtin.assert"]["that"]))
-        self.assertIn("check_mode", version)
+        self.assertEqual(version["when"], "not ansible_check_mode")
+        self.assertEqual(verify["when"], "not ansible_check_mode")
 
     def test_failure_restarts_then_fails(self):
         rescue = self.replace_block.get("rescue", [])

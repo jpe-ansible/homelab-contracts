@@ -85,19 +85,10 @@
             state: stopped
 
         - name: Back up local/ before upgrading
-          ansible.builtin.command:
-            argv:
-              - tar
-              - -czf
-              - "{{ _cribl_edge_backup_path }}"
-              - -C
-              - "{{ cribl_edge_install_dir }}"
-              - local
-          changed_when: true
-
-        - name: Set Cribl Edge local backup permissions
-          ansible.builtin.file:
-            path: "{{ _cribl_edge_backup_path }}"
+          community.general.archive:
+            path: "{{ cribl_edge_install_dir }}/local"
+            dest: "{{ _cribl_edge_backup_path }}"
+            format: gz
             mode: "0600"
 
         - name: Download the catalog Cribl Edge tarball with checksum verification
@@ -106,6 +97,7 @@
             dest: /tmp/cribl-edge-upgrade.tgz
             checksum: "sha256:{{ cribl_edge_tarball_url }}.sha256"
             mode: "0644"
+          register: cribl_edge_upgrade_download
 
         - name: Extract the new version over the existing Cribl Edge install
           ansible.builtin.unarchive:
@@ -114,7 +106,7 @@
             remote_src: true
             owner: "{{ cribl_edge_user }}"
             group: "{{ cribl_edge_group }}"
-          when: not ansible_check_mode
+          when: not (ansible_check_mode and cribl_edge_upgrade_download is changed)
 
         - name: Start Cribl Edge after upgrading
           ansible.builtin.systemd:
@@ -133,6 +125,7 @@
           retries: 24
           delay: 5
           changed_when: false
+          when: not ansible_check_mode
 
         - name: Read the Cribl Edge version after upgrading
           ansible.builtin.command:
