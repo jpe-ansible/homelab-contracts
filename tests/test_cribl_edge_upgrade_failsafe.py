@@ -129,6 +129,8 @@ class CriblEdgeUpgrade(unittest.TestCase):
         self.assertEqual(health["ansible.builtin.uri"]["status_code"], [200])
         self.assertEqual(health["when"], "not ansible_check_mode")
         self.assertIn("cribl_edge_version", str(verify["ansible.builtin.assert"]["that"]))
+        # Conditionals do not auto-escape backslashes, so the group reference is doubled.
+        self.assertIn(r"'\\1'", " ".join(verify["ansible.builtin.assert"]["that"]))
         self.assertEqual(version["when"], "not ansible_check_mode")
         self.assertEqual(verify["when"], "not ansible_check_mode")
 
