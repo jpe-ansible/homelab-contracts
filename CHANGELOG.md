@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.115.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.115.0...v5.115.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **agent_callers:** give the Pepper caller a gateway key ([#599](https://github.com/jpe-ansible/homelab-contracts/issues/599)) ([d122c75](https://github.com/jpe-ansible/homelab-contracts/commit/d122c75e29426b02352750c15937a39835117805))
+
 ## [5.115.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.114.0...v5.115.0) (2026-12-26)
 
 
