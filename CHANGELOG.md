@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.115.3](https://github.com/jpe-ansible/homelab-contracts/compare/v5.115.2...v5.115.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **cribl_edge:** pass the regex group in the version assert ([#603](https://github.com/jpe-ansible/homelab-contracts/issues/603)) ([47f14ee](https://github.com/jpe-ansible/homelab-contracts/commit/47f14ee5d9127c6e8ff905a3a38b75de4784764a))
+
 ## [5.115.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.115.1...v5.115.2) (2026-12-26)
 
 
