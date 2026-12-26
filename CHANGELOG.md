@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.115.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.114.0...v5.115.0) (2026-12-26)
+
+
+### Features
+
+* **agent_callers:** list the coding work loop as a vikunja agent ([#597](https://github.com/jpe-ansible/homelab-contracts/issues/597)) ([963254c](https://github.com/jpe-ansible/homelab-contracts/commit/963254c2c6fecce033491f7a0dc223841075c384))
+* **agent:** zcode run j-7e43ea67e31732a5 ([963254c](https://github.com/jpe-ansible/homelab-contracts/commit/963254c2c6fecce033491f7a0dc223841075c384))
+
 ## [5.114.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.113.2...v5.114.0) (2026-12-25)
 
 
