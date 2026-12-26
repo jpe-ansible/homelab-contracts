@@ -140,7 +140,7 @@
             that:
               - >-
                 (cribl_edge_upgrade_verified_version.stdout
-                 | regex_search('Version:\s*(\S+)', '\1')
+                 | regex_search('Version:\s*(\S+)', '\\1')
                  | default([], true) | first | default('', true))
                 is match('^' ~ cribl_edge_version ~ '(\W|$)')
             fail_msg: >-
