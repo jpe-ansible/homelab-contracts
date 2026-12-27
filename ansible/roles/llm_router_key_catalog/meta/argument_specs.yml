@@ -1,0 +1,8 @@
+---
+argument_specs:
+  main:
+    short_description: Load the shared router key catalog data
+    description:
+      - Loads C(files/router-key-catalog.json) into the C(llm_router_key_catalog_facts) fact and
+        publishes the OpenBao direct-inference field. It takes no caller-supplied variables.
+    options: {}

@@ -1,0 +1,37 @@
+---
+argument_specs:
+  main:
+    short_description: Install the pinned Cribl packs on an Edge or Stream node
+    description:
+      - Resolves the pack set for the host's Cribl target, installs each pack beside its config
+        tree, and records a version sentinel. The pack names come from the shared Cribl catalog
+        the role loads itself, so they are not caller inputs.
+      - A host in neither the C(cribl_edge) nor C(cribl_stream_group) group ends its own host.
+    options:
+      cribl_packs_install_dir:
+        type: str
+        description: Cribl install root, shared with the C(cribl_edge) and C(cribl_stream) roles.
+      cribl_packs_user:
+        type: str
+        description: Owner of the installed pack tree.
+      cribl_packs_group:
+        type: str
+        description: Group of the installed pack tree.
+      cribl_packs_edge_service:
+        type: str
+        description: Edge systemd unit, matching C(cribl_edge_service_name), used for the restart handler.
+      cribl_packs_stream_service:
+        type: str
+        description: Stream systemd unit, matching C(cribl_stream_service_name), used for the restart handler.
+      cribl_packs_edge_config_root:
+        type: path
+        description: Edge local config tree the packs install beside.
+      cribl_packs_stream_pack_root:
+        type: path
+        description: Stream default tree where a native install registers packs.
+      cribl_packs_object_storage_base_url:
+        type: str
+        no_log: true
+        description: >-
+          Base URL of the mirrored pack store. When set, packs resolve from the mirrored manifest and are
+          checksum-verified; when unset, each pack resolves from its latest GitHub release. Optional.

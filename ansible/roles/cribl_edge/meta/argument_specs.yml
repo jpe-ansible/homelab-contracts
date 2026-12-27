@@ -1,0 +1,197 @@
+---
+argument_specs:
+  main:
+    short_description: Install and configure a Cribl Edge node
+    description:
+      - >-
+        Installs the Cribl Edge release, writes its inputs, pipelines, routes and outputs, and
+        manages the service.
+      - Catalog, inventory and fact-derived settings are resolved by the role tasks.
+    options:
+      cribl_edge_install_dir:
+        type: path
+        description: Cribl install root.
+      cribl_edge_force_restart:
+        type: bool
+        default: false
+        description: Restart the service once even if the configuration did not change.
+      cribl_edge_user:
+        type: str
+        description: Cribl service user.
+      cribl_edge_group:
+        type: str
+        description: Cribl service group.
+      cribl_edge_service_name:
+        type: str
+        description: systemd unit name, derived by C(cribl boot-start) from the operating mode.
+      cribl_edge_unifi_fw_match:
+        type: str
+        description: JavaScript pattern matching gateway firewall and IPS events.
+      cribl_edge_hardware_match:
+        type: str
+        description: JavaScript pattern matching disk and hardware failures.
+      cribl_edge_os_host_routing:
+        type: dict
+        description: Map host patterns to index names. An empty mapping disables host routing.
+      cribl_edge_per_index_indexes:
+        type: list
+        elements: str
+        description: Index names for dedicated HEC outputs.
+      cribl_edge_hec_token:
+        type: str
+        no_log: true
+        description: Shared HEC token.
+      cribl_edge_hec_namespace:
+        type: str
+        no_log: true
+        description: Namespace for deriving per-index HEC tokens. Leave empty to share one token.
+      cribl_edge_hec_input_port:
+        type: int
+        description: HEC listener port. The role also accepts C(cribl_hec_input_port).
+      cribl_edge_hec_input_token:
+        type: str
+        no_log: true
+        description: Authentication token for the local HEC input.
+      cribl_edge_langfuse_public_key:
+        type: str
+        no_log: true
+        description: Langfuse public key.
+      cribl_edge_langfuse_secret_key:
+        type: str
+        no_log: true
+        description: Langfuse secret key.
+      cribl_edge_phoenix_api_key:
+        type: str
+        no_log: true
+        description: Phoenix ingest API key.
+      cribl_edge_unifi_ids_pack:
+        type: str
+        description: Pack name the UniFi IDS connection references.
+      cribl_edge_unifi_ids_pack_deployed:
+        type: bool
+        default: false
+        description: Enable once the pack is installed.
+      cribl_edge_unifi_ids_slack_webhook:
+        type: str
+        no_log: true
+        description: Webhook URL for IDS alerts. Leave empty to disable notifications.
+      cribl_edge_unifi_ids_zammad_url:
+        type: str
+        no_log: true
+        description: Ticket API endpoint for IDS alerts.
+      cribl_edge_unifi_ids_zammad_token:
+        type: str
+        no_log: true
+        description: API token for IDS tickets.
+      cribl_edge_unifi_fw_metrics_enabled:
+        type: bool
+        default: true
+        description: Enable firewall metrics.
+      cribl_edge_unifi_fw_rule_tag_regex:
+        type: str
+        description: Regular expression matching firewall rule tags.
+      cribl_edge_traefik_success_aggregate_window_sec:
+        type: int
+        default: 60
+        description: Traefik access-line aggregation window in seconds; C(0) disables aggregation.
+      cribl_edge_traefik_success_aggregate_groupbys:
+        type: list
+        elements: str
+        description: Fields the Traefik summary events are grouped by.
+      cribl_edge_traefik_summary_sourcetype:
+        type: str
+        default: "traefik:summary"
+        description: Sourcetype for the Traefik summary events.
+      cribl_edge_traefik_keep_raw_regex:
+        type: str
+        default: ""
+        description: JS regex body (no slashes) for success lines that stay raw. Empty means no exclusions.
+      cribl_edge_firewall_suppress_period_sec:
+        type: int
+        default: 300
+        description: Seconds an identical flow is held after one line is kept; C(0) disables suppression.
+      cribl_edge_firewall_suppress_max_cache:
+        type: int
+        default: 50000
+        description: Maximum distinct flow keys the suppress function caches before evicting idle ones.
+      cribl_edge_gpu_mode:
+        type: str
+        choices: [disabled, basic, all, custom]
+        default: "disabled"
+        description: System Metrics GPU collection mode.
+      cribl_edge_gpu_per_gpu:
+        type: bool
+        default: true
+        description: Custom GPU mode per-GPU collection flag.
+      cribl_edge_gpu_detail:
+        type: bool
+        default: false
+        description: Custom GPU mode detailed collection flag.
+      cribl_edge_node_exporter_scrape_enabled:
+        type: bool
+        default: false
+        description: Scrape this node's own node_exporter for hardware sensor series. Opt-in.
+      cribl_edge_node_exporter_port:
+        type: int
+        description: node_exporter port to scrape.
+      cribl_edge_node_exporter_interval:
+        type: int
+        default: 30
+        description: Seconds between scrapes; Cribl requires an integer that divides 60.
+      cribl_edge_node_exporter_keep_match:
+        type: str
+        description: >-
+          JS regex body (no slashes) matched against the whole metric name to keep the node_exporter hwmon
+          series.
+      cribl_edge_raw_archive_enabled: &raw_archive_enabled
+        type: bool
+        default: false
+        description: Write a full-fidelity raw copy of each listed syslog input before sampling or routing.
+      cribl_edge_raw_archive_bucket: &raw_archive_bucket
+        type: str
+        default: ""
+        description: Raw-archive bucket. Empty when disabled.
+      cribl_edge_raw_archive_endpoint: &raw_archive_endpoint
+        type: str
+        no_log: true
+        description: Raw-archive S3-compatible endpoint. Empty when disabled.
+      cribl_edge_raw_archive_region:
+        type: str
+        description: Raw-archive region.
+      cribl_edge_raw_archive_access_key_id: &raw_archive_access_key_id
+        type: str
+        no_log: true
+        description: Raw-archive access key id.
+      cribl_edge_raw_archive_secret_access_key: &raw_archive_secret_access_key
+        type: str
+        no_log: true
+        description: Raw-archive secret access key.
+      cribl_edge_raw_archive_prefix:
+        type: str
+        description: Object-key prefix for raw-archive writes.
+      cribl_hec_input_port:
+        type: int
+        description: Port used to derive C(cribl_edge_hec_input_port) when the role has no explicit override.
+      cribl_edge_splunk_host:
+        type: str
+        description: Host name used to construct the Splunk HEC URL.
+      cribl_edge_hec_url:
+        type: str
+        description: Splunk HEC output URL.
+      cribl_edge_langfuse_url:
+        type: str
+        description: Langfuse OTLP output URL.
+      cribl_edge_phoenix_url:
+        type: str
+        description: Phoenix OTLP output URL.
+      cribl_edge_stream_s2s_metrics_host:
+        type: str
+        description: Destination name for S2S metrics.
+  raw_archive_check.yml:
+    short_description: Validate raw event archive configuration when enabled
+    options:
+      cribl_edge_raw_archive_enabled: *raw_archive_enabled
+      cribl_edge_raw_archive_bucket: *raw_archive_bucket
+      cribl_edge_raw_archive_endpoint: *raw_archive_endpoint
+      cribl_edge_raw_archive_access_key_id: *raw_archive_access_key_id
+      cribl_edge_raw_archive_secret_access_key: *raw_archive_secret_access_key

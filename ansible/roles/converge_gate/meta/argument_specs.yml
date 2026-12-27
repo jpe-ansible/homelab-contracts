@@ -1,0 +1,38 @@
+---
+argument_specs:
+  main:
+    short_description: Gate a site converge on its wall-clock budget between stages
+    description:
+      - Starts the wall clock on the first gate, derives a cap from the Semaphore-forwarded
+        task-duration ceiling minus a margin, warns past a soft budget, and refuses to start the
+        next stage past the cap.
+      - Import it at every stage boundary with C(import_playbook) or run it with
+        C(include_role). It reads the C(SEMAPHORE_MAX_TASK_DURATION_SEC) and
+        C(CONVERGE_WALL_CLOCK_CAP) environment variables and the caller's per-host failure fact.
+    options:
+      converge_gate_wall_clock_budget:
+        type: int
+        default: 300
+        description: Seconds since the first gate past which the run is warned as slow but continues.
+      converge_gate_wall_clock_margin:
+        type: int
+        default: 150
+        description: >-
+          Seconds subtracted from the task-duration ceiling to leave room for the recap and telemetry after the
+          last assert.
+      converge_gate_task_duration_limit_default:
+        type: int
+        default: 900
+        description: Fallback ceiling used only when C(SEMAPHORE_MAX_TASK_DURATION_SEC) is unset (a local run).
+      converge_gate_failure_fact:
+        type: str
+        default: "site_isolated_failures"
+        description: >-
+          Name of the per-host fact a consumer sets to record an isolated play failure, read back to build the
+          rerun hint.
+      converge_branch:
+        type: str
+        description: >-
+          Branch the checkout resolved to. A C(CONVERGE_WALL_CLOCK_CAP) override is honoured only when this
+          equals C(main); empty (detached HEAD) and any other value use the derived cap. Optional, treated as
+          empty when unset.

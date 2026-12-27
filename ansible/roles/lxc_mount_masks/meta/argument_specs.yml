@@ -1,0 +1,17 @@
+---
+argument_specs:
+  main:
+    short_description: Mask the systemd mount units a guest cannot honor
+    description:
+      - Masks each listed mount unit so systemd does not try to mount it inside an
+        unprivileged LXC. No required caller input.
+    options:
+      lxc_mount_masks_enabled:
+        type: bool
+        default: true
+        description: Apply the masks at all.
+      lxc_mount_masks_units:
+        type: list
+        elements: str
+        default: ["tmp.mount", "dev-mqueue.mount", "run-lock.mount"]
+        description: Systemd unit names to mask.

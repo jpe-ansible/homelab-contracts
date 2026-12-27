@@ -1,0 +1,8 @@
+---
+argument_specs:
+  main:
+    short_description: Load the shared model catalog data
+    description:
+      - Loads C(files/model-catalog.json) into the C(llm_model_catalog_*) facts for consumers.
+        It takes no caller-supplied variables.
+    options: {}

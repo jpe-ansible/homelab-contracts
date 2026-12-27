@@ -1,0 +1,189 @@
+---
+argument_specs:
+  main:
+    short_description: Resolve the published OpenTofu inventory into tofu_data
+    description:
+      - Resolves the published inventory from an explicit path, OpenBao KV, the S3 artifact or
+        the runner cache, loads it as C(tofu_data), and sets C(tofu_inventory_resolved). It runs
+        on the controller, read-only, and works under C(--check).
+    options:
+      inventory_resolve_path:
+        type: str
+        description: Explicit local inventory path, checked first.
+      inventory_resolve_s3_uri:
+        type: str
+        no_log: true
+        description: Explicit S3 URI override for the inventory artifact.
+      inventory_resolve_openbao_addr:
+        type: str
+        description: OpenBao base URL used to read the stored credentials.
+      inventory_resolve_openbao_token:
+        type: str
+        no_log: true
+        description: OpenBao token for the stored-credentials read.
+      inventory_resolve_openbao_mount:
+        type: str
+        description: OpenBao KV mount holding the object-storage credentials.
+      inventory_resolve_openbao_path:
+        type: str
+        description: OpenBao path for object store credentials.
+      inventory_resolve_openbao_validate_certs:
+        type: bool
+        default: true
+        description: Verify the OpenBao TLS certificate.
+      inventory_resolve_kv_mount:
+        type: str
+        description: KV v2 mount of the base inventory.
+      inventory_resolve_kv_name:
+        type: str
+        description: KV v2 path of the base inventory.
+      inventory_resolve_onprem_default_uri:
+        type: str
+        description: Fallback inventory S3 URI when no explicit override is set.
+      inventory_resolve_tier_prefix:
+        type: str
+        description: Object-key prefix under which tier inventories sit, sharing the base bucket.
+      inventory_resolve_tier_paths:
+        type: list
+        elements: str
+        description: Extra tier inventory paths or URIs to merge.
+      inventory_resolve_tier_merge_keys:
+        type: list
+        elements: str
+        description: Top-level C(tofu_data) keys a tier merges into.
+      inventory_resolve_ingress_sources:
+        type: list
+        elements: dict
+        no_log: true
+        description: Optional sources of ingress routes, each with exactly one C(path) or C(s3_uri).
+      inventory_resolve_ingress_base_domain:
+        type: str
+        description: >-
+          Frontend projection domain used to build imported route hosts; differs from the guest domain.
+      inventory_resolve_s3_connect_timeout_seconds:
+        type: int
+        default: 10
+        description: Maximum seconds to establish an object-store connection.
+      inventory_resolve_s3_read_timeout_seconds:
+        type: int
+        default: 60
+        description: Maximum seconds to wait for an object-store response.
+      inventory_resolve_cache_dir:
+        type: path
+        description: Directory for cached inventory files.
+      inventory_resolve_cache_max_age_hours:
+        type: int
+        default: 72
+        description: Age past which a failed download stops falling back to the cached inventory.
+      inventory_resolve_desired_state_bucket:
+        type: str
+        description: Bucket override for the desired state object.
+      inventory_resolve_desired_state_key:
+        type: str
+        description: Object key of the desired-state document.
+      inventory_resolve_desired_state_kv_mount:
+        type: str
+        description: KV mount of the desired-state document.
+      inventory_resolve_desired_state_kv_path:
+        type: str
+        description: KV path of the desired-state document.
+      inventory_resolve_fail_when_unresolved:
+        type: bool
+        default: true
+        description: >-
+          Fail the run when the inventory cannot be resolved; consumers with a DNS or static-host fallback can
+          set C(false).
+      inventory_resolve_required_keys:
+        type: list
+        elements: str
+        default: []
+        description: Top-level C(tofu_data) keys the consumer requires, checked after load.
+      inventory_resolve_known_hosts_file:
+        type: path
+        description: Per-run known_hosts file C(add_vms) pins reviewed host keys into.
+      inventory_resolve_object_storage:
+        type: dict
+        no_log: true
+        description: Object store credentials supplied by the caller.
+  add_containers:
+    short_description: Add the containers of the groups a consumer names as inventory hosts
+    description:
+      - Turns each C(tofu_data.containers) entry carrying a requested group's tags into a host, on
+        ssh when it is reachable that way and over the node otherwise, and fails if a requested
+        group has no container.
+    options:
+      tofu_data:
+        type: dict
+        required: true
+        description: >-
+          The resolved inventory, produced by C(main) or supplied by the caller. Reads C(containers), C(nodes)
+          and C(domain).
+      inventory_resolve_container_groups:
+        type: dict
+        required: true
+        description: >-
+          Group name to required tags. A container joins a group when its tags carry every tag the group names.
+  add_vms:
+    short_description: Add the docker VMs of the groups a consumer names as inventory hosts
+    description:
+      - Turns each C(tofu_data.docker_vms) entry carrying a requested group's tags into a host
+        reachable over ssh, pins the reviewed host keys it keeps, and fails if a requested group has
+        no machine.
+    options:
+      tofu_data:
+        type: dict
+        required: true
+        description: The resolved inventory, produced by C(main) or supplied by the caller. Reads C(docker_vms).
+      inventory_resolve_vm_groups:
+        type: dict
+        required: true
+        description: >-
+          Group name to required tags. A machine joins a group when its tags carry every tag the group names.
+      inventory_resolve_known_hosts_file:
+        type: path
+        description: File the reviewed host keys are pinned into.
+  container_ssh_ready:
+    short_description: Report the containers reachable over ssh
+    description:
+      - >-
+        Sets C(inventory_resolve_ssh_ready) to the keys of the C(tofu_data.containers) entries that
+        declare C(ansible_connection) as C(ssh) and present an Ed25519 host key.
+    options:
+      tofu_data:
+        type: dict
+        required: true
+        description: >-
+          The resolved inventory, produced by C(main) or supplied by the caller. Reads C(containers); an
+          inventory with none yields an empty result.
+  merge_ingress_source:
+    short_description: Merge one required ingress source into tofu_data
+    description:
+      - Reads one apps inventory object and appends its private routes, publishes its catalog
+        database consumers and guest scrape views, and rejects name conflicts with earlier sources.
+      - Included per entry of C(inventory_resolve_ingress_sources) or invoked with C(tasks_from).
+    options:
+      tofu_data:
+        type: dict
+        required: true
+        description: >-
+          The resolved inventory to merge into. Reads C(domain) and C(ingress) and the guest-name maps for
+          conflict checks.
+      inventory_resolve_ingress_source:
+        type: dict
+        required: true
+        description: One source with an absolute C(path) or an S3 URI in C(s3_uri).
+      inventory_resolve_object_storage:
+        type: dict
+        no_log: true
+        description: Object store credentials under C(secret), required for an S3 source.
+      inventory_resolve_ingress_base_domain:
+        type: str
+        description: Frontend projection domain used to build imported route hosts.
+      inventory_resolve_s3_connect_timeout_seconds:
+        type: int
+        default: 10
+        description: Object-store connect timeout for a C(s3_uri) source.
+      inventory_resolve_s3_read_timeout_seconds:
+        type: int
+        default: 60
+        description: Object-store read timeout for a C(s3_uri) source.

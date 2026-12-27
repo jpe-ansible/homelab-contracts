@@ -1,0 +1,37 @@
+---
+argument_specs:
+  main:
+    short_description: Configure rsyslog forwarding
+    options:
+      syslog_forwarder_target_host:
+        type: str
+        description: Destination name for forwarded messages.
+      syslog_forwarder_protocol:
+        type: str
+        choices: [tcp, udp]
+        default: "tcp"
+        description: Transport for forwarded messages.
+      syslog_forwarder_config_path:
+        type: path
+        description: rsyslog drop-in this role owns.
+      syslog_forwarder_queue_max_disk_space:
+        type: str
+        default: "256m"
+        description: Cap on the disk-assisted action queue so a long outage cannot fill the root filesystem.
+      syslog_forwarder_program_routes:
+        type: list
+        elements: dict
+        default: []
+        description: Optional per-program routes rendered above the catch-all, each C({program, port}).
+      syslog_forwarder_imfile_inputs:
+        type: list
+        elements: dict
+        default: []
+        description: Optional imfile inputs that tail a service's own log file, each C({file, tag}).
+      syslog_forwarder_imfile_work_directory:
+        type: path
+        default: "/var/spool/rsyslog"
+        description: imfile working directory, restated for standalone config validation.
+      syslog_forwarder_target_port:
+        type: str
+        description: Destination port rendered into the forwarding rule.

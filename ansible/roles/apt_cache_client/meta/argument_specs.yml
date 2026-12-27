@@ -1,0 +1,12 @@
+---
+argument_specs:
+  main:
+    short_description: Point a guest at the shared apt caches over the Proxy-Auto-Detect hook
+    description:
+      - Renders the C(apt-proxy-detect) hook and the apt.conf.d drop-in so apt probes each
+        cache URL in order and uses the first live one.
+    options:
+      apt_cache_client_urls:
+        type: list
+        elements: str
+        description: Ordered HTTP or HTTPS cache URLs from the inventory or a caller. The list must be nonempty.

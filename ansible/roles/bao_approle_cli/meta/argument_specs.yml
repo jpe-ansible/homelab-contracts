@@ -8,5 +8,5 @@ argument_specs:
     options:
       bao_approle_cli_dest:
         type: path
-        description: Destination path for the CLI. Defaults to /usr/local/bin/bao-approle.
-        required: false
+        default: "/usr/local/bin/bao-approle"
+        description: Destination path for the CLI.

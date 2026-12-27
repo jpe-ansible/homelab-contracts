@@ -5,17 +5,17 @@ argument_specs:
     description:
       - Logs in once per domain, reads its enabled paths, and publishes the merged data as
         C(hostvars['localhost'].openbao_secrets_by_domain), keyed by domain name.
-      - Every switch defaults to this role's original behaviour. A stricter value is opt-in.
       - Include it with C(include_role). It delegates to localhost and runs once per play.
     options:
       openbao_secrets_bao_addr:
         type: str
-        description: OpenBao base URL. Defaults to C(SECRET_STORE_ADDR), then C(BAO_ADDR).
+        description: OpenBao base URL.
       openbao_secrets_kv_mount:
         type: str
         description: Default KV v2 mount for paths that do not name one.
-      openbao_secrets_validate_certs:
+      openbao_secrets_validate_certs: &validate_certs
         type: bool
+        default: true
         description: Verify the OpenBao TLS certificate.
       openbao_secrets_controller_system:
         type: str
@@ -23,32 +23,32 @@ argument_specs:
       openbao_secrets_domains:
         type: list
         elements: dict
-        description:
-          - One entry per domain. C(name) is required; C(paths) is a list of strings or mappings.
-          - A path mapping takes C(path), and optionally C(mount), C(optional) and C(enabled).
-          - A path mapping may instead name C(service), C(instance) and one of C(access), C(scope) or
-            C(config), with no C(path). The role finds the zone in the arrangement's services list.
-          - C(credential_domain) names another domain whose AppRole pair to use.
-          - C(workstation_issuer_role) selects the flow-lock issuer login when the issuer pair is set.
-          - C(required) makes a missing login fail the play, even for a domain listed as optional.
-          - Two paths that set one field to different values fail the domain. C(allow_field_override) lets the later path win instead.
+        no_log: true
+        description: >-
+          One entry per domain. C(name) is required; C(paths) is a list of strings or mappings. A path mapping
+          takes C(path), and optionally C(mount), C(optional) and C(enabled). A path mapping may instead name
+          C(service), C(instance) and one of C(access), C(scope) or C(config), with no C(path). The role finds
+          the zone in the arrangement's services list. C(credential_domain) names another domain whose AppRole
+          pair to use. C(workstation_issuer_role) selects the flow-lock issuer login when the issuer pair is
+          set. C(required) makes a missing login fail the play, even for a domain listed as optional. Two paths
+          that set one field to different values fail the domain. C(allow_field_override) lets the later path
+          win instead.
       openbao_secrets_arrangement_services:
         type: list
         elements: dict
-        description:
-          - The arrangement's C(services) list, used to resolve paths that name a service.
-          - When empty and a path names a service, the role reads it from the published
-            arrangement leaf with the arrangement reader AppRole.
+        no_log: true
+        description: >-
+          The arrangement's C(services) list, used to resolve paths that name a service. When empty and a path
+          names a service, the role reads it from the published arrangement leaf with the arrangement reader
+          AppRole.
       openbao_secrets_arrangement_role_id:
         type: str
-        description:
-          - Role ID that reads the arrangement leaf. Defaults to C(SECRET_STORE_ARRANGEMENT_ROLE_ID),
-            then the runner's C(OPENBAO_APPROLE_SEMAPHORE_ROLE_ID).
+        no_log: true
+        description: AppRole identifier for reading the arrangement.
       openbao_secrets_arrangement_secret_id:
         type: str
-        description:
-          - Secret ID that reads the arrangement leaf. Defaults to C(SECRET_STORE_ARRANGEMENT_SECRET_ID),
-            then the runner's C(OPENBAO_APPROLE_SEMAPHORE_SECRET_ID).
+        no_log: true
+        description: AppRole secret for reading the arrangement.
       openbao_secrets_arrangement_mount:
         type: str
         description: KV v2 mount of the published arrangement leaf.
@@ -68,35 +68,89 @@ argument_specs:
         description: Domains that may skip when no AppRole login is configured and fail-on-missing is set.
       openbao_secrets_fail_on_missing_credentials:
         type: bool
+        default: false
         description: When true, a domain with no AppRole login fails the play unless it is optional.
       openbao_secrets_fail_when_unavailable:
         type: bool
-        description: When true, no reachable OpenBao endpoint fails the play. When false the read path is skipped.
+        default: false
+        description: >-
+          When true, no reachable OpenBao endpoint fails the play. When false the read path is skipped.
       openbao_secrets_skip_cidr_refusals:
         type: bool
-        description: When true, a login refused on source-address grounds skips that domain and publishes no key.
+        default: false
+        description: >-
+          When true, a login refused on source-address grounds skips that domain and publishes no key.
       openbao_secrets_isolate_optional_login_failures:
         type: bool
-        description:
-          - When true, a failed login in a domain whose every path is optional is recorded, publishes an empty
-            result, and the run continues.
-          - When false the play fails.
+        default: false
+        description: >-
+          When true, a failed login in a domain whose every path is optional is recorded, publishes an empty
+          result, and the run continues. When false the play fails.
       openbao_secrets_strict_reads:
         type: bool
-        description:
-          - When true, a 404 on a required path and any 403 or transport error fails the domain.
-          - A 404 on a path declared C(optional) is still skipped with a warning.
-          - When false, unreadable paths are ignored.
+        default: false
+        description: >-
+          When true, a 404 on a required path and any 403 or transport error fails the domain. A 404 on a path
+          declared C(optional) is still skipped with a warning. When false, unreadable paths are ignored.
       openbao_secrets_isolate_optional_read_failures:
         type: bool
-        description:
-          - Only with C(openbao_secrets_strict_reads). When true, a domain whose every path is optional
-            publishes an empty result on an unreadable path instead of failing the play.
+        default: false
+        description: >-
+          Only with C(openbao_secrets_strict_reads). When true, a domain whose every path is optional publishes
+          an empty result on an unreadable path instead of failing the play.
       openbao_secrets_alert_ntfy_url:
         type: str
-        description:
-          - Optional ntfy URL. When set, an isolated domain sends a best-effort page naming the domain and failure class only.
-  assert_nonempty:
+        no_log: true
+        description: >-
+          Optional ntfy URL. When set, an isolated domain sends a best-effort page naming the domain and
+          failure class only.
+      openbao_secrets_openbao_api_port:
+        type: int
+        description: API port used when constructing candidate addresses.
+      openbao_secrets_node_addrs:
+        type: list
+        elements: str
+        description: Additional addresses for endpoint discovery.
+      openbao_secrets_bao_addr_candidates:
+        type: list
+        elements: str
+        description: Ordered endpoints to probe for availability.
+      openbao_secrets_operator_domains:
+        type: list
+        elements: str
+        description: Domains eligible for operator credentials.
+  publish: &publish
+    short_description: Merge application fields into a KV v2 secret
+    options:
+      openbao_secrets_publish_app:
+        type: str
+        required: true
+        description: Application name for the destination path.
+      openbao_secrets_publish_data:
+        type: dict
+        required: true
+        no_log: true
+        description: Nonempty field mapping to merge into the existing secret.
+      openbao_secrets_publish_reason:
+        type: str
+        description: Reason to include in the publication log.
+      openbao_secrets_publish_role_id:
+        type: str
+        no_log: true
+        description: Writer AppRole identifier.
+      openbao_secrets_publish_secret_id:
+        type: str
+        no_log: true
+        description: Writer AppRole secret.
+      openbao_secrets_bao_addr:
+        type: str
+        description: Base URL used when discovery has no active endpoint.
+      openbao_secrets_kv_mount:
+        type: str
+        description: KV v2 mount to write to.
+      openbao_secrets_validate_certs: *validate_certs
+  publish.yml: *publish
+  assert_nonempty: &assert_nonempty
     short_description: Fail when a named secret variable resolved empty
     description:
       - Call it with C(include_role) and C(tasks_from) set to C(assert_nonempty). Only names are printed.
@@ -106,7 +160,8 @@ argument_specs:
         elements: str
         required: true
         description: Variable names that must resolve to a non-empty value.
-  seed_generated:
+  assert_nonempty.yml: *assert_nonempty
+  seed_generated: &seed_generated
     short_description: Generate-if-absent seeding of fields in one KV v2 secret
     description:
       - Adds the missing fields of one KV v2 secret, with generated or caller-supplied values, in a single
@@ -118,30 +173,29 @@ argument_specs:
       - Call it with C(include_role) and C(tasks_from) set to C(seed_generated). The role does not delegate;
         wrap the call in a block with C(delegate_to) when the writes must run from another host.
     options:
+      openbao_secrets_validate_certs: *validate_certs
       openbao_secrets_seed_addr:
         type: str
-        description:
-          - OpenBao base URL, for example C(https://openbao.example.test:8200). Defaults to C(openbao_secrets_bao_addr).
-          - When unset or not reachable and C(openbao_secrets_seed_local_values) has usable values, the task returns
-            those values without contacting the KV paths or writing anything.
+        description: OpenBao base URL. Local values can supply fields when the endpoint is unavailable.
       openbao_secrets_seed_token:
         type: str
         no_log: true
-        description:
-          - Writer token. Required when the health endpoint returns C(200); it needs create, read and update on the
-            data path and read on the metadata path.
-          - It is revoked at the end of the run only when C(openbao_secrets_seed_revoke_token) is true.
+        description: >-
+          Writer token. Required when the health endpoint returns C(200); it needs create, read and update on
+          the data path and read on the metadata path. It is revoked at the end of the run only when
+          C(openbao_secrets_seed_revoke_token) is true.
       openbao_secrets_seed_path:
         type: str
         required: true
         description: Secret path under the mount, without the C(data/) segment.
       openbao_secrets_seed_mount:
         type: str
-        description: KV v2 mount. Defaults to C(openbao_secrets_kv_mount).
+        description: KV v2 mount.
       openbao_secrets_seed_fields:
         type: list
         elements: dict
         required: true
+        no_log: true
         description: Fields that must exist in the secret after the run.
         options:
           name:
@@ -155,10 +209,8 @@ argument_specs:
           charset:
             type: str
             default: alnum
-            choices: [alnum, lower, lower_alpha, upper_numeric, hex]
             description: >-
-              Alphabet for the random part. C(lower_alpha) gives lowercase letters only; C(upper_numeric) gives
-              uppercase letters and digits only; C(hex) gives lowercase hexadecimal.
+              Name of an entry in C(openbao_secrets_seed_alphabets).
           prefix:
             type: str
             default: ""
@@ -183,39 +235,50 @@ argument_specs:
       openbao_secrets_seed_rotate_fields:
         type: list
         elements: str
-        description: Field names whose stored value is regenerated on this run. Each must be listed in C(openbao_secrets_seed_fields).
+        description: >-
+          Field names whose stored value is regenerated on this run. Each must be listed in
+          C(openbao_secrets_seed_fields).
       openbao_secrets_seed_register:
         type: str
-        description:
-          - Name of the no-log fact that receives a dict of declared field names to their final values.
-          - Defaults to C(openbao_secrets_seed_result).
+        description: Name of the no-log fact that receives a dict of declared field names to their final values.
       openbao_secrets_seed_local_values:
         type: dict
-        description:
-          - Caller-provided field values to return without writing when no endpoint is configured or its health response is not C(200).
-          - Only declared fields with nonempty string values are returned.
-          - An empty mapping preserves the OpenBao-required behavior.
+        no_log: true
+        description: >-
+          Caller-provided field values to return without writing when no endpoint is configured or its health
+          response is not C(200). Only declared fields with nonempty string values are returned. An empty
+          mapping preserves the OpenBao-required behavior.
       openbao_secrets_seed_revoke_token:
         type: bool
         description: Revoke the writer token (self-revoke) when the run ends, on success or failure.
       openbao_secrets_seed_check_capabilities:
         type: bool
-        description: Before reading, assert the writer token's exact capabilities through C(sys/capabilities-self).
+        default: false
+        description: >-
+          Before reading, assert the writer token's exact capabilities through C(sys/capabilities-self).
       openbao_secrets_seed_read_retries:
         type: int
+        default: 5
         description: >-
           Extra attempts for the writer-token identity lookup, the capability check and the stored-secret read
           while a fresh writer token and its policy become readable.
       openbao_secrets_seed_read_delay:
         type: int
+        default: 2
         description: Seconds to wait between those attempts.
       openbao_secrets_seed_expected_writer_policy:
         type: str
-        description:
-          - When set, the writer token's identity is asserted before anything else. Its policies must be exactly
-            C(default) and this policy, it must have no identity policies, it must be orphaned and not renewable,
-            and its TTL must be between 1 and C(openbao_secrets_seed_writer_max_ttl) seconds.
-          - Leave empty to skip the identity check.
+        default: ""
+        description: >-
+          When set, the writer token's identity is asserted before anything else. Its policies must be exactly
+          C(default) and this policy, it must have no identity policies, it must be orphaned and not renewable,
+          and its TTL must be between 1 and C(openbao_secrets_seed_writer_max_ttl) seconds. Leave empty to skip
+          the identity check.
       openbao_secrets_seed_writer_max_ttl:
         type: int
+        default: 600
         description: Largest remaining TTL, in seconds, that the identity check accepts.
+      openbao_secrets_seed_alphabets:
+        type: dict
+        description: Character sets keyed by generator name.
+  seed_generated.yml: *seed_generated

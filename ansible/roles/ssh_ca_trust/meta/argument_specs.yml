@@ -1,0 +1,40 @@
+---
+argument_specs:
+  main:
+    short_description: Trust the OpenBao SSH client CA on the converged VMs
+    description:
+      - Fetches the SSH client CA public key from OpenBao and installs it only when its
+        fingerprint matches the pinned value, then writes the principals map and the sshd drop-in.
+    options:
+      ssh_ca_trust_rollout_enabled:
+        type: bool
+        default: false
+        description: >-
+          Explicit per-group opt-in to roll out trust today. Combined with a non-empty pinned fingerprint to
+          form C(ssh_ca_trust_enabled).
+      ssh_ca_trust_bao_addr:
+        type: str
+        description: OpenBao base URL.
+      ssh_ca_trust_mount:
+        type: str
+        description: OpenBao mount of the SSH client CA.
+      ssh_ca_trust_ca_fingerprint:
+        type: str
+        description: Pinned CA fingerprint in C(ssh-keygen -l) SHA256 form. An empty fingerprint disables trust.
+      ssh_ca_trust_extra_ca_keys:
+        type: list
+        elements: str
+        default: []
+        description: Additional CA public keys to trust during a rotation.
+      ssh_ca_trust_principals:
+        type: dict
+        description: Principal to login-user map, default-deny.
+      ssh_ca_trust_ca_file:
+        type: path
+        description: Where the trusted CA public keys are written.
+      ssh_ca_trust_principals_dir:
+        type: path
+        description: Directory of per-principal authorized-principals files.
+      ssh_ca_trust_dropin:
+        type: path
+        description: sshd_config drop-in that enables the CA.

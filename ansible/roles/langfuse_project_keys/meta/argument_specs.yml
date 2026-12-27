@@ -17,9 +17,10 @@ argument_specs:
       langfuse_project_keys_base_url:
         type: str
         required: true
-        description: Langfuse web base URL, for example C(https://langfuse.example.test). A trailing slash is removed.
+        description: Langfuse web base URL. The role removes a trailing slash.
       langfuse_project_keys_admin_email:
         type: str
+        no_log: true
         required: true
         description: Email of an existing Langfuse user that is an owner of the organization.
       langfuse_project_keys_admin_password:
@@ -34,24 +35,26 @@ argument_specs:
       langfuse_project_keys_project_name:
         type: str
         required: true
-        description: Project to create when the organization has no project with this name. An existing one is reused.
+        description: >-
+          Project to create when the organization has no project with this name. An existing one is reused.
       langfuse_project_keys_key_label:
         type: str
-        description: Label stored with the new key. Defaults to the value in C(defaults/main.yml).
+        description: Label stored with the new key.
       langfuse_project_keys_validate_certs:
         type: bool
+        default: true
         description: Verify the Langfuse and OpenBao certificates.
       langfuse_project_keys_openbao_addr:
         type: str
         required: true
-        description: OpenBao base URL, for example C(https://openbao.example.test:8200).
+        description: OpenBao base URL.
       langfuse_project_keys_openbao_token:
         type: str
         required: true
         no_log: true
-        description:
-          - Writer token for the target path. It needs create, read and update on the data path and read on the
-            metadata path.
+        description: >-
+          Writer token for the target path. It needs create, read and update on the data path and read on the
+          metadata path.
       langfuse_project_keys_openbao_mount:
         type: str
         description: KV v2 mount that holds the target secret.

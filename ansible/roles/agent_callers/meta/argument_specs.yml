@@ -1,0 +1,22 @@
+---
+argument_specs:
+  main:
+    short_description: Load the harness caller registry and app-login registry
+    description:
+      - Reads only the JSON registries bundled under C(files/), validates them, and publishes
+        the C(agent_callers_*) facts. It takes no caller-supplied variables.
+    options: {}
+  assert_public_callers:
+    short_description: Assert every public-tier caller disables the gateway key
+    description:
+      - Loops the caller registry and fails when a caller whose C(trust_tier) is C(public) does not
+        set C(gateway_key) to the boolean C(false).
+      - Included from C(main) after the registry is published; a consumer may also run it on a
+        registry it supplies itself.
+    options:
+      agent_callers_registry:
+        type: dict
+        required: true
+        description: >-
+          The caller registry to check, keyed by caller id, each value carrying a C(trust_tier) and an optional
+          C(gateway_key).

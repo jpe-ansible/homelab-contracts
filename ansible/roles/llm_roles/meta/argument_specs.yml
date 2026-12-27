@@ -1,0 +1,10 @@
+---
+argument_specs:
+  main:
+    short_description: Load the model-role map and publish the resolved role map
+    description:
+      - Reads the JSON maps bundled under C(files/), includes the C(llm_model_catalog) role to
+        project per-model concurrency, and publishes the C(llm_roles_*) facts. It takes no
+        caller-supplied variables.
+      - Requires the C(llm_model_catalog) role on the role path.
+    options: {}

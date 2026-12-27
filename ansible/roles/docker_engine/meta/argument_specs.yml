@@ -1,0 +1,40 @@
+---
+argument_specs:
+  main:
+    short_description: Install and configure the Docker engine and its Python SDK venv
+    description:
+      - Installs Docker, optionally the fuse-overlayfs helper and a pinned storage driver, and
+        optionally a Python venv with the docker SDK, then points the play at that interpreter.
+    options:
+      docker_engine_manage_venv:
+        type: bool
+        default: false
+        description: Create the C(/opt/ansible-venv) Python venv with the docker SDK.
+      docker_engine_set_global_interpreter:
+        type: bool
+        default: false
+        description: Set C(ansible_python_interpreter) to the venv globally for the rest of the play.
+      docker_engine_install_fuse_overlayfs:
+        type: bool
+        default: true
+        description: Install fuse-overlayfs, required for Docker on ZFS-backed LXC.
+      docker_engine_configure_daemon_json:
+        type: bool
+        default: false
+        description: Write C(/etc/docker/daemon.json) to pin the storage driver.
+      docker_engine_storage_driver:
+        type: str
+        description: Storage driver to pin when daemon configuration is enabled.
+      docker_engine_venv_extra_packages:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Extra pip packages installed into the venv alongside the docker SDK, only when the venv is managed.
+      docker_engine_vm_virtualization_types:
+        type: list
+        elements: str
+        default: ["kvm", "qemu", "vmware", "xen", "virtualbox", "hyperv"]
+        description: >-
+          C(ansible_virtualization_type) values treated as a virtual machine; a VM is never pinned to a storage
+          driver.
