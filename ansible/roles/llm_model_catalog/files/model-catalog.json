@@ -112,6 +112,7 @@
     {"name":"glm-5.4","context_window":1048576,"max_output_tokens":131072},
     {"name":"glm-5.3","context_window":1000000,"max_output_tokens":131072},
     {"name":"glm-5.2","context_window":1000000,"max_output_tokens":131072},
-    {"name":"decision-model","context_window":268288}
+    {"name":"decision-model","context_window":268288},
+    {"name":"claude-opus-5-5","context_window":872000,"max_output_tokens":128000}
   ]
 }
