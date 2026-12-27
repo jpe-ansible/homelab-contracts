@@ -24,8 +24,10 @@
   check_mode: false
   no_log: true
   when:
-    - inventory_resolve_store_path is defined
-    - tofu_inventory_resolved == inventory_resolve_store_path
+    # Not for an explicit local path or the runner cache.
+    - >-
+      tofu_inventory_resolved in
+      [inventory_resolve_kv_resolved | default(none), inventory_resolve_store_path | default(none)]
 
 - name: Note why listing tier inventories returned nothing
   ansible.builtin.set_fact:
