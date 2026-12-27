@@ -22,6 +22,9 @@ not already defined from a validated KV response, `include_vars` loads the
 selected file at `tofu_inventory_resolved`; that guard preserves inventory data
 already loaded from KV.
 
+With a base from KV or the S3 artifact, the role adds the guests of every object
+under `inventory_resolve_tier_prefix` in the same bucket.
+
 The published object is the only source of live infrastructure data. The cache
 is not a second opinion about currency — it exists so that a store outage does
 not take every run down with it, including the runs that would repair the

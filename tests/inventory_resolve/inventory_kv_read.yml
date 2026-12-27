@@ -237,6 +237,8 @@
           - inventory_resolve_s3_get is skipped
           - inventory_resolve_object_storage_read is not skipped
           - inventory_resolve_s3_effective == 's3://example.test/ansible_inventory.json'
+          # The store is unreachable here, so the attempt itself is the proof.
+          - inventory_resolve_tier_list is not skipped
         quiet: true
       when: inventory_kv_test_case == 'valid'
 
@@ -249,6 +251,7 @@
           - tofu_data.domain == 'example.com'
           - tofu_data.desired_state.etag == 'd41d8cd98f00b204e9800998ecf8427e'
           - inventory_resolve_s3_get is skipped
+          - inventory_resolve_tier_list is skipped
         quiet: true
       when: inventory_kv_test_case == 'explicit_path'
 
