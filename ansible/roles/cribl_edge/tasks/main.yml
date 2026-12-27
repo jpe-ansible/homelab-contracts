@@ -299,3 +299,7 @@
   register: cribl_edge_status
   changed_when: false
   failed_when: cribl_edge_status.status.ActiveState != 'active'
+
+- name: Replace the vendor default admin login
+  ansible.builtin.include_tasks: admin_password.yml
+  when: cribl_edge_admin_password | length > 0
