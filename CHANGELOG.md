@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.117.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.116.1...v5.117.0) (2026-12-27)
+
+
+### Features
+
+* **llm_model_catalog:** add claude-opus-5-5 ([#610](https://github.com/jpe-ansible/homelab-contracts/issues/610)) ([1f80cc9](https://github.com/jpe-ansible/homelab-contracts/commit/1f80cc990c1b56d6c43b7db3ec4716792d58f4ce))
+
 ## [5.116.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.116.0...v5.116.1) (2026-12-27)
 
 
