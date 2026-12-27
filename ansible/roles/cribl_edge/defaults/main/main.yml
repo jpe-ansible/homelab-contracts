@@ -102,6 +102,9 @@ cribl_edge_os_host_routing:
 cribl_edge_api_port: >-
   {{ hostvars['localhost']['tofu_data']['constants']['service_ports']['cribl_edge_api'] }}
 
+# Replaces the vendor default admin login. Empty leaves the login as it is.
+cribl_edge_admin_password: ""
+
 # Splunk HEC configuration — FQDN, never an IP. HEC goes through the
 # dedicated splunk-hec Traefik ingress on 443: the splunk.<zone> alias
 # resolves to Traefik, which serves nothing on a raw 8088, so dialing
