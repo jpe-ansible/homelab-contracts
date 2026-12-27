@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.116.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.116.0...v5.116.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **inventory_resolve:** merge tier guests with a KV base ([#608](https://github.com/jpe-ansible/homelab-contracts/issues/608)) ([bef5207](https://github.com/jpe-ansible/homelab-contracts/commit/bef5207254623356147fc490d12d3d09cd002d05))
+
 ## [5.116.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.115.3...v5.116.0) (2026-12-27)
 
 
