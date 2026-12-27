@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.116.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.115.3...v5.116.0) (2026-12-27)
+
+
+### Features
+
+* **cribl_edge:** manage the admin password ([#606](https://github.com/jpe-ansible/homelab-contracts/issues/606)) ([e06301a](https://github.com/jpe-ansible/homelab-contracts/commit/e06301a7d1a75dc6175b0d08e0d690a80a7b6c7f))
+
 ## [5.115.3](https://github.com/jpe-ansible/homelab-contracts/compare/v5.115.2...v5.115.3) (2026-12-26)
 
 
