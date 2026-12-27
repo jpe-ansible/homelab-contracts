@@ -318,7 +318,7 @@ jobs:
       - name: Install ansible-lint
         run: pip install 'ansible-lint==26.*' 'ansible-core==2.18.*' boto3 botocore hvac
       - name: Install required collections
-        run: ansible-galaxy collection install amazon.aws community.hashi_vault community.general
+        uses: JacobPEvans/.github/.github/actions/ansible-collections@v1
       - name: Converge bao_approle_cli in a Debian container
         run: |
           docker run --rm \
