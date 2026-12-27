@@ -525,6 +525,10 @@
     {
       "id": "decision-model",
       "reason": "hosted provider"
+    },
+    {
+      "id": "claude-opus-5-5",
+      "reason": "hosted provider"
     }
   ]
 }
