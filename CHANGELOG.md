@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.118.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.117.1...v5.118.0) (2026-12-28)
+
+
+### Features
+
+* **deployment-json:** refuse a larger OS disk for an existing guest ([#614](https://github.com/jpe-ansible/homelab-contracts/issues/614)) ([cd2e0c9](https://github.com/jpe-ansible/homelab-contracts/commit/cd2e0c96f60c297fd7571993f8b0e140fe74a6fd))
+
 ## [5.117.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.117.0...v5.117.1) (2026-12-28)
 
 
