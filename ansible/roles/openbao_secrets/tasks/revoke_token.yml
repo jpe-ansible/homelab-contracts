@@ -1,0 +1,28 @@
+---
+# Revokes a token minted through flow-lock. Included by login_and_read.yml only when one was minted.
+
+# A revocation failure is reported, not fatal: the token expires on its own TTL,
+# and this runs in always so it must not mask the error of the block above.
+- name: Revoke the issuer-minted token for {{ openbao_domain.name }}
+  ansible.builtin.uri:
+    url: "{{ hostvars['localhost'].openbao_secrets_active_addr }}/v1/auth/token/revoke-self"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ openbao_secrets_domain_token }}"
+    status_code: [200, 204]
+    validate_certs: "{{ openbao_secrets_validate_certs }}"
+    timeout: 10
+  register: openbao_secrets_domain_revoke
+  ignore_errors: true
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Warn that the issuer-minted token was not revoked — {{ openbao_domain.name }}
+  ansible.builtin.debug:
+    msg: >-
+      WARNING: OpenBao did not confirm revocation of the {{ openbao_domain.name }}
+      token (HTTP {{ openbao_secrets_domain_revoke.status | default('none') }}). It stays
+      valid until its TTL expires.
+  when:
+    - openbao_secrets_domain_revoke.status | default(0) | int not in [200, 204]

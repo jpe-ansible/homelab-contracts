@@ -1,0 +1,52 @@
+---
+# Handles a refused login. Included by login_and_read.yml only when a login failed.
+
+# A source-address refusal means this identity may not redeem this domain from
+# this host. It is a statement about scope, not a broken credential. It is
+# skipped only when the caller opts in, and publishes no key.
+- name: Flag a source-address refusal to skip for {{ openbao_domain.name }}
+  ansible.builtin.set_fact:
+    openbao_secrets_domain_isolated: true
+  when:
+    - openbao_secrets_domain_cidr_refused | bool
+    - openbao_secrets_skip_cidr_refusals | bool
+
+- name: Record a source-address refusal for {{ openbao_domain.name }}
+  ansible.builtin.set_fact:
+    openbao_secrets_isolated_failures: >-
+      {{ (hostvars['localhost'].openbao_secrets_isolated_failures | default([]))
+         + [openbao_domain.name ~ ': cidr_refused: ' ~ openbao_secrets_domain_login_error] }}
+  delegate_to: localhost
+  delegate_facts: true
+  when:
+    - openbao_secrets_domain_cidr_refused | bool
+    - openbao_secrets_skip_cidr_refusals | bool
+
+- name: Warn that the domain was skipped on a source-address refusal — {{ openbao_domain.name }}
+  ansible.builtin.debug:
+    msg: >-
+      WARNING: the {{ openbao_domain.name }} AppRole refused this host on source-address
+      grounds, so the domain is skipped for this run and publishes no value. Do not add
+      a CIDR to get past it. Consumers that need a value from it fail by name.
+  when:
+    - openbao_secrets_domain_cidr_refused | bool
+    - openbao_secrets_skip_cidr_refusals | bool
+
+- name: Isolate a failed login for an all-optional domain — {{ openbao_domain.name }}
+  ansible.builtin.include_tasks: isolate_domain.yml
+  vars:
+    openbao_secrets_domain_failure_class: login_failed
+    openbao_secrets_domain_failure_detail: "{{ openbao_secrets_domain_login_error }}"
+  when:
+    - not (openbao_secrets_domain_cidr_refused | bool and openbao_secrets_skip_cidr_refusals | bool)
+    - openbao_secrets_isolate_optional_login_failures | bool
+    - openbao_secrets_domain_all_optional | bool
+
+- name: Fail on a failed login for {{ openbao_domain.name }}
+  ansible.builtin.fail:
+    msg: >-
+      {{ openbao_domain.name }} AppRole login failed: {{ openbao_secrets_domain_login_error }}.
+      Refusing to publish a partial or empty secret set for this domain.
+  when:
+    - not (openbao_secrets_domain_cidr_refused | bool and openbao_secrets_skip_cidr_refusals | bool)
+    - not (openbao_secrets_isolate_optional_login_failures | bool and openbao_secrets_domain_all_optional | bool)
