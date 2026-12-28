@@ -59,6 +59,7 @@
   loop: "{{ openbao_secrets_bao_addr_candidates }}"
   loop_control:
     label: "{{ item }}"
+    break_when: openbao_secrets_health.status | default(0) == 200
   register: openbao_secrets_health
   failed_when: false
   changed_when: false
