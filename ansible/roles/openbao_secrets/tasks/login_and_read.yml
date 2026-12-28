@@ -84,60 +84,9 @@
       when: not (openbao_secrets_domain_use_issuer | bool)
       no_log: true
 
-    # A source-address refusal means this identity may not redeem this domain from
-    # this host. It is a statement about scope, not a broken credential. It is
-    # skipped only when the caller opts in, and publishes no key.
-    - name: Flag a source-address refusal to skip for {{ openbao_domain.name }}
-      ansible.builtin.set_fact:
-        openbao_secrets_domain_isolated: true
-      when:
-        - not (openbao_secrets_domain_login_ok | bool)
-        - openbao_secrets_domain_cidr_refused | bool
-        - openbao_secrets_skip_cidr_refusals | bool
-
-    - name: Record a source-address refusal for {{ openbao_domain.name }}
-      ansible.builtin.set_fact:
-        openbao_secrets_isolated_failures: >-
-          {{ (hostvars['localhost'].openbao_secrets_isolated_failures | default([]))
-             + [openbao_domain.name ~ ': cidr_refused: ' ~ openbao_secrets_domain_login_error] }}
-      delegate_to: localhost
-      delegate_facts: true
-      when:
-        - not (openbao_secrets_domain_login_ok | bool)
-        - openbao_secrets_domain_cidr_refused | bool
-        - openbao_secrets_skip_cidr_refusals | bool
-
-    - name: Warn that the domain was skipped on a source-address refusal — {{ openbao_domain.name }}
-      ansible.builtin.debug:
-        msg: >-
-          WARNING: the {{ openbao_domain.name }} AppRole refused this host on source-address
-          grounds, so the domain is skipped for this run and publishes no value. Do not add
-          a CIDR to get past it. Consumers that need a value from it fail by name.
-      when:
-        - not (openbao_secrets_domain_login_ok | bool)
-        - openbao_secrets_domain_cidr_refused | bool
-        - openbao_secrets_skip_cidr_refusals | bool
-
-    - name: Isolate a failed login for an all-optional domain — {{ openbao_domain.name }}
-      ansible.builtin.include_tasks: isolate_domain.yml
-      vars:
-        openbao_secrets_domain_failure_class: login_failed
-        openbao_secrets_domain_failure_detail: "{{ openbao_secrets_domain_login_error }}"
-      when:
-        - not (openbao_secrets_domain_login_ok | bool)
-        - not (openbao_secrets_domain_cidr_refused | bool and openbao_secrets_skip_cidr_refusals | bool)
-        - openbao_secrets_isolate_optional_login_failures | bool
-        - openbao_secrets_domain_all_optional | bool
-
-    - name: Fail on a failed login for {{ openbao_domain.name }}
-      ansible.builtin.fail:
-        msg: >-
-          {{ openbao_domain.name }} AppRole login failed: {{ openbao_secrets_domain_login_error }}.
-          Refusing to publish a partial or empty secret set for this domain.
-      when:
-        - not (openbao_secrets_domain_login_ok | bool)
-        - not (openbao_secrets_domain_cidr_refused | bool and openbao_secrets_skip_cidr_refusals | bool)
-        - not (openbao_secrets_isolate_optional_login_failures | bool and openbao_secrets_domain_all_optional | bool)
+    - name: Handle the failed login for {{ openbao_domain.name }}
+      ansible.builtin.include_tasks: login_failed.yml
+      when: not (openbao_secrets_domain_login_ok | bool)
 
     - name: Read, classify and merge the paths of {{ openbao_domain.name }}
       when:
@@ -207,43 +156,9 @@
         - name: Classify the reads of {{ openbao_domain.name }}
           ansible.builtin.include_tasks: classify_reads.yml
 
-        - name: Warn about unreadable paths that non-strict reads ignore — {{ openbao_domain.name }}
-          ansible.builtin.debug:
-            msg: >-
-              {{ openbao_domain.name }}: {{ openbao_secrets_domain_read_failures | length }} path(s)
-              could not be read and are ignored (strict_reads is off):
-              {{ openbao_secrets_domain_read_failures | map(attribute='path') | join(', ') }}
-          when:
-            - not (openbao_secrets_strict_reads | bool)
-            - openbao_secrets_domain_read_failures | length > 0
-
-        - name: Isolate unreadable paths of an all-optional domain — {{ openbao_domain.name }}
-          ansible.builtin.include_tasks: isolate_domain.yml
-          vars:
-            openbao_secrets_domain_failure_class: read_failed
-            openbao_secrets_domain_failure_detail: >-
-              {{ openbao_secrets_domain_read_failures
-                 | map(attribute='path') | join(', ') }}
-          when:
-            - openbao_secrets_strict_reads | bool
-            - openbao_secrets_domain_read_failures | length > 0
-            - openbao_secrets_domain_all_optional | bool
-            - openbao_secrets_isolate_optional_read_failures | bool
-
-        - name: Fail on unreadable paths of {{ openbao_domain.name }}
-          ansible.builtin.fail:
-            msg: >-
-              OpenBao read failed in the {{ openbao_domain.name }} domain for
-              {{ openbao_secrets_domain_read_failures
-                 | map(attribute='path') | join(', ') }}
-              ({{ openbao_secrets_domain_read_failures | map(attribute='class') | join(', ') }}).
-              Refusing to continue with a partial secret set; consumers render these
-              values into live config. Declare a path optional only if it is seeded
-              when its feature is enabled.
-          when:
-            - openbao_secrets_strict_reads | bool
-            - openbao_secrets_domain_read_failures | length > 0
-            - not (openbao_secrets_domain_all_optional | bool and openbao_secrets_isolate_optional_read_failures | bool)
+        - name: Handle the unreadable paths of {{ openbao_domain.name }}
+          ansible.builtin.include_tasks: reads_failed.yml
+          when: openbao_secrets_domain_read_failures | length > 0
 
         # A flat merge lets a later leaf silently replace an earlier one's field, so a
         # read-only consumer could end up holding a write key. Only names reach the message.
@@ -300,33 +215,8 @@
           no_log: true
 
   always:
-    # A revocation failure is reported, not fatal: the token expires on its own TTL,
-    # and this runs in always so it must not mask the error of the block above.
-    - name: Revoke the issuer-minted token for {{ openbao_domain.name }}
-      ansible.builtin.uri:
-        url: "{{ hostvars['localhost'].openbao_secrets_active_addr }}/v1/auth/token/revoke-self"
-        method: POST
-        headers:
-          X-Vault-Token: "{{ openbao_secrets_domain_token }}"
-        status_code: [200, 204]
-        validate_certs: "{{ openbao_secrets_validate_certs }}"
-        timeout: 10
-      register: openbao_secrets_domain_revoke
-      ignore_errors: true
-      changed_when: false
-      check_mode: false
-      no_log: true
+    - name: Revoke the token minted for {{ openbao_domain.name }}
+      ansible.builtin.include_tasks: revoke_token.yml
       when:
         - openbao_secrets_domain_use_issuer | bool
         - openbao_secrets_domain_token | length > 0
-
-    - name: Warn that the issuer-minted token was not revoked — {{ openbao_domain.name }}
-      ansible.builtin.debug:
-        msg: >-
-          WARNING: OpenBao did not confirm revocation of the {{ openbao_domain.name }}
-          token (HTTP {{ openbao_secrets_domain_revoke.status | default('none') }}). It stays
-          valid until its TTL expires.
-      when:
-        - openbao_secrets_domain_use_issuer | bool
-        - openbao_secrets_domain_token | length > 0
-        - openbao_secrets_domain_revoke.status | default(0) | int not in [200, 204]

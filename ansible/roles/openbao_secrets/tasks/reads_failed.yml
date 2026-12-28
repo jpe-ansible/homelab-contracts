@@ -1,0 +1,37 @@
+---
+# Handles paths that could not be read. Included by login_and_read.yml only when a read failed.
+
+- name: Warn about unreadable paths that non-strict reads ignore — {{ openbao_domain.name }}
+  ansible.builtin.debug:
+    msg: >-
+      {{ openbao_domain.name }}: {{ openbao_secrets_domain_read_failures | length }} path(s)
+      could not be read and are ignored (strict_reads is off):
+      {{ openbao_secrets_domain_read_failures | map(attribute='path') | join(', ') }}
+  when:
+    - not (openbao_secrets_strict_reads | bool)
+
+- name: Isolate unreadable paths of an all-optional domain — {{ openbao_domain.name }}
+  ansible.builtin.include_tasks: isolate_domain.yml
+  vars:
+    openbao_secrets_domain_failure_class: read_failed
+    openbao_secrets_domain_failure_detail: >-
+      {{ openbao_secrets_domain_read_failures
+         | map(attribute='path') | join(', ') }}
+  when:
+    - openbao_secrets_strict_reads | bool
+    - openbao_secrets_domain_all_optional | bool
+    - openbao_secrets_isolate_optional_read_failures | bool
+
+- name: Fail on unreadable paths of {{ openbao_domain.name }}
+  ansible.builtin.fail:
+    msg: >-
+      OpenBao read failed in the {{ openbao_domain.name }} domain for
+      {{ openbao_secrets_domain_read_failures
+         | map(attribute='path') | join(', ') }}
+      ({{ openbao_secrets_domain_read_failures | map(attribute='class') | join(', ') }}).
+      Refusing to continue with a partial secret set; consumers render these
+      values into live config. Declare a path optional only if it is seeded
+      when its feature is enabled.
+  when:
+    - openbao_secrets_strict_reads | bool
+    - not (openbao_secrets_domain_all_optional | bool and openbao_secrets_isolate_optional_read_failures | bool)
