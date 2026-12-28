@@ -59,6 +59,9 @@ catches a stale re-base: a file transformed from an out-of-date working copy
 silently drops every guest added since, and a schema check will not notice. The
 guard is skipped when the published object is absent, or when neither it nor FILE
 has a containers key.
+
+edit and put REFUSE to raise the OS disk size of an existing guest. Growing data
+belongs on a data mount or an additional disk.
 EOF
 }
 
@@ -197,6 +200,26 @@ validate() {
     || die "schema validation FAILED — nothing uploaded" "$EX_DATAERR"
 }
 
+# The OS disk holds only the app; growing data gets a disk of its own.
+compare_root_disks() {
+  local cur="$1" file="$2" grown
+  grown="$(jq -rn --slurpfile old "$cur" --slurpfile new "$file" '
+      def os_disks:
+        ( (.containers // {} | to_entries[] | {key: "containers.\(.key)", value: .value.root_disk?.size?}),
+          (.vms // {} | to_entries[] | {key: "vms.\(.key)", value: .value.boot_disk?.size?}),
+          {key: "openbao_cluster", value: .openbao_cluster?.root_disk?.size?},
+          {key: "splunk_boot_disk_size", value: .splunk_boot_disk_size?} )
+        | select(.value != null) | .value |= tonumber;
+      ([$old[0] | os_disks] | from_entries) as $was
+      | $new[0] | os_disks | select($was[.key] != null and .value > $was[.key])
+      | "\(.key): \($was[.key]) -> \(.value) GB"')" \
+    || die "root disk guard could not compare the objects — refusing"
+  [ -n "$grown" ] || return 0
+  log "REFUSING: this write would GROW the root disk of:"
+  while IFS= read -r line; do log "    - $line"; done <<<"$grown"
+  die "declare a data mount or an additional disk for growing data" "$EX_DATAERR"
+}
+
 compare_deletions() {
   local file="$1" allow="$2" cur="$3" vanishing rc=0 k
   # Neither object has a containers key, so there is nothing for the guard to compare.
@@ -261,6 +284,7 @@ guard_deletions() {
     # nothing" — fetch_to dies on both.
     fetch_to "$cur"
   fi
+  compare_root_disks "$cur" "$file"
   compare_deletions "$file" "$allow" "$cur"
   rm -f "$cur"
 }
@@ -347,8 +371,9 @@ cmd_edit() {
   require_lease
   require_store
   edit_tmp="$(mktemp -t deployment.json.XXXXXX)"
-  trap 'rm -f "$edit_tmp" "$edit_tmp.new"' EXIT
+  trap 'rm -f "$edit_tmp" "$edit_tmp.new" "$edit_tmp.old"' EXIT
   fetch_to "$edit_tmp"
+  cp "$edit_tmp" "$edit_tmp.old"
   if [ -n "$patch" ]; then
     jq "$patch" "$edit_tmp" > "$edit_tmp.new" || die "jq patch failed" "$EX_DATAERR"
     mv "$edit_tmp.new" "$edit_tmp"
@@ -356,6 +381,7 @@ cmd_edit() {
     "${EDITOR:-vi}" "$edit_tmp"
   fi
   validate "$edit_tmp" "$schema"
+  compare_root_disks "$edit_tmp.old" "$edit_tmp"
   upload "$edit_tmp"
 }
 

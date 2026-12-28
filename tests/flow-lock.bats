@@ -805,6 +805,28 @@ fake_store() {
   [[ "$output" != *"uploaded"* ]]
 }
 
+@test "edit and put refuse a larger OS disk and accept every other size change" {
+  pub="$BATS_TEST_TMPDIR/pub.json"
+  new="$BATS_TEST_TMPDIR/new.json"
+  echo '{"containers":{"a":{"root_disk":{"size":16}},"b":{}},"vms":{"v":{"boot_disk":{"size":50}}},"openbao_cluster":{"root_disk":{"size":"10"}},"splunk_boot_disk_size":50}' > "$pub"
+  fake_store "$pub"
+  for grow in '.containers.a.root_disk.size=17' '.vms.v.boot_disk.size=51' \
+    '.openbao_cluster.root_disk.size="11"' '.splunk_boot_disk_size=51'; do
+    run "$DEPLOYMENT_JSON" edit --schema "$SCHEMA" --patch "$grow"
+    [ "$status" -eq 65 ]
+    [[ "$output" == *"would GROW"* ]]
+    [[ "$output" != *"uploaded"* ]]
+    jq "$grow" "$pub" > "$new"
+    run "$DEPLOYMENT_JSON" put "$new" --schema "$SCHEMA"
+    [ "$status" -eq 65 ]
+    [[ "$output" == *"would GROW"* ]]
+  done
+  run "$DEPLOYMENT_JSON" edit --schema "$SCHEMA" --patch \
+    '.containers.a.root_disk.size=8 | .containers.a.mount_points=[{"size":"90G"}] | .containers.c.root_disk.size=99'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"uploaded"* ]]
+}
+
 @test "bootstrap mode skips the deletion guard" {
   pub="$BATS_TEST_TMPDIR/pub.json"
   new="$BATS_TEST_TMPDIR/new.json"
