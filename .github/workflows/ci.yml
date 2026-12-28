@@ -372,9 +372,11 @@ jobs:
         env:
           ANSIBLE_ROLES_PATH: ansible/roles
         run: ansible-playbook -i localhost, tests/inventory_resolve/apply_owed_kv_fail_open.yml
+      # Native values, as on the job runner: the object-store client needs its timeouts as integers.
       - name: Verify tier inventories merge into the base inventory
         env:
           ANSIBLE_ROLES_PATH: ansible/roles
+          ANSIBLE_JINJA2_NATIVE: "true"
         run: ansible-playbook -i localhost, tests/inventory_resolve/tier_merge.yml
       - name: Verify catalog database consumers merge across apps sources
         env:

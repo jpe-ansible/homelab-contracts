@@ -80,12 +80,12 @@
   ansible.builtin.set_fact:
     inventory_resolve_s3_error: >-
       {{ ([inventory_resolve_s3_error | default(''),
-           'tier object ' ~ (item.item.item | default('(unknown key)')) ~
+           'tier object ' ~ (item.inventory_resolve_tier_tmp_file.item | default('(unknown key)')) ~
            ' download failed: ' ~ (item.msg | default('the module reported no error'))]
           | reject('equalto', '') | list | join('; ')) | truncate(500, true) }}
   loop: "{{ inventory_resolve_tier_downloads.results | default([]) }}"
   loop_control:
-    label: "{{ item.item.item | default('(unknown key)') }}"
+    label: "{{ item.inventory_resolve_tier_tmp_file.item | default('(unknown key)') }}"
   when: item.failed | default(false)
 
 - name: Merge local tier inventory files
@@ -104,7 +104,7 @@
        | selectattr('failed', 'equalto', false) | list }}
   loop_control:
     loop_var: inventory_resolve_tier_download
-    label: "{{ inventory_resolve_tier_download.item.item }}"
+    label: "{{ inventory_resolve_tier_download.inventory_resolve_tier_tmp_file.item }}"
   vars:
-    inventory_resolve_tier_source_path: "{{ inventory_resolve_tier_download.item.path }}"
-    inventory_resolve_tier_source_name: "{{ inventory_resolve_tier_download.item.item }}"
+    inventory_resolve_tier_source_path: "{{ inventory_resolve_tier_download.inventory_resolve_tier_tmp_file.path }}"
+    inventory_resolve_tier_source_name: "{{ inventory_resolve_tier_download.inventory_resolve_tier_tmp_file.item }}"
