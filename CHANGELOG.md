@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.118.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.118.1...v5.118.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **openbao_secrets:** stop the health probe at the first usable address ([#621](https://github.com/jpe-ansible/homelab-contracts/issues/621)) ([0146b40](https://github.com/jpe-ansible/homelab-contracts/commit/0146b403ebed21e6fae13ff17613cce823f7e51c))
+
 ## [5.118.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.118.0...v5.118.1) (2026-12-28)
 
 
