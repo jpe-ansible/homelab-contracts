@@ -90,5 +90,53 @@
           Duplicate guest keys from two tier files must fail with an ownership
           conflict message naming the guest.
 
+    - name: Serve two tier inventories from a local object store
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ playbook_dir }}/fake_s3.py"
+          - "18245"
+          - "{{ playbook_dir }}/fixtures/tier_logging.json"
+          - "{{ playbook_dir }}/fixtures/tier_second.json"
+      async: 60
+      poll: 0
+      changed_when: false
+
+    - name: Wait for the local object store
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 18245
+        timeout: 30
+
+    - name: Start again from the base inventory
+      ansible.builtin.set_fact:
+        tofu_data: "{{ inventory_resolve_expected_base }}"
+        tofu_inventory_resolved: store
+
+    - name: Merge the tier inventories listed in the object store
+      ansible.builtin.include_role:
+        name: inventory_resolve
+        tasks_from: merge_tiers.yml
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+        inventory_resolve_store_path: store
+        inventory_resolve_tier_paths: []
+        inventory_resolve_s3_effective: s3://test-inventory/ansible_inventory.json
+        inventory_resolve_object_storage:
+          secret:
+            S3_ENDPOINT: http://127.0.0.1:18245
+            S3_ACCESS_KEY_ID: fixture
+            S3_SECRET_ACCESS_KEY: fixture
+
+    - name: Both downloaded tiers are merged and recorded by their object keys
+      ansible.builtin.assert:
+        that:
+          - >-
+            tofu_data.containers ==
+            inventory_resolve_expected.containers | combine({'second-container': {'vmid': 102}})
+          - >-
+            inventory_resolve_tier_sources ==
+            ['ansible_inventory/tier_logging.json', 'ansible_inventory/tier_second.json']
+
 - name: Verify optional private ingress composition
   ansible.builtin.import_playbook: ingress_merge.yml
