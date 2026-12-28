@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.117.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.117.0...v5.117.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **inventory_resolve:** read downloaded tier files by their loop variable ([#612](https://github.com/jpe-ansible/homelab-contracts/issues/612)) ([b69f569](https://github.com/jpe-ansible/homelab-contracts/commit/b69f5690b491115edf7f7445016d9dbfc3aea648))
+
 ## [5.117.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.116.1...v5.117.0) (2026-12-27)
 
 
