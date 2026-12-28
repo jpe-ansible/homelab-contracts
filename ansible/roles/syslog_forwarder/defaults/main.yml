@@ -40,7 +40,7 @@ syslog_forwarder_program_routes: []
 # $programname on the emitted messages (so a program route above can also split
 # it onto a family port). imfile lines are forwarded only, never written to the
 # local syslog files. Empty by default — set per group_vars for guests with
-# a file-only logger (e.g. qbittorrent-nox).
+# a file-only logger (e.g. a media application).
 # Format: [{file: <abs path>, tag: <programname>}].
 syslog_forwarder_imfile_inputs: []
 
