@@ -322,6 +322,15 @@ jobs:
       - &install_ansible
         name: Install ansible-lint
         run: pip install 'ansible-lint==26.*' 'ansible-core==2.18.*' boto3 botocore hvac
+      # The CI Gate saves this cache on main. With it the installation needs no answer from Galaxy.
+      - &restore_collections
+        name: Restore the cached collections
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.ansible/collections
+            ~/.ansible/roles
+          key: ansible-galaxy-v2-${{ runner.os }}-${{ hashFiles('requirements.yml') }}
       - &install_collections
         name: Install required collections
         uses: JacobPEvans/.github/.github/actions/ansible-collections@v1
@@ -387,6 +396,7 @@ jobs:
       - *checkout
       - *setup_python
       - *install_ansible
+      - *restore_collections
       - *install_collections
       # Native values, as on the job runner: the object-store client needs its timeouts as integers.
       - name: Verify tier inventories merge into the base inventory
@@ -425,6 +435,7 @@ jobs:
       - *checkout
       - *setup_python
       - *install_ansible
+      - *restore_collections
       - *install_collections
       - name: Verify the selection of containers that are ready for ssh
         env:
@@ -533,6 +544,7 @@ jobs:
       - *checkout
       - *setup_python
       - *install_ansible
+      - *restore_collections
       - *install_collections
       - name: Verify credential publishing skips KV writes in check mode
         env:
