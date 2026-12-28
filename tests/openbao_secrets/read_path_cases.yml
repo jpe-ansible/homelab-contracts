@@ -55,6 +55,61 @@
           - "hostvars['localhost'].openbao_secrets_by_domain.mounted == {'mounted_key': 'from-external'}"
         quiet: true
 
+- name: Case 1b - the health probe stops at the first usable address
+  block:
+    - name: Case 1b - reset the request log
+      ansible.builtin.uri:
+        url: "{{ fake_addr }}/_test/log-reset"
+        method: POST
+        status_code: [200]
+
+    - name: Case 1b - read with two usable addresses
+      ansible.builtin.include_role:
+        name: openbao_secrets
+      vars:
+        openbao_secrets_bao_addr_candidates:
+          - "{{ fake_addr }}"
+          - "http://localhost:{{ fake_port }}"
+        openbao_secrets_domains:
+          - name: mounted
+            role_id_env: FAKE_READER_ROLE_ID
+            secret_id_env: FAKE_READER_SECRET_ID
+            paths:
+              - path: apps/mounted
+                mount: secret-external
+
+    - name: Case 1b - read the request log
+      ansible.builtin.uri:
+        url: "{{ fake_addr }}/_test/state"
+      register: openbao_read_case_1b
+
+    - name: Case 1b - assert that one address was probed
+      ansible.builtin.assert:
+        that:
+          - openbao_read_case_1b.json.log | selectattr('path', 'equalto', '/v1/sys/health') | length == 1
+
+- name: Case 1c - a dead first address falls back to the next one
+  block:
+    - name: Case 1c - read with a dead and a usable address
+      ansible.builtin.include_role:
+        name: openbao_secrets
+      vars:
+        openbao_secrets_bao_addr_candidates:
+          - "http://127.0.0.1:1"
+          - "{{ fake_addr }}"
+        openbao_secrets_domains:
+          - name: fallback
+            role_id_env: FAKE_READER_ROLE_ID
+            secret_id_env: FAKE_READER_SECRET_ID
+            paths:
+              - path: apps/mounted
+                mount: secret-external
+
+    - name: Case 1c - assert the value came through the second address
+      ansible.builtin.assert:
+        that:
+          - "hostvars['localhost'].openbao_secrets_by_domain.fallback == {'mounted_key': 'from-external'}"
+
 - name: Case 2 - a 404 on an optional path is skipped under strict reads
   block:
     - name: Case 2 - read the domain
