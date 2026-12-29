@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.118.3](https://github.com/jpe-ansible/homelab-contracts/compare/v5.118.2...v5.118.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **llm_model_catalog:** admit 20 parallel requests for the main GPU model ([#623](https://github.com/jpe-ansible/homelab-contracts/issues/623)) ([34d9705](https://github.com/jpe-ansible/homelab-contracts/commit/34d9705cac51874ca641d1562cb08bf8231964b3))
+
 ## [5.118.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.118.1...v5.118.2) (2026-12-28)
 
 
