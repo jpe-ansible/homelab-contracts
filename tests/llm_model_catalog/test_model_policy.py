@@ -177,7 +177,7 @@ class CommittedPolicyTest(unittest.TestCase):
             gpu["hf_revision"],
             "85a51187d937d87d799be9a10fa30732ee31432c")
         self.assertEqual(gpu["context_window"], 1048576)
-        self.assertEqual(gpu["max_parallel_requests"], 16)
+        self.assertEqual(gpu["max_parallel_requests"], 20)
         self.assertEqual(gpu["request_timeout"], 900)
         self.assertEqual(gpu["aliases"], ["hermes-default"])
         self.assertNotIn("hermes-local-4080", rows)
