@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.119.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.118.3...v5.119.0) (2026-12-29)
+
+
+### Features
+
+* **cribl_edge:** mask credentials in every Splunk output ([#626](https://github.com/jpe-ansible/homelab-contracts/issues/626)) ([f09627b](https://github.com/jpe-ansible/homelab-contracts/commit/f09627bfc3b12fe95656cf803386e45533c3de59))
+
 ## [5.118.3](https://github.com/jpe-ansible/homelab-contracts/compare/v5.118.2...v5.118.3) (2026-12-29)
 
 
