@@ -32,6 +32,7 @@
     cribl_edge_gpu_per_gpu: true
     cribl_edge_gpu_detail: false
     cribl_edge_node_exporter_scrape_enabled: false
+    cribl_edge_secret_redaction_rules: []
     cribl_edge_raw_archive_enabled: true
     # Set here for the enabled case, pinned literally: reading a key of the
     # role's namespaced defaults file templates the whole namespace and fails

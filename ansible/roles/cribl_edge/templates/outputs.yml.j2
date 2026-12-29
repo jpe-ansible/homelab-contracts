@@ -19,6 +19,9 @@ outputs:
     id: splunk_hec
     type: splunk_hec
     disabled: false
+{% if cribl_edge_secret_redaction_rules | length > 0 %}
+    pipeline: secret_redaction
+{% endif %}
     url: "{{ cribl_edge_hec_url }}/services/collector"
     token: "{{ cribl_edge_hec_token }}"
     compress: true
@@ -45,6 +48,9 @@ outputs:
     id: splunk_hec_{{ idx }}
     type: splunk_hec
     disabled: false
+{% if cribl_edge_secret_redaction_rules | length > 0 %}
+    pipeline: secret_redaction
+{% endif %}
     url: "{{ cribl_edge_hec_url }}/services/collector"
     token: "{{ ('splunk-hec-' ~ idx) | to_uuid(cribl_edge_hec_namespace) }}"
     compress: true
