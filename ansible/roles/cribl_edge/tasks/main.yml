@@ -140,6 +140,7 @@
     - "{{ cribl_edge_install_dir }}/local/edge/pipelines/otel_non_trace_splunk"
     - "{{ cribl_edge_install_dir }}/local/edge/pipelines/node_exporter_hwmon"
     - "{{ cribl_edge_install_dir }}/local/edge/pipelines/unifi_fw_metrics"
+    - "{{ cribl_edge_install_dir }}/local/edge/pipelines/secret_redaction"
 
 - name: Check the raw event archive values before rendering its output
   ansible.builtin.include_tasks: raw_archive_check.yml
@@ -170,6 +171,16 @@
     owner: "{{ cribl_edge_user }}"
     group: "{{ cribl_edge_group }}"
     mode: "0644"
+  notify: Restart cribl edge
+
+- name: Deploy the credential masking pipeline configuration
+  ansible.builtin.template:
+    src: pipelines/secret_redaction/conf.yml.j2
+    dest: "{{ cribl_edge_install_dir }}/local/edge/pipelines/secret_redaction/conf.yml"
+    owner: "{{ cribl_edge_user }}"
+    group: "{{ cribl_edge_group }}"
+    mode: "0644"
+  when: cribl_edge_secret_redaction_rules | length > 0
   notify: Restart cribl edge
 
 - name: Deploy UniFi firewall metrics pipeline configuration
