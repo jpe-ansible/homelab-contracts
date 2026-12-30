@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.120.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.119.0...v5.120.0) (2026-12-30)
+
+
+### Features
+
+* **agent_callers:** register jarvis as a trusted caller ([#629](https://github.com/jpe-ansible/homelab-contracts/issues/629)) ([477717c](https://github.com/jpe-ansible/homelab-contracts/commit/477717c22d12930daa74411353015b21d8e8256f))
+
 ## [5.119.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.118.3...v5.119.0) (2026-12-29)
 
 
