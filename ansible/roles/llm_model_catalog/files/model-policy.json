@@ -311,7 +311,7 @@
       "reason": "hosted provider"
     },
     {
-      "id": "codex-subscription-model",
+      "id": "codex-sub-luna-model",
       "reason": "hosted provider"
     },
     {
@@ -323,7 +323,7 @@
       "reason": "hosted provider"
     },
     {
-      "id": "eval-judge-model",
+      "id": "codex-sub-sol-model",
       "reason": "hosted provider"
     },
     {
