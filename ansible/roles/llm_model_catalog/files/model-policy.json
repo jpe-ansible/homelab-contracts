@@ -323,6 +323,10 @@
       "reason": "hosted provider"
     },
     {
+      "id": "eval-judge-model",
+      "reason": "hosted provider"
+    },
+    {
       "id": "zai-glm-4.5-flash",
       "reason": "hosted provider"
     },
