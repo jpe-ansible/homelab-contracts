@@ -30,6 +30,8 @@
     fail_msg: "openbao_secrets_seed_rotate_fields names a field that is not in openbao_secrets_seed_fields"
   no_log: true
 
+# The probe decides between OpenBao and the caller's local values. Without local values there is
+# nothing to fall back to, and the read below fails the run when OpenBao does not answer.
 - name: Probe OpenBao health when an endpoint is configured
   ansible.builtin.uri:
     url: "{{ openbao_secrets_seed_addr }}/v1/sys/health?standbyok=true&perfstandbyok=true"
@@ -40,50 +42,21 @@
   failed_when: false
   changed_when: false
   check_mode: false
-  when: openbao_secrets_seed_addr | default('', true) | length > 0
+  when:
+    - openbao_secrets_seed_addr | default('', true) | length > 0
+    - openbao_secrets_seed_local_values | length > 0
 
 - name: Decide whether OpenBao is configured, reachable and unsealed for this run
   ansible.builtin.set_fact:
     openbao_secrets_seed_available: >-
       {{ (openbao_secrets_seed_addr | default('', true) | length > 0)
-         and ((openbao_secrets_seed_health.status | default(0) | int) == 200) }}
+         and (openbao_secrets_seed_local_values | length == 0
+              or (openbao_secrets_seed_health.status | default(0) | int) == 200) }}
   no_log: true
 
 - name: Return local values when OpenBao is unavailable
+  ansible.builtin.include_tasks: seed_local.yml
   when: not (openbao_secrets_seed_available | bool)
-  block:
-    - name: Start the local fallback result accumulator
-      ansible.builtin.set_fact:
-        openbao_secrets_seed_result_values: {}
-      no_log: true
-
-    - name: Collect declared, nonempty local fallback values
-      ansible.builtin.set_fact:
-        openbao_secrets_seed_result_values: >-
-          {{ openbao_secrets_seed_result_values | combine({
-               item.name: openbao_secrets_seed_local_values.get(item.name, '')
-             }) }}
-      loop: "{{ openbao_secrets_seed_fields }}"
-      loop_control:
-        label: "{{ item.name }}"
-      when:
-        - openbao_secrets_seed_local_values.get(item.name, '') is string
-        - openbao_secrets_seed_local_values.get(item.name, '') | trim | length > 0
-      no_log: true
-
-    - name: Require usable local values when OpenBao is unavailable
-      ansible.builtin.assert:
-        that:
-          - openbao_secrets_seed_result_values | length > 0
-        fail_msg: >-
-          OpenBao is not configured or did not return health status 200, and no usable
-          openbao_secrets_seed_local_values were supplied.
-      no_log: true
-
-    - name: Publish the local fallback result to the caller
-      ansible.builtin.set_fact:
-        "{{ openbao_secrets_seed_register }}": "{{ openbao_secrets_seed_result_values }}"
-      no_log: true
 
 - name: Require a writer token when OpenBao is available
   ansible.builtin.assert:
@@ -225,16 +198,17 @@
       no_log: true
 
     # ansible_check_mode only reflects the --check flag, not a check_mode keyword on an enclosing
-    # include. A command task inherits that keyword and reports skipped while it is in effect.
+    # include. A raw task inherits that keyword, reports skipped while it is in effect, and starts no Python.
     - name: Detect whether this run is in check mode
-      ansible.builtin.command:
-        argv: ["true"]
+      ansible.builtin.raw: "true"
       changed_when: false
       register: openbao_secrets_seed_check_probe
 
-    - name: Record whether this run is in check mode
+    - name: Record whether this run is in check mode and start the accumulators
       ansible.builtin.set_fact:
         openbao_secrets_seed_in_check_mode: "{{ openbao_secrets_seed_check_probe.skipped | default(false) | bool }}"
+        openbao_secrets_seed_desired: {}
+        openbao_secrets_seed_result_values: {}
       no_log: true
 
     # Validate every field before planning any random value or writing the secret.
@@ -254,11 +228,6 @@
           or (item.name in openbao_secrets_seed_rotate_fields)
           or ((item.valid_pattern | default('', true)) | length > 0
               and not ((openbao_secrets_seed_stored[item.name] | default('', true)) is match(item.valid_pattern)))
-      no_log: true
-
-    - name: Start the desired-field accumulator
-      ansible.builtin.set_fact:
-        openbao_secrets_seed_desired: {}
       no_log: true
 
     # A field is planned when it is absent, named in rotate_fields, or its stored value fails valid_pattern.
@@ -312,11 +281,6 @@
       when:
         - openbao_secrets_seed_desired | length > 0
         - not (openbao_secrets_seed_in_check_mode | bool)
-      no_log: true
-
-    - name: Start the caller-visible result accumulator
-      ansible.builtin.set_fact:
-        openbao_secrets_seed_result_values: {}
       no_log: true
 
     - name: Collect each declared field's final value
