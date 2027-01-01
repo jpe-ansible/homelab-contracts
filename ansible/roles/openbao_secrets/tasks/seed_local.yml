@@ -1,0 +1,34 @@
+---
+# Included by seed_generated.yml when OpenBao is unavailable: returns the caller's local values.
+- name: Start the local fallback result accumulator
+  ansible.builtin.set_fact:
+    openbao_secrets_seed_result_values: {}
+  no_log: true
+
+- name: Collect declared, nonempty local fallback values
+  ansible.builtin.set_fact:
+    openbao_secrets_seed_result_values: >-
+      {{ openbao_secrets_seed_result_values | combine({
+           item.name: openbao_secrets_seed_local_values.get(item.name, '')
+         }) }}
+  loop: "{{ openbao_secrets_seed_fields }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when:
+    - openbao_secrets_seed_local_values.get(item.name, '') is string
+    - openbao_secrets_seed_local_values.get(item.name, '') | trim | length > 0
+  no_log: true
+
+- name: Require usable local values when OpenBao is unavailable
+  ansible.builtin.assert:
+    that:
+      - openbao_secrets_seed_result_values | length > 0
+    fail_msg: >-
+      OpenBao is not configured or did not return health status 200, and no usable
+      openbao_secrets_seed_local_values were supplied.
+  no_log: true
+
+- name: Publish the local fallback result to the caller
+  ansible.builtin.set_fact:
+    "{{ openbao_secrets_seed_register }}": "{{ openbao_secrets_seed_result_values }}"
+  no_log: true
