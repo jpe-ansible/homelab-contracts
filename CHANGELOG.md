@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.121.0](https://github.com/jpe-ansible/homelab-contracts/compare/v5.120.4...v5.121.0) (2027-01-02)
+
+
+### Features
+
+* **llm_model_catalog:** name the two subscription models ([#631](https://github.com/jpe-ansible/homelab-contracts/issues/631)) ([5a4edc9](https://github.com/jpe-ansible/homelab-contracts/commit/5a4edc9ade72ce281f12a1b4f90cbcbef9d85e94))
+
+
+### Bug Fixes
+
+* **inventory_resolve:** report no change for the known hosts of a run ([#642](https://github.com/jpe-ansible/homelab-contracts/issues/642)) ([ad63e12](https://github.com/jpe-ansible/homelab-contracts/commit/ad63e12b8425c0e107652a178e56d73a697c0f53))
+
 ## [5.120.4](https://github.com/jpe-ansible/homelab-contracts/compare/v5.120.3...v5.120.4) (2027-01-02)
 
 
