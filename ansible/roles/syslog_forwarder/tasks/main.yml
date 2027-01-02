@@ -1,0 +1,7 @@
+---
+- name: Run the collection syslog forwarder role
+  ansible.builtin.import_role:
+    name: jacobpevans.observability.syslog_forwarder
+  vars:
+    syslog_forwarder_keepalive: "off"
+    syslog_forwarder_max_message_size: "8k"

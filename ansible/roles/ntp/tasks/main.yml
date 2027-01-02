@@ -1,0 +1,6 @@
+---
+- name: Run the collection NTP role
+  ansible.builtin.import_role:
+    name: jacobpevans.platform.ntp
+  vars:
+    ntp_fallback_pools: true

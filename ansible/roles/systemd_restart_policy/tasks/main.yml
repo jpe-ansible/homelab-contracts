@@ -1,0 +1,4 @@
+---
+- name: Run the collection systemd restart policy role
+  ansible.builtin.import_role:
+    name: jacobpevans.platform.systemd_restart_policy
