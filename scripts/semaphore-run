@@ -345,9 +345,9 @@ cmd_log() {
   fi
   load_semaphore_token
   locate_task
-  sem_call GET "project/$PROJECT_ID/tasks/$TASK_ID/output"
+  sem_call GET "project/$PROJECT_ID/tasks/$TASK_ID/raw_output"
   expect_2xx "reading output of task $TASK_ID"
-  jq -r '.[] | .output // empty' <<<"$HTTP_BODY" | tail -n "$lines"
+  printf '%s' "$HTTP_BODY" | tail -n "$lines"
 }
 
 cmd_stop() {
