@@ -315,11 +315,19 @@
       "reason": "hosted provider"
     },
     {
+      "id": "codex-sub-luna-model",
+      "reason": "hosted provider"
+    },
+    {
       "id": "codex-api-model",
       "reason": "hosted provider"
     },
     {
       "id": "codex-ci-model",
+      "reason": "hosted provider"
+    },
+    {
+      "id": "codex-sub-sol-model",
       "reason": "hosted provider"
     },
     {
