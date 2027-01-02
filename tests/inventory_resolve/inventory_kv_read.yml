@@ -45,6 +45,7 @@
         - {case: non_object_body}
         - {case: forbidden}
         - {case: unreachable}
+        - {case: skipped}
 
     - name: Start the existing local KV v2 stand-in
       ansible.builtin.command:
@@ -169,7 +170,8 @@
          inventory_kv_test_name_non_object_json if inventory_kv_test_case == 'non_object_json' else
          inventory_kv_test_name_missing_keys if inventory_kv_test_case == 'missing_keys' else
          inventory_kv_test_name_non_object_body if inventory_kv_test_case == 'non_object_body' else
-         inventory_kv_test_name_missing if inventory_kv_test_case == 'missing' else inventory_kv_test_name_valid }}
+         inventory_kv_test_name_missing if inventory_kv_test_case == 'missing' else
+         '' if inventory_kv_test_case == 'skipped' else inventory_kv_test_name_valid }}
     inventory_resolve_path: >-
       {{ playbook_dir ~ '/fixtures/ansible_inventory.json'
          if inventory_kv_test_case == 'explicit_path' else '' }}
@@ -182,7 +184,7 @@
     inventory_resolve_required_keys: [schema_version, domain, containers]
   tasks:
     - name: Prepare the S3 fallback artifact for the missing-KV case
-      when: inventory_kv_test_case in ['missing', 'unreachable']
+      when: inventory_kv_test_case in ['missing', 'unreachable', 'skipped']
       block:
         - name: Create a scratch directory for the S3 fallback artifact
           ansible.builtin.tempfile:
@@ -214,7 +216,7 @@
             inventory_resolve_tmp:
               path: >-
                 {{ inventory_kv_s3_dir.path ~ '/downloaded.json'
-                 if inventory_kv_test_case in ['missing', 'unreachable'] else '' }}
+                 if inventory_kv_test_case in ['missing', 'unreachable', 'skipped'] else '' }}
 
         - name: Record that the role resolved successfully
           ansible.builtin.set_fact:
@@ -277,6 +279,16 @@
           - inventory_resolve_s3_get is defined
         quiet: true
       when: inventory_kv_test_case == 'unreachable'
+
+    - name: Require an empty KV name to resolve through the S3 path without a KV read
+      ansible.builtin.assert:
+        that:
+          - inventory_kv_case_result == 'succeeded'
+          - inventory_resolve_kv_read is skipped
+          - tofu_inventory_resolved == inventory_kv_s3_dir.path ~ '/downloaded.json'
+          - tofu_data.domain == 'example.com'
+        quiet: true
+      when: inventory_kv_test_case == 'skipped'
 
     - name: Require malformed and missing json fields to fail
       ansible.builtin.assert:

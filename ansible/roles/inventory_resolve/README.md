@@ -7,7 +7,8 @@ Source priority (first match wins):
 
 1. `TOFU_INVENTORY_PATH` — explicit local path (tests, pins)
 2. OpenBao KV v2 — `config/data/iac/proxmox`, whose `json` field contains the
-   base inventory document
+   base inventory document. Set `inventory_resolve_kv_name: ""` to skip this
+   source when the S3 object holds keys that the KV document does not
 3. Published S3 artifact — the homelab RustFS object, using credentials read
    natively from OpenBao `secret/platform/object-storage`, when KV returns 404,
    OpenBao is unreachable, or `BAO_ADDR` / `BAO_TOKEN` is empty
