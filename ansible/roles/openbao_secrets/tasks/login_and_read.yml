@@ -11,7 +11,6 @@
     openbao_secrets_domain_login_error: ""
     openbao_secrets_domain_cidr_refused: false
     openbao_secrets_domain_isolated: false
-    openbao_secrets_domain_merged: {}
     openbao_secrets_domain_read_failures: []
   no_log: true
 
@@ -154,7 +153,7 @@
           no_log: true
 
         - name: Classify the reads of {{ openbao_domain.name }}
-          ansible.builtin.include_tasks: classify_reads.yml
+          ansible.builtin.import_tasks: classify_reads.yml
 
         - name: Handle the unreadable paths of {{ openbao_domain.name }}
           ansible.builtin.include_tasks: reads_failed.yml
@@ -194,21 +193,14 @@
             - openbao_secrets_domain_collisions | default([]) | length > 0
             - not (openbao_domain.allow_field_override | default(false) | bool)
 
-        - name: Merge the readable paths of {{ openbao_domain.name }}
-          ansible.builtin.set_fact:
-            openbao_secrets_domain_merged: >-
-              {{ openbao_secrets_domain_reads.results
-                 | selectattr('secret', 'defined')
-                 | selectattr('secret', 'mapping')
-                 | map(attribute='secret') | list | combine }}
-          when: not (openbao_secrets_domain_isolated | bool)
-          no_log: true
-
-        - name: Accumulate the result for {{ openbao_domain.name }}
+        - name: Merge the readable paths into the result for {{ openbao_domain.name }}
           ansible.builtin.set_fact:
             openbao_secrets_by_domain: >-
               {{ hostvars['localhost'].openbao_secrets_by_domain
-                 | combine({openbao_domain.name: openbao_secrets_domain_merged}) }}
+                 | combine({openbao_domain.name: openbao_secrets_domain_reads.results
+                                                 | selectattr('secret', 'defined')
+                                                 | selectattr('secret', 'mapping')
+                                                 | map(attribute='secret') | list | combine}) }}
           delegate_to: localhost
           delegate_facts: true
           when: not (openbao_secrets_domain_isolated | bool)

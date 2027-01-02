@@ -9,9 +9,9 @@
 # failed_when on ansible-core 2.21, which is why this is a separate pass.
 # Filters, not per-path loops: every looped item costs a task round trip on every converge.
 
-- name: Find the optional paths that are not seeded for {{ openbao_domain.name }}
-  ansible.builtin.set_fact:
-    openbao_secrets_domain_optional_missing: >-
+- name: List the optional paths that are not seeded and each read that failed for {{ openbao_domain.name }}
+  vars:
+    _optional_missing: >-
       {%- set candidates = openbao_secrets_domain_reads.results
           | selectattr('msg', 'defined')
           | selectattr('msg', 'search', '^Invalid or missing path')
@@ -19,14 +19,12 @@
       {{ candidates
          | zip(candidates | map(attribute='item.optional', default=false) | map('bool'))
          | selectattr('1', 'equalto', true) | map('first') | list }}
-  no_log: true
-
-- name: List each read that failed for {{ openbao_domain.name }}
   ansible.builtin.set_fact:
+    openbao_secrets_domain_optional_missing: "{{ _optional_missing }}"
     openbao_secrets_domain_read_failures: >-
       {%- set classified = namespace(reads=[]) -%}
       {%- for read in openbao_secrets_domain_reads.results | selectattr('msg', 'defined')
-            | reject('in', openbao_secrets_domain_optional_missing) -%}
+            | reject('in', _optional_missing) -%}
       {%- set _ = classified.reads.append({
             'path': (read.item.path if read.item is mapping else read.item),
             'class': ('not_found' if (read.msg is search('^Invalid or missing path'))
