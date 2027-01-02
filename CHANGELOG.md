@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.121.2](https://github.com/jpe-ansible/homelab-contracts/compare/v5.121.1...v5.121.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **inventory_resolve:** let a caller skip the KV base inventory ([#645](https://github.com/jpe-ansible/homelab-contracts/issues/645)) ([5bd4cb5](https://github.com/jpe-ansible/homelab-contracts/commit/5bd4cb50e3096c823649ff6173477ab8307049be))
+
 ## [5.121.1](https://github.com/jpe-ansible/homelab-contracts/compare/v5.121.0...v5.121.1) (2027-01-02)
 
 
