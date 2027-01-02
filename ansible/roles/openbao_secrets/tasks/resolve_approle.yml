@@ -5,14 +5,11 @@
 # Resolution order: SECRET_STORE_<CRED>_*, then OPENBAO_APPROLE_<CRED>_*, then the
 # domain's own role_id_env / secret_id_env, then the legacy <CRED>_VAULT_* pair, then
 # the operator pair for operator domains.
-- name: Resolve the credential identity for {{ openbao_domain.name }}
-  ansible.builtin.set_fact:
+- name: Resolve role_id/secret_id from env for {{ openbao_domain.name }}
+  vars:
     openbao_secrets_domain_env_stem: >-
       {{ (openbao_domain.credential_domain | default(openbao_domain.name, true))
          | upper | regex_replace('[^A-Z0-9]', '_') }}
-  no_log: true
-
-- name: Resolve role_id/secret_id from env for {{ openbao_domain.name }}
   ansible.builtin.set_fact:
     openbao_secrets_domain_role_id: >-
       {{ lookup('env', 'SECRET_STORE_' ~ openbao_secrets_domain_env_stem ~ '_ROLE_ID')

@@ -7,36 +7,35 @@
 # only when enabled is not false.
 
 - name: Resolve the AppRole pair for {{ openbao_domain.name }}
-  ansible.builtin.include_tasks: resolve_approle.yml
+  ansible.builtin.import_tasks: resolve_approle.yml
 
-# Keep the listed order, which decides merge precedence (later paths win).
-- name: Select the enabled paths for {{ openbao_domain.name }}
-  ansible.builtin.set_fact:
-    openbao_secrets_domain_paths_to_read: >-
+# One task, because each task costs a round trip for every domain.
+- name: Select the enabled paths and the login path for {{ openbao_domain.name }}
+  vars:
+    # Keep the listed order, which decides merge precedence (later paths win).
+    _paths: >-
       {{ openbao_domain.paths
          | zip(openbao_domain.paths
               | map(attribute='enabled', default=true) | map('bool'))
          | selectattr('1', 'equalto', true)
          | map('first') | list }}
-
-- name: Decide whether every enabled path is optional for {{ openbao_domain.name }}
+    _issuer_role_set: "{{ openbao_domain.workstation_issuer_role | default('', true) | length > 0 }}"
+    _issuer_role_id_set: "{{ lookup('env', 'OPENBAO_APPROLE_APPROLE_ISSUER_ROLE_ID') | length > 0 }}"
+    _issuer_secret_id_set: "{{ lookup('env', 'OPENBAO_APPROLE_APPROLE_ISSUER_SECRET_ID') | length > 0 }}"
+    _use_issuer: >-
+      {{ _issuer_role_set | bool and _issuer_role_id_set | bool and _issuer_secret_id_set | bool
+         and lookup('ansible.builtin.pipe', 'command -v flow-lock || true') | length > 0 }}
   ansible.builtin.set_fact:
+    openbao_secrets_domain_paths_to_read: "{{ _paths }}"
     openbao_secrets_domain_all_optional: >-
-      {{ (openbao_secrets_domain_paths_to_read | selectattr('optional', 'defined')
-          | selectattr('optional') | list | length)
-         == (openbao_secrets_domain_paths_to_read | length) }}
-  no_log: true
-
-- name: Check the workstation issuer inputs for {{ openbao_domain.name }}
-  ansible.builtin.set_fact:
-    openbao_secrets_issuer_role_set: "{{ openbao_domain.workstation_issuer_role | default('', true) | length > 0 }}"
-    openbao_secrets_issuer_pair_present: >-
-      {{ (lookup('env', 'OPENBAO_APPROLE_APPROLE_ISSUER_ROLE_ID') | length > 0)
-         and (lookup('env', 'OPENBAO_APPROLE_APPROLE_ISSUER_SECRET_ID') | length > 0) }}
-    openbao_secrets_issuer_pair_partial: >-
-      {{ (lookup('env', 'OPENBAO_APPROLE_APPROLE_ISSUER_ROLE_ID') | length > 0)
-         != (lookup('env', 'OPENBAO_APPROLE_APPROLE_ISSUER_SECRET_ID') | length > 0) }}
-    openbao_secrets_flow_lock_present: "{{ lookup('ansible.builtin.pipe', 'command -v flow-lock || true') | length > 0 }}"
+      {{ (_paths | selectattr('optional', 'defined') | selectattr('optional') | list | length)
+         == (_paths | length) }}
+    openbao_secrets_domain_issuer_partial: >-
+      {{ _issuer_role_set | bool and (_issuer_role_id_set | bool) != (_issuer_secret_id_set | bool) }}
+    openbao_secrets_domain_use_issuer: "{{ _use_issuer }}"
+    openbao_secrets_domain_login_configured: >-
+      {{ _use_issuer | bool
+         or (openbao_secrets_domain_role_id | length > 0 and openbao_secrets_domain_secret_id | length > 0) }}
   no_log: true
 
 - name: Fail on an incomplete workstation issuer pair for {{ openbao_domain.name }}
@@ -44,20 +43,7 @@
     msg: >-
       The approle-issuer pair is incomplete for {{ openbao_domain.name }}: exactly one of
       its two variables is set. Refusing to fall back to the domain's stored secret_id.
-  when:
-    - openbao_secrets_issuer_role_set | bool
-    - openbao_secrets_issuer_pair_partial | bool
-
-- name: Decide the login path for {{ openbao_domain.name }}
-  ansible.builtin.set_fact:
-    openbao_secrets_domain_use_issuer: >-
-      {{ openbao_secrets_issuer_role_set | bool and openbao_secrets_issuer_pair_present | bool
-         and openbao_secrets_flow_lock_present | bool }}
-    openbao_secrets_domain_login_configured: >-
-      {{ (openbao_secrets_issuer_role_set | bool and openbao_secrets_issuer_pair_present | bool
-          and openbao_secrets_flow_lock_present | bool)
-         or (openbao_secrets_domain_role_id | length > 0 and openbao_secrets_domain_secret_id | length > 0) }}
-  no_log: true
+  when: openbao_secrets_domain_issuer_partial | bool
 
 - name: Fail when a domain has no AppRole login — {{ openbao_domain.name }}
   ansible.builtin.fail:
