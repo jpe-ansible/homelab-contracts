@@ -75,8 +75,8 @@ case "$method $path" in
   "GET /api/project/2/templates")
     response='[{"id":13,"name":"pve-converge"}]'
     ;;
-  "GET /api/project/"*"/tasks/"*"/output")
-    response='[{"output":"alpha"},{"output":"beta\ngamma"}]'
+  "GET /api/project/"*"/tasks/"*"/raw_output")
+    response=$'alpha\nbeta\ngamma'
     ;;
   "POST /api/project/"*"/tasks/"*"/stop")
     printf '%s' "$body" > "$FIXTURE_BODY_FILE"; status=204; response=''
