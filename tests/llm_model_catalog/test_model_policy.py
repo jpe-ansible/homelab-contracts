@@ -178,7 +178,7 @@ class CommittedPolicyTest(unittest.TestCase):
             "85a51187d937d87d799be9a10fa30732ee31432c")
         self.assertEqual(gpu["context_window"], 1048576)
         self.assertEqual(gpu["max_parallel_requests"], 20)
-        self.assertEqual(gpu["request_timeout"], 900)
+        self.assertNotIn("request_timeout", gpu)
         self.assertEqual(gpu["aliases"], ["hermes-default"])
         self.assertNotIn("hermes-local-4080", rows)
         roles = json.loads((ROOT / "ansible/roles/llm_roles/files/model-roles.json")
