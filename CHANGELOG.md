@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are managed automatically by [release-please](https://github.com/googleapis/release-please).
 
+## [5.120.4](https://github.com/jpe-ansible/homelab-contracts/compare/v5.120.3...v5.120.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* **llm_model_catalog:** leave the time limit of two small models to the router ([#638](https://github.com/jpe-ansible/homelab-contracts/issues/638)) ([bb8b494](https://github.com/jpe-ansible/homelab-contracts/commit/bb8b494acd3f03de30b1d39093531954c7d2c063))
+
 ## [5.120.3](https://github.com/jpe-ansible/homelab-contracts/compare/v5.120.2...v5.120.3) (2027-01-02)
 
 
