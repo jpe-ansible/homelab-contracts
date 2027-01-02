@@ -3,6 +3,8 @@
 # curl, flow-lock and sleep are stubbed on PATH. The curl stub logs every call
 # (method, path, auth header name, token, full URL) and answers from fixtures.
 
+bats_require_minimum_version 1.5.0
+
 setup() {
   SEMAPHORE_RUN="$BATS_TEST_DIRNAME/../scripts/semaphore-run"
   unset BAO_TOKEN PROXMOX_SUBDOMAIN FLOW_LOCK_BOOTSTRAP
@@ -75,8 +77,8 @@ case "$method $path" in
   "GET /api/project/2/templates")
     response='[{"id":13,"name":"pve-converge"}]'
     ;;
-  "GET /api/project/"*"/tasks/"*"/output")
-    response='[{"output":"alpha"},{"output":"beta\ngamma"}]'
+  "GET /api/project/"*"/tasks/"*"/raw_output")
+    response="${FIXTURE_LOG-$'alpha\nbeta\ngamma\n'}"
     ;;
   "POST /api/project/"*"/tasks/"*"/stop")
     printf '%s' "$body" > "$FIXTURE_BODY_FILE"; status=204; response=''
@@ -378,6 +380,12 @@ SH
   run "$SEMAPHORE_RUN" log 42 --project 1
   [ "$status" -eq 0 ]
   [ "$output" = $'alpha\nbeta\ngamma' ]
+}
+
+@test "log prints nothing for an empty log" {
+  FIXTURE_LOG="" run --keep-empty-lines "$SEMAPHORE_RUN" log 42 --project 1
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
 }
 
 @test "stop posts an empty object to the task's stop endpoint" {
