@@ -32,6 +32,7 @@
 # The wrapper-managed known_hosts file is the only one strict connections
 # read, so the pin writes it also in check mode. Without a run wrapper the
 # environment variable is empty, there is no such file and nothing to pin.
+# The file exists for this run only, so a new line in it changes no host.
 - name: Pin the reviewed host keys of the added machines
   ansible.builtin.known_hosts:
     path: "{{ inventory_resolve_known_hosts_file }}"
@@ -39,6 +40,7 @@
     key: "{{ hostvars[item].ansible_host }} {{ hostvars[item].ssh_host_key }}"
     state: present
   check_mode: false
+  changed_when: false
   loop: >-
     {{ inventory_resolve_added_vms.results
        | rejectattr('skipped', 'defined') | map(attribute='item.key') | list }}
