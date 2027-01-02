@@ -311,6 +311,10 @@
       "reason": "hosted provider"
     },
     {
+      "id": "codex-subscription-model",
+      "reason": "hosted provider"
+    },
+    {
       "id": "codex-sub-luna-model",
       "reason": "hosted provider"
     },
