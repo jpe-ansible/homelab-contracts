@@ -38,6 +38,7 @@
     - not (inventory_resolve_path | length > 0 and inventory_resolve_explicit_stat.stat.exists | default(false))
     - inventory_resolve_openbao_addr | length > 0
     - inventory_resolve_openbao_token | length > 0
+    - inventory_resolve_kv_name | length > 0
 
 - name: Fail clearly when the inventory KV read returns an unexpected HTTP status
   ansible.builtin.fail:
