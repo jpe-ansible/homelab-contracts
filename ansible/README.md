@@ -66,6 +66,11 @@ roles:
   - role: dryvist.homelab.cribl_packs
 ```
 
+`ntp`, `syslog_forwarder` and `systemd_restart_policy` run the role of the
+same name from the collection that owns it. Install `jacobpevans.platform` for
+`ntp` and `systemd_restart_policy`, and `jacobpevans.observability` for
+`syslog_forwarder`.
+
 Role variable names are unaffected by the collection move — `cribl_edge_*`,
 `cribl_packs_*`, and `inventory_resolve_*` keep their existing names.
 
